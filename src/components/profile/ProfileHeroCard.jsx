@@ -1,0 +1,103 @@
+import React from 'react';
+import { View, Text, TouchableOpacity } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+
+export const ProfileHeroCard = ({
+  name = 'Si Paling Hemat',
+  badge = 'PRO',
+  status = 'Pengguna Lokal (Offline)',
+  streak = '14 Hari',
+  budgetDiscipline = '92%',
+  onLoginSyncPress,
+}) => {
+  return (
+    <View className="bg-[#006A4E] rounded-[32px] p-5 shadow-lg shadow-emerald-950/25 mb-5 relative overflow-hidden">
+      {/* Background Subtle Accent Circle */}
+      <View className="absolute -top-12 -right-12 w-44 h-44 rounded-full bg-emerald-500/10 pointer-events-none" />
+
+      {/* 1. Profile Avatar & Name Info */}
+      <View className="flex-row items-center mb-4">
+        {/* Smiling Avatar Box */}
+        <View className="w-14 h-14 rounded-full bg-emerald-500/20 border border-emerald-400/30 items-center justify-center mr-3.5">
+          <Ionicons name="happy-outline" size={30} color="#FFFFFF" />
+        </View>
+
+        {/* Name, PRO Badge, and Offline Status */}
+        <View className="flex-1">
+          <View className="flex-row items-center">
+            <Text className="font-outfit-bold text-[18px] font-bold text-white tracking-tight mr-2">
+              {name}
+            </Text>
+            <View className="bg-white/20 px-2 py-0.5 rounded-md">
+              <Text className="text-[10px] font-outfit-bold font-bold text-white tracking-wide">
+                {badge}
+              </Text>
+            </View>
+          </View>
+
+          <View className="flex-row items-center mt-0.5">
+            <View className="w-2 h-2 rounded-full bg-[#00BC5C] mr-1.5" />
+            <Text className="text-xs font-outfit text-emerald-100/90">
+              {status}
+            </Text>
+          </View>
+        </View>
+      </View>
+
+      {/* 2. Middle Stats (Streak & Budget Discipline) */}
+      <View className="flex-row items-center justify-between mb-3.5">
+        {/* Streak Catat Box */}
+        <View className="bg-black/15 rounded-2xl p-3 flex-1 mr-2.5 border border-white/10">
+          <Text className="text-[11px] font-outfit text-emerald-200/80 mb-1">
+            Streak Catat
+          </Text>
+          <View className="flex-row items-center">
+            <Ionicons name="flame" size={17} color="#FBBF24" style={{ marginRight: 4 }} />
+            <Text className="font-inter-bold text-[16px] font-bold text-white">
+              {streak}
+            </Text>
+          </View>
+        </View>
+
+        {/* Disiplin Budget Box */}
+        <View className="bg-black/15 rounded-2xl p-3 flex-1 border border-white/10">
+          <Text className="text-[11px] font-outfit text-emerald-200/80 mb-1">
+            Disiplin Budget
+          </Text>
+          <View className="flex-row items-center">
+            <Ionicons name="shield-checkmark" size={16} color="#34D399" style={{ marginRight: 5 }} />
+            <Text className="font-inter-bold text-[16px] font-bold text-white">
+              {budgetDiscipline}
+            </Text>
+          </View>
+        </View>
+      </View>
+
+      {/* 3. Bottom Cloud Backup Prompt Banner */}
+      <View className="bg-black/20 rounded-2xl p-3 flex-row items-center justify-between border border-white/10">
+        <View className="flex-row items-center flex-1 mr-2">
+          <Ionicons name="cloud-offline-outline" size={22} color="#A7F3D0" style={{ marginRight: 8 }} />
+          <View className="flex-1">
+            <Text className="font-outfit-bold text-[12px] font-bold text-white">
+              Data belum dicadang
+            </Text>
+            <Text className="text-[10px] font-outfit text-emerald-200/80 mt-0.5">
+              Amankan catatan sat-set Anda
+            </Text>
+          </View>
+        </View>
+
+        {/* Login & Sync Button */}
+        <TouchableOpacity
+          activeOpacity={0.85}
+          onPress={onLoginSyncPress}
+          className="bg-white rounded-full px-4 py-2 shadow-xs active:bg-slate-100"
+        >
+          <Text className="text-[#006A4E] font-outfit-bold text-[12px] font-bold">
+            Login & Sync
+          </Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+};
