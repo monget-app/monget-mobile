@@ -111,8 +111,6 @@ export const HistoryView = ({
           {todayItems.map((item) => (
             <TransactionHistoryCard
               key={item.id}
-              icon={item.icon}
-              iconBg={item.iconBg}
               title={item.title}
               category={item.category}
               amount={item.amount}
@@ -137,8 +135,6 @@ export const HistoryView = ({
           {pastItems.map((item) => (
             <TransactionHistoryCard
               key={item.id}
-              icon={item.icon}
-              iconBg={item.iconBg}
               title={item.title}
               category={item.category}
               amount={item.amount}

@@ -3,3 +3,4 @@ export { BudgetItemCard } from './BudgetItemCard';
 export { TargetGoalCard } from './TargetGoalCard';
 export { WalletFilterTabs } from './WalletFilterTabs';
 export { HomeHeader } from './HomeHeader';
+export { CompactRecentTransactions } from './CompactRecentTransactions';

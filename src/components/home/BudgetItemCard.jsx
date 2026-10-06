@@ -2,7 +2,6 @@ import React from 'react';
 import { View, Text } from 'react-native';
 
 export const BudgetItemCard = ({
-  icon = '🍔',
   title = 'Makan',
   amount = 'Rp 1.150.000',
   progress = 70, // 0 - 100
@@ -16,12 +15,9 @@ export const BudgetItemCard = ({
     >
       {/* Top Header Row */}
       <View className="flex-row items-center justify-between mb-2.5">
-        <View className="flex-row items-center">
-          <Text className="text-[20px] mr-2.5">{icon}</Text>
-          <Text className="font-outfit-bold text-[16px] font-bold text-slate-900">
-            {title}
-          </Text>
-        </View>
+        <Text className="font-outfit-bold text-[16px] font-bold text-slate-900">
+          {title}
+        </Text>
         <Text className="font-inter-bold text-[16px] font-bold text-slate-900">
           {amount}
         </Text>

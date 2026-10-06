@@ -1,0 +1,113 @@
+import React from 'react';
+import { View, Text, TouchableOpacity } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { formatRupiah } from '../../utils';
+
+/**
+ * Komponen ringkas (compact) untuk menampilkan 2-3 transaksi terbaru di Beranda.
+ * Dirancang hemat ruang vertikal agar jatah bulanan & target masa depan tetap terlihat.
+ */
+export const CompactRecentTransactions = ({
+  transactions = [],
+  maxItems = 3,
+  onViewAll,
+  onItemPress,
+}) => {
+  const displayTransactions = transactions.slice(0, maxItems);
+
+  return (
+    <View className="mt-4">
+      {/* Header Ringkas */}
+      <View className="flex-row items-center justify-between mb-2">
+        <Text className="font-outfit-bold text-[17px] font-bold text-slate-900">
+          Transaksi Terakhir
+        </Text>
+        {transactions.length > 0 && onViewAll && (
+          <TouchableOpacity
+            activeOpacity={0.7}
+            onPress={onViewAll}
+            className="flex-row items-center py-1 pl-2"
+          >
+            <Text className="font-outfit-semibold text-[13px] text-[#059669] mr-0.5">
+              Lihat Semua
+            </Text>
+            <Ionicons name="chevron-forward" size={14} color="#059669" />
+          </TouchableOpacity>
+        )}
+      </View>
+
+      {/* Kontainer Kartu Minimalis Tunggal */}
+      {displayTransactions.length > 0 ? (
+        <View className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden px-4">
+          {displayTransactions.map((tx, index) => {
+            const isLast = index === displayTransactions.length - 1;
+            const isExpense = tx.type === 'expense';
+            const title =
+              tx.note ||
+              tx.category_name ||
+              (isExpense ? 'Pengeluaran' : 'Pemasukan');
+            const subtitle = tx.wallet_name
+              ? `${tx.wallet_name}${tx.category_name ? ` • ${tx.category_name}` : ''}`
+              : tx.category_name || 'Umum';
+
+            return (
+              <TouchableOpacity
+                key={tx.id || index}
+                activeOpacity={0.7}
+                onPress={() => onItemPress && onItemPress(tx)}
+                className={`py-3 flex-row items-center justify-between ${
+                  !isLast ? 'border-b border-slate-100/80' : ''
+                }`}
+              >
+                {/* Informasi Kiri */}
+                <View className="flex-1 mr-3">
+                  <Text
+                    numberOfLines={1}
+                    className="font-outfit-semibold text-[14px] font-bold text-slate-800"
+                  >
+                    {title}
+                  </Text>
+                  <Text
+                    numberOfLines={1}
+                    className="font-outfit text-[11px] text-slate-400 mt-0.5"
+                  >
+                    {subtitle}
+                  </Text>
+                </View>
+
+                {/* Nominal & Status Kanan */}
+                <View className="items-end">
+                  <Text
+                    className={`font-inter-bold text-[14px] font-bold ${
+                      isExpense ? 'text-[#F43F5E]' : 'text-[#059669]'
+                    }`}
+                  >
+                    {`${isExpense ? '-' : '+'}Rp ${formatRupiah(tx.amount, false)}`}
+                  </Text>
+                  <View className="flex-row items-center mt-0.5">
+                    <Ionicons
+                      name={tx.sync_status === 1 ? 'cloud-done' : 'cloud-offline-outline'}
+                      size={11}
+                      color={tx.sync_status === 1 ? '#059669' : '#94A3B8'}
+                    />
+                    <Text className="text-[10px] font-outfit text-slate-400 ml-1">
+                      {tx.sync_status === 1 ? 'Tersinkron' : 'Offline'}
+                    </Text>
+                  </View>
+                </View>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      ) : (
+        <View className="bg-white rounded-2xl py-3.5 px-4 border border-dashed border-slate-200 items-center justify-center">
+          <Text className="text-[12px] font-outfit text-slate-400">
+            Belum ada transaksi. Tekan tombol (+) untuk mencatat!
+          </Text>
+        </View>
+      )}
+    </View>
+  );
+};
+
+export default CompactRecentTransactions;

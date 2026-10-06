@@ -2,7 +2,6 @@ import React from 'react';
 import { View, Text } from 'react-native';
 
 export const TargetGoalCard = ({
-  icon = '🏠',
   title = 'DP Rumah Tangerang',
   percentage = 15,
   collectedAmount = 'Rp 15.000.000',
@@ -17,15 +16,12 @@ export const TargetGoalCard = ({
     >
       {/* Top Header Row */}
       <View className="flex-row items-center justify-between mb-2">
-        <View className="flex-row items-center flex-1 mr-2">
-          <Text className="text-[20px] mr-2.5">{icon}</Text>
-          <Text
-            numberOfLines={1}
-            className="font-outfit-bold text-[16px] font-bold text-slate-900 flex-1"
-          >
-            {title}
-          </Text>
-        </View>
+        <Text
+          numberOfLines={1}
+          className="font-outfit-bold text-[16px] font-bold text-slate-900 flex-1 mr-2"
+        >
+          {title}
+        </Text>
 
         {/* Percentage Badge */}
         <View className="bg-emerald-50 px-2.5 py-0.5 rounded-lg items-center justify-center">

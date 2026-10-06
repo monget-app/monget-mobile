@@ -7,6 +7,7 @@ const config = getDefaultConfig(projectRoot);
 config.resolver.platforms = [
   ...new Set([...(config.resolver.platforms || []), "web", "ios", "android"]),
 ];
+config.resolver.assetExts.push("wasm");
 config.watchFolders = [projectRoot];
 
 module.exports = withNativeWind(config, { input: "./global.css" });

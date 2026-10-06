@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, ScrollView, Text, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -8,6 +8,7 @@ import {
   WalletFilterTabs,
   BudgetItemCard,
   TargetGoalCard,
+  CompactRecentTransactions,
 } from '../components/home';
 import { BottomTabBar, AppHeader } from '../components/navigation';
 import { AddTransactionModal } from '../components/transaction';
@@ -17,18 +18,25 @@ import { ProfileView } from '../components/profile';
 
 // Constants & Utilities
 import {
-  INITIAL_BALANCE,
   DEFAULT_BUDGET_ITEMS,
   DEFAULT_GOAL_ITEMS,
 } from '../constants';
 import { formatRupiah } from '../utils';
+import { useAppStore } from '../store';
 
 export default function HomeScreen() {
-  const [balance, setBalance] = useState(INITIAL_BALANCE);
+  // Ambil state dan action dari Zustand Store
+  const { totalBalance, recentTransactions, refreshHomeData } = useAppStore();
+
   const [isBalanceHidden, setIsBalanceHidden] = useState(false);
   const [selectedWallet, setSelectedWallet] = useState('semua');
   const [currentTab, setCurrentTab] = useState('beranda');
   const [isTransactionModalVisible, setIsTransactionModalVisible] = useState(false);
+
+  // Memanggil refreshHomeData satu kali saat komponen Beranda pertama kali di-mount
+  useEffect(() => {
+    refreshHomeData();
+  }, []);
 
   // Handlers
   const handleToggleBalance = () => {
@@ -55,28 +63,9 @@ export default function HomeScreen() {
     setIsTransactionModalVisible(true);
   };
 
-  const handleTransactionSubmit = (transaction) => {
-    if (transaction.type === 'expense') {
-      setBalance((prev) => Math.max(0, prev - transaction.amount));
-      Alert.alert(
-        'Pengeluaran Berhasil Dicatat!',
-        `Pengeluaran ${transaction.category?.icon || '💸'} ${transaction.category?.label || 'Kategori'} sebesar ${formatRupiah(transaction.amount)} berhasil dikurangkan dari saldo dompet.`,
-        [{ text: 'Mantap!' }]
-      );
-    } else if (transaction.type === 'income') {
-      setBalance((prev) => prev + transaction.amount);
-      Alert.alert(
-        'Pemasukan Berhasil Dicatat!',
-        `Pemasukan ${transaction.category?.icon || '💰'} ${transaction.category?.label || 'Kategori'} sebesar ${formatRupiah(transaction.amount)} berhasil ditambahkan ke saldo dompet.`,
-        [{ text: 'Mantap!' }]
-      );
-    } else if (transaction.type === 'transfer') {
-      Alert.alert(
-        'Transfer Saldo Berhasil!',
-        `Pemindahan dana sebesar ${formatRupiah(transaction.amount)} dari ${transaction.fromWallet?.icon} ${transaction.fromWallet?.label} ke ${transaction.toWallet?.icon} ${transaction.toWallet?.label} berhasil dicatat.`,
-        [{ text: 'Selesai' }]
-      );
-    }
+  const handleTransactionSubmit = () => {
+    // Refresh data dari SQLite melalui Zustand action
+    refreshHomeData();
   };
 
   return (
@@ -100,9 +89,9 @@ export default function HomeScreen() {
             paddingBottom: 36,
           }}
         >
-          {/* Main Balance Card */}
+          {/* Main Balance Card (State totalBalance dari Zustand) */}
           <BalanceCard
-            amount={formatRupiah(balance)}
+            amount={formatRupiah(totalBalance)}
             isBalanceHidden={isBalanceHidden}
             onToggleBalance={handleToggleBalance}
             className="mt-1 mb-3"
@@ -114,6 +103,13 @@ export default function HomeScreen() {
             onSelectWallet={setSelectedWallet}
           />
 
+          {/* Section: Transaksi Terakhir (Compact 2-3 Data dengan navigasi instan ke Riwayat) */}
+          <CompactRecentTransactions
+            transactions={recentTransactions}
+            maxItems={3}
+            onViewAll={() => setCurrentTab('riwayat')}
+          />
+
           {/* Section: Jatah Bulan Ini */}
           <View className="mt-4">
             <Text className="font-outfit-bold text-[18px] font-bold text-slate-900 mb-3">
@@ -123,7 +119,6 @@ export default function HomeScreen() {
             {DEFAULT_BUDGET_ITEMS.map((item) => (
               <BudgetItemCard
                 key={item.id}
-                icon={item.icon}
                 title={item.title}
                 amount={formatRupiah(item.amount)}
                 progress={item.progress}
@@ -140,7 +135,6 @@ export default function HomeScreen() {
             {DEFAULT_GOAL_ITEMS.map((goal) => (
               <TargetGoalCard
                 key={goal.id}
-                icon={goal.icon}
                 title={goal.title}
                 percentage={goal.percentage}
                 collectedAmount={formatRupiah(goal.collectedAmount)}
@@ -152,7 +146,34 @@ export default function HomeScreen() {
       )}
 
       {/* 3. Riwayat Screen Content */}
-      {currentTab === 'riwayat' && <HistoryView showHeader={false} />}
+      {currentTab === 'riwayat' && (
+        <HistoryView
+          showHeader={false}
+          transactions={
+            recentTransactions.length > 0
+              ? recentTransactions.map((tx) => ({
+                  id: tx.id,
+                  dateGroup: 'today',
+                  dateGroupLabel: 'TERBARU',
+                  dateGroupSub: new Date(tx.date).toLocaleDateString('id-ID', {
+                    day: 'numeric',
+                    month: 'short',
+                  }),
+                  title:
+                    tx.note ||
+                    tx.category_name ||
+                    (tx.type === 'income' ? 'Pemasukan' : 'Pengeluaran'),
+                  category: tx.wallet_name
+                    ? `${tx.wallet_name}${tx.category_name ? ` • ${tx.category_name}` : ''}`
+                    : tx.category_name || 'Umum',
+                  amount: tx.type === 'expense' ? `-Rp ${formatRupiah(tx.amount, false)}` : `+Rp ${formatRupiah(tx.amount, false)}`,
+                  isExpense: tx.type === 'expense',
+                  isSynced: tx.sync_status === 1,
+                }))
+              : undefined
+          }
+        />
+      )}
 
       {/* 4. Analitik Screen Content */}
       {currentTab === 'analitik' && <AnalyticsView showHeader={false} />}

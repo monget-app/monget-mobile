@@ -8,6 +8,7 @@ import {
   TouchableWithoutFeedback,
   ScrollView,
   Platform,
+  Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -17,28 +18,30 @@ import {
   QUICK_INCREMENT_CHIPS,
   QUICK_INCREMENT_CHIPS_TRANSFER,
 } from '../../constants';
-import { formatRupiah } from '../../utils';
+import { insertTransaction } from '../../database';
+import { useAppStore } from '../../store';
 
 export const AddTransactionModal = ({
   visible = false,
   onClose,
   onSubmit,
 }) => {
-  // Transaction Mode: 'expense' | 'income' | 'transfer'
-  const [transactionType, setTransactionType] = useState('expense');
+  // Zustand store action
+  const refreshHomeData = useAppStore((state) => state.refreshHomeData);
 
-  // Categories & Wallets state
-  const [category, setCategory] = useState(EXPENSE_CATEGORIES[0]);
-  const [sourceWallet, setSourceWallet] = useState(DEFAULT_TRANSFER_WALLETS[0]); // for expense / income
-  const [fromWallet, setFromWallet] = useState(DEFAULT_TRANSFER_WALLETS[0]); // for transfer
-  const [toWallet, setToWallet] = useState(DEFAULT_TRANSFER_WALLETS[1]); // for transfer
+  // 1. Manajemen State Inti untuk Input Pengguna
+  const [amount, setAmount] = useState('0'); // Default '0' string
+  const [transactionType, setTransactionType] = useState('expense'); // Default 'expense' ('expense' | 'income' | 'transfer')
+  const [selectedWallet, setSelectedWallet] = useState(DEFAULT_TRANSFER_WALLETS[0]);
+  const [selectedCategory, setSelectedCategory] = useState(EXPENSE_CATEGORIES[0]);
+  const [note, setNote] = useState('');
+
+  // State khusus mode transfer (Dompet Asal & Dompet Tujuan)
+  const [fromWallet, setFromWallet] = useState(DEFAULT_TRANSFER_WALLETS[0]);
+  const [toWallet, setToWallet] = useState(DEFAULT_TRANSFER_WALLETS[1]);
 
   // Floating Dropdown state: null | 'category' | 'wallet-source' | 'wallet-from' | 'wallet-to'
   const [activeDropdown, setActiveDropdown] = useState(null);
-
-  // Value & notes
-  const [amountStr, setAmountStr] = useState('50000');
-  const [note, setNote] = useState('');
   const [isInputFocused, setIsInputFocused] = useState(false);
 
   const currentCategories =
@@ -49,94 +52,171 @@ export const AddTransactionModal = ({
       ? QUICK_INCREMENT_CHIPS_TRANSFER
       : QUICK_INCREMENT_CHIPS;
 
-  // Reset dropdown when modal opens or closes
+  // Reset dropdown saat modal dibuka/tutup
   useEffect(() => {
     if (visible) {
       setActiveDropdown(null);
     }
   }, [visible]);
 
-  // Swap wallets in transfer mode
+  // Swap dompet pada mode transfer
   const handleSwapWallets = () => {
     const temp = fromWallet;
     setFromWallet(toWallet);
     setToWallet(temp);
   };
 
-  // Numpad keypress handler
-  const handleNumPress = (val) => {
-    if (val === 'backspace') {
-      setAmountStr((prev) => {
-        if (prev.length <= 1) return '0';
-        return prev.slice(0, -1);
-      });
-      return;
-    }
+  /**
+   * 2. Mesin Pengeklik Angka (1-9, 0, 000)
+   * Dilengkapi validasi mencegah '0' atau '000' berulang di awal (mencegah '00050')
+   */
+  const handleNumberPress = (num) => {
+    setAmount((prev) => {
+      // Jika angka saat ini masih '0'
+      if (prev === '0') {
+        // Cegah pengguna mengetik '0' atau '000' berkali-kali di awal
+        if (num === '0' || num === '000') return '0';
+        return num; // Ganti '0' dengan angka yang ditekan (cth: '5')
+      }
 
-    if (val === '000') {
-      setAmountStr((prev) => {
-        if (prev === '0' || prev === '') return '0';
-        if (prev.length >= 9) return prev; // max 999 million
-        return prev + '000';
-      });
-      return;
-    }
+      // Batasi maksimal 12 digit agar UI tetap proporsional
+      if (prev.length >= 12) return prev;
 
-    if (val === '0') {
-      setAmountStr((prev) => {
-        if (prev === '0') return '0';
-        if (prev.length >= 10) return prev;
-        return prev + '0';
-      });
-      return;
-    }
-
-    // Numbers 1 - 9
-    setAmountStr((prev) => {
-      if (prev === '0' || prev === '') return val;
-      if (prev.length >= 10) return prev;
-      return prev + val;
+      // Rangkai angka
+      return prev + num;
     });
   };
 
-  // Quick increment chips
-  const handleQuickAdd = (valueToAdd) => {
-    const current = Number(amountStr) || 0;
-    setAmountStr(String(current + valueToAdd));
+  /**
+   * 3. Fungsi Backspace
+   * Menghapus satu digit terakhir, dan mengembalikan ke '0' jika digit habis
+   */
+  const handleBackspace = () => {
+    setAmount((prev) => {
+      // Jika sisa 1 digit atau habis, kembalikan ke '0'
+      if (prev.length <= 1) return '0';
+      // Hapus satu digit terakhir
+      return prev.slice(0, -1);
+    });
   };
 
-  // Handle Save Submission
-  const handleSave = () => {
-    const finalAmount = Number(amountStr) || 0;
-    if (finalAmount <= 0) return;
+  /**
+   * 4. Fungsi Quick Add
+   * Mengubah string amount menjadi integer, menjumlahkan dengan nilai nominal tombol,
+   * lalu mengonversi kembali ke string.
+   */
+  const handleQuickAdd = (value) => {
+    const currentInteger = parseInt(amount, 10) || 0;
+    const nextAmount = currentInteger + value;
+    setAmount(nextAmount.toString());
+  };
 
-    if (onSubmit) {
-      if (transactionType === 'transfer') {
-        onSubmit({
-          type: 'transfer',
-          amount: finalAmount,
-          fromWallet,
-          toWallet,
-          note: note.trim(),
-          date: new Date().toISOString(),
-        });
-      } else {
-        onSubmit({
-          type: transactionType,
-          category,
-          wallet: sourceWallet,
-          amount: finalAmount,
-          note: note.trim(),
-          date: new Date().toISOString(),
-        });
+  /**
+   * 5. Fungsi Format Rupiah untuk me-render state amount di UI
+   */
+  const formatRupiah = (val) => {
+    if (!val || val === '0') return '0';
+    return String(val).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  };
+
+  /**
+   * 6. Fungsi handleSaveTransaction()
+   * Melakukan validasi dasar:
+   * - amount > 0
+   * - selectedWallet & selectedCategory tidak kosong (kecuali mode transfer)
+   * Jika valid:
+   * - Membungkus payload JSON (termasuk tanggal ISO)
+   * - Menampilkan payload ke console.log
+   * - Mereset semua state ke kondisi default
+   * - Menutup modal
+   */
+  const handleSaveTransaction = async () => {
+    const numericAmount = parseInt(amount, 10) || 0;
+
+    // 1. Validasi nominal harus lebih dari 0
+    if (numericAmount <= 0) {
+      Alert.alert(
+        'Nominal Kosong',
+        'Silakan masukkan nominal transaksi lebih dari 0.'
+      );
+      return;
+    }
+
+    // 2. Validasi kelengkapan dompet & kategori
+    if (transactionType !== 'transfer') {
+      if (!selectedWallet) {
+        Alert.alert('Peringatan', 'Silakan pilih dompet terlebih dahulu.');
+        return;
+      }
+      if (!selectedCategory) {
+        Alert.alert('Peringatan', 'Silakan pilih kategori transaksi terlebih dahulu.');
+        return;
+      }
+    } else {
+      if (!fromWallet || !toWallet) {
+        Alert.alert('Peringatan', 'Silakan pilih dompet asal dan dompet tujuan.');
+        return;
+      }
+      if (fromWallet.id === toWallet.id) {
+        Alert.alert('Peringatan', 'Dompet asal dan tujuan tidak boleh sama.');
+        return;
       }
     }
 
-    // Reset default
-    setAmountStr('50000');
-    setNote('');
-    setActiveDropdown(null);
-    if (onClose) onClose();
+    // 3. Bungkus semua state ke satu objek payload JSON
+    const payload = {
+      type: transactionType,
+      amount: numericAmount,
+      wallet_id: transactionType === 'transfer' ? fromWallet.id : selectedWallet.id,
+      category_id: transactionType === 'transfer' ? null : selectedCategory.id,
+      to_wallet_id: transactionType === 'transfer' ? toWallet.id : null,
+      wallet: selectedWallet,
+      category: selectedCategory,
+      fromWallet: transactionType === 'transfer' ? fromWallet : null,
+      toWallet: transactionType === 'transfer' ? toWallet : null,
+      note: note.trim(),
+      date: new Date().toISOString(),
+    };
+
+    // 4. Eksekusi penyimpanan ke SQLite lokal dalam blok try-catch
+    try {
+      const savedTransaction = await insertTransaction(payload);
+
+      // Panggil action Zustand untuk memperbarui totalBalance dan recentTransactions secara instan
+      await refreshHomeData();
+
+      // Jalankan callback onSubmit jika tersedia untuk refresh UI parent
+      if (onSubmit) {
+        onSubmit(savedTransaction);
+      }
+
+      // Tampilkan notifikasi sukses
+      Alert.alert(
+        'Transaksi Berhasil!',
+        `Transaksi sebesar Rp ${formatRupiah(amount)} berhasil disimpan ke database lokal SQLite.`
+      );
+
+      // 5. Reset semua state kembali ke kondisi awal
+      setAmount('0');
+      setNote('');
+      setTransactionType('expense');
+      setSelectedCategory(EXPENSE_CATEGORIES[0]);
+      setSelectedWallet(DEFAULT_TRANSFER_WALLETS[0]);
+      setFromWallet(DEFAULT_TRANSFER_WALLETS[0]);
+      setToWallet(DEFAULT_TRANSFER_WALLETS[1]);
+      setActiveDropdown(null);
+
+      // 6. Tutup modal
+      if (onClose) {
+        onClose();
+      }
+    } catch (error) {
+      console.error('[SQLite Error] Gagal menyimpan transaksi:', error);
+      Alert.alert(
+        'Gagal Menyimpan Transaksi',
+        error.message || 'Terjadi kesalahan saat menyimpan transaksi ke database lokal.'
+      );
+    }
   };
 
   const numpadKeys = [
@@ -166,7 +246,7 @@ export const AddTransactionModal = ({
                   activeOpacity={0.8}
                   onPress={() => {
                     setTransactionType('expense');
-                    setCategory(EXPENSE_CATEGORIES[0]);
+                    setSelectedCategory(EXPENSE_CATEGORIES[0]);
                     setActiveDropdown(null);
                   }}
                   className={`flex-1 py-2 items-center justify-center rounded-xl ${
@@ -190,7 +270,7 @@ export const AddTransactionModal = ({
                   activeOpacity={0.8}
                   onPress={() => {
                     setTransactionType('income');
-                    setCategory(INCOME_CATEGORIES[0]);
+                    setSelectedCategory(INCOME_CATEGORIES[0]);
                     setActiveDropdown(null);
                   }}
                   className={`flex-1 py-2 items-center justify-center rounded-xl ${
@@ -245,16 +325,13 @@ export const AddTransactionModal = ({
                       onPress={() =>
                         setActiveDropdown(activeDropdown === 'wallet-from' ? null : 'wallet-from')
                       }
-                      className="flex-1 bg-white border border-slate-200/90 rounded-xl px-2.5 py-1.5 flex-row items-center justify-between"
+                      className="flex-1 bg-white border border-slate-200/90 rounded-xl px-3 py-1.5 flex-row items-center justify-between"
                     >
-                      <View className="flex-row items-center flex-1 mr-1">
-                        <Text className="mr-1.5 text-sm">{fromWallet.icon}</Text>
-                        <View>
-                          <Text className="text-[10px] font-outfit text-slate-400">Dari</Text>
-                          <Text className="text-[12px] font-outfit-semibold text-slate-800 font-bold" numberOfLines={1}>
-                            {fromWallet.label}
-                          </Text>
-                        </View>
+                      <View className="flex-1 mr-1">
+                        <Text className="text-[10px] font-outfit text-slate-400">Dari</Text>
+                        <Text className="text-[12px] font-outfit-semibold text-slate-800 font-bold" numberOfLines={1}>
+                          {fromWallet.label}
+                        </Text>
                       </View>
                       <Ionicons
                         name={activeDropdown === 'wallet-from' ? 'chevron-up' : 'chevron-down'}
@@ -278,16 +355,13 @@ export const AddTransactionModal = ({
                       onPress={() =>
                         setActiveDropdown(activeDropdown === 'wallet-to' ? null : 'wallet-to')
                       }
-                      className="flex-1 bg-white border border-slate-200/90 rounded-xl px-2.5 py-1.5 flex-row items-center justify-between"
+                      className="flex-1 bg-white border border-slate-200/90 rounded-xl px-3 py-1.5 flex-row items-center justify-between"
                     >
-                      <View className="flex-row items-center flex-1 mr-1">
-                        <Text className="mr-1.5 text-sm">{toWallet.icon}</Text>
-                        <View>
-                          <Text className="text-[10px] font-outfit text-slate-400">Ke</Text>
-                          <Text className="text-[12px] font-outfit-semibold text-slate-800 font-bold" numberOfLines={1}>
-                            {toWallet.label}
-                          </Text>
-                        </View>
+                      <View className="flex-1 mr-1">
+                        <Text className="text-[10px] font-outfit text-slate-400">Ke</Text>
+                        <Text className="text-[12px] font-outfit-semibold text-slate-800 font-bold" numberOfLines={1}>
+                          {toWallet.label}
+                        </Text>
                       </View>
                       <Ionicons
                         name={activeDropdown === 'wallet-to' ? 'chevron-up' : 'chevron-down'}
@@ -305,14 +379,11 @@ export const AddTransactionModal = ({
                       onPress={() =>
                         setActiveDropdown(activeDropdown === 'category' ? null : 'category')
                       }
-                      className="flex-1 flex-row items-center justify-between bg-slate-50 border border-slate-200/80 px-3 py-2 rounded-2xl"
+                      className="flex-1 flex-row items-center justify-between bg-slate-50 border border-slate-200/80 px-3.5 py-2 rounded-2xl"
                     >
-                      <View className="flex-row items-center">
-                        <Text className="text-sm mr-2">{category.icon}</Text>
-                        <Text className="text-[13px] font-outfit-medium text-slate-800">
-                          {category.label}
-                        </Text>
-                      </View>
+                      <Text className="text-[13px] font-outfit-medium text-slate-800">
+                        {selectedCategory.label}
+                      </Text>
                       <Ionicons
                         name={activeDropdown === 'category' ? 'chevron-up' : 'chevron-down'}
                         size={14}
@@ -326,11 +397,10 @@ export const AddTransactionModal = ({
                       onPress={() =>
                         setActiveDropdown(activeDropdown === 'wallet-source' ? null : 'wallet-source')
                       }
-                      className="flex-row items-center bg-slate-50 border border-slate-200/80 px-3 py-2 rounded-2xl"
+                      className="flex-row items-center bg-slate-50 border border-slate-200/80 px-3.5 py-2 rounded-2xl"
                     >
-                      <Text className="text-sm mr-1.5">{sourceWallet.icon}</Text>
                       <Text className="text-[12px] font-outfit-medium text-slate-700 mr-1.5">
-                        {sourceWallet.label}
+                        {selectedWallet.label}
                       </Text>
                       <Ionicons
                         name={activeDropdown === 'wallet-source' ? 'chevron-up' : 'chevron-down'}
@@ -360,13 +430,13 @@ export const AddTransactionModal = ({
                     <ScrollView style={{ maxHeight: 200 }} showsVerticalScrollIndicator={false}>
                       <View className="flex-row flex-wrap gap-2 pb-1">
                         {currentCategories.map((cat) => {
-                          const isSelected = category.id === cat.id;
+                          const isSelected = selectedCategory.id === cat.id;
                           return (
                             <TouchableOpacity
                               key={cat.id}
                               activeOpacity={0.7}
                               onPress={() => {
-                                setCategory(cat);
+                                setSelectedCategory(cat);
                                 setActiveDropdown(null);
                               }}
                               className={`px-3 py-2 rounded-xl flex-row items-center border ${
@@ -375,7 +445,6 @@ export const AddTransactionModal = ({
                                   : 'bg-slate-50 border-slate-200/80 active:bg-slate-100'
                               }`}
                             >
-                              <Text className="mr-1.5 text-base">{cat.icon}</Text>
                               <Text
                                 className={`text-xs font-outfit-medium ${
                                   isSelected ? 'text-emerald-800 font-bold' : 'text-slate-700'
@@ -420,7 +489,7 @@ export const AddTransactionModal = ({
                             ? fromWallet.id === w.id
                             : activeDropdown === 'wallet-to'
                             ? toWallet.id === w.id
-                            : sourceWallet.id === w.id;
+                            : selectedWallet.id === w.id;
 
                         return (
                           <TouchableOpacity
@@ -429,7 +498,7 @@ export const AddTransactionModal = ({
                             onPress={() => {
                               if (activeDropdown === 'wallet-from') setFromWallet(w);
                               else if (activeDropdown === 'wallet-to') setToWallet(w);
-                              else setSourceWallet(w);
+                              else setSelectedWallet(w);
                               setActiveDropdown(null);
                             }}
                             className={`flex-1 min-w-[46%] px-3 py-2.5 rounded-xl flex-row items-center border ${
@@ -438,7 +507,6 @@ export const AddTransactionModal = ({
                                 : 'bg-slate-50 border-slate-200/80 active:bg-slate-100'
                             }`}
                           >
-                            <Text className="mr-2 text-base">{w.icon}</Text>
                             <Text
                               className={`text-xs font-outfit-medium ${
                                 isSelected ? 'text-indigo-900 font-bold' : 'text-slate-800'
@@ -454,14 +522,14 @@ export const AddTransactionModal = ({
                 )}
               </View>
 
-              {/* Backdrop to dismiss floating dropdown on outside click */}
+              {/* Backdrop untuk menutup floating dropdown saat klik di luar */}
               {activeDropdown !== null && (
                 <TouchableWithoutFeedback onPress={() => setActiveDropdown(null)}>
                   <View className="absolute inset-0 z-20 bg-transparent" />
                 </TouchableWithoutFeedback>
               )}
 
-              {/* 3. Amount Display Area (Stable & Unmoving) */}
+              {/* 3. Area Tampilan Nominal (Amount Display dengan formatRupiah) */}
               <View className="items-center py-1">
                 <Text className="text-[10px] font-outfit-semibold text-slate-400 tracking-widest uppercase mb-1">
                   {transactionType === 'expense'
@@ -488,7 +556,7 @@ export const AddTransactionModal = ({
                     Rp
                   </Text>
                   <Text className="text-[36px] font-inter-bold font-bold text-slate-900 tracking-tight">
-                    {formatRupiah(amountStr, false)}
+                    {formatRupiah(amount)}
                   </Text>
                 </View>
               </View>
@@ -496,7 +564,7 @@ export const AddTransactionModal = ({
               {/* Divider */}
               <View className="h-[1px] bg-slate-100 my-2.5" />
 
-              {/* 4. Quick Increment Chips */}
+              {/* 4. Tombol-tombol Quick Add (+10k, +20k, +50k, +100k, dll) */}
               <View className="flex-row items-center justify-between mb-3 gap-x-2">
                 {currentQuickChips.map((chip) => (
                   <TouchableOpacity
@@ -520,7 +588,9 @@ export const AddTransactionModal = ({
                       <TouchableOpacity
                         key={k}
                         activeOpacity={0.65}
-                        onPress={() => handleNumPress(k)}
+                        onPress={() =>
+                          k === 'backspace' ? handleBackspace() : handleNumberPress(k)
+                        }
                         className="flex-1 h-[48px] bg-[#F1F4F9] rounded-2xl items-center justify-center active:bg-slate-200"
                       >
                         {k === 'backspace' ? (
@@ -536,7 +606,7 @@ export const AddTransactionModal = ({
                 ))}
               </View>
 
-              {/* 6. Note Field - Outline black box removed on web & native */}
+              {/* 6. Kolom Catatan (Note Input) */}
               <View
                 className={`bg-slate-50 border rounded-xl px-3.5 py-2.5 flex-row items-center mb-3.5 ${
                   isInputFocused ? 'border-emerald-600/60 bg-white' : 'border-slate-200/80'
@@ -570,7 +640,7 @@ export const AddTransactionModal = ({
               {/* 7. Primary Action Button */}
               <TouchableOpacity
                 activeOpacity={0.85}
-                onPress={handleSave}
+                onPress={handleSaveTransaction}
                 className={`w-full py-3.5 rounded-2xl items-center justify-center shadow-md active:opacity-90 ${
                   transactionType === 'transfer'
                     ? 'bg-indigo-600 shadow-indigo-900/20'

@@ -3,8 +3,6 @@ import { View, Text, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 export const TransactionHistoryCard = ({
-  icon = '🍔',
-  iconBg = 'bg-indigo-50/80',
   title = 'Jajan Lawson',
   category = 'Makan & Minum',
   amount = '-Rp 45.000',
@@ -16,27 +14,19 @@ export const TransactionHistoryCard = ({
     <TouchableOpacity
       activeOpacity={0.7}
       onPress={onPress}
-      className="bg-white rounded-2xl p-3.5 border border-slate-100/90 shadow-sm flex-row items-center justify-between mb-2.5"
+      className="bg-white rounded-2xl p-4 border border-slate-100/90 shadow-sm flex-row items-center justify-between mb-2.5"
     >
-      {/* Left: Icon and Details */}
-      <View className="flex-row items-center flex-1 mr-2">
-        <View
-          className={`w-12 h-12 rounded-full ${iconBg} items-center justify-center mr-3`}
+      {/* Left: Transaction Title and Category */}
+      <View className="flex-1 mr-3">
+        <Text
+          numberOfLines={1}
+          className="font-outfit-semibold text-[15px] font-bold text-slate-900"
         >
-          <Text className="text-xl">{icon}</Text>
-        </View>
-
-        <View className="flex-1">
-          <Text
-            numberOfLines={1}
-            className="font-outfit-semibold text-[15px] font-bold text-slate-900"
-          >
-            {title}
-          </Text>
-          <Text className="text-[12px] font-outfit text-slate-400 mt-0.5">
-            {category}
-          </Text>
-        </View>
+          {title}
+        </Text>
+        <Text className="text-[12px] font-outfit text-slate-400 mt-0.5">
+          {category}
+        </Text>
       </View>
 
       {/* Right: Amount & Sync Status */}

@@ -1,11 +1,7 @@
 import React from 'react';
 import { View, Text } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 
 export const CategoryExpenseItem = ({
-  iconName = 'bus-outline',
-  iconColor = '#A855F7',
-  iconBg = 'bg-purple-50',
   title = 'Transportasi',
   portion = '60%',
   amount = 'Rp 250.000',
@@ -16,26 +12,16 @@ export const CategoryExpenseItem = ({
     <View className="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm mb-3">
       {/* Top Details Row */}
       <View className="flex-row items-center justify-between">
-        <View className="flex-row items-center flex-1 mr-2">
-          {/* Icon Box */}
-          <View
-            className={`w-11 h-11 rounded-2xl ${iconBg} items-center justify-center mr-3`}
+        <View className="flex-1 mr-2">
+          <Text className="font-outfit-bold text-[15px] font-bold text-slate-900">
+            {title}
+          </Text>
+          <Text
+            style={{ color: barColor }}
+            className="text-xs font-outfit-semibold font-semibold mt-0.5"
           >
-            <Ionicons name={iconName} size={22} color={iconColor} />
-          </View>
-
-          {/* Title & Portion Text */}
-          <View>
-            <Text className="font-outfit-bold text-[15px] font-bold text-slate-900">
-              {title}
-            </Text>
-            <Text
-              style={{ color: iconColor }}
-              className="text-xs font-outfit-semibold font-semibold mt-0.5"
-            >
-              {portion} porsi
-            </Text>
-          </View>
+            {portion} porsi
+          </Text>
         </View>
 
         {/* Amount */}
