@@ -1,3 +1,17 @@
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&display=block');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Pastikan bobot font (weight) presisi di platform Web */
+.font-outfit-medium, .font-inter-medium {
+  font-weight: 500;
+}
+.font-outfit-semibold, .font-inter-semibold {
+  font-weight: 600;
+}
+.font-outfit-bold, .font-inter-bold {
+  font-weight: 700;
+}

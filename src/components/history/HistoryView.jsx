@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, ScrollView, Alert } from 'react-native';
 import { HistoryHeader } from './HistoryHeader';
 import { PeriodSelectorCard } from './PeriodSelectorCard';
@@ -8,33 +8,100 @@ import { TransactionHistoryCard } from './TransactionHistoryCard';
 import { DataSafeBanner } from './DataSafeBanner';
 import { DEFAULT_TRANSACTIONS } from '../../constants';
 import { formatRupiah } from '../../utils';
+import { useAppStore } from '../../store';
 
 export const HistoryView = ({
   showHeader = false,
-  transactions = DEFAULT_TRANSACTIONS,
+  transactions: propTransactions,
   onCloudPress,
   onNotificationPress,
 }) => {
-  const [selectedPeriod, setSelectedPeriod] = useState('September 2026');
+  // Ambil state riwayatTransaksi dan action refreshHomeData dari Zustand store
+  const { riwayatTransaksi, refreshHomeData } = useAppStore();
+
+  const [selectedPeriod, setSelectedPeriod] = useState('Oktober 2026');
   const [activeFilter, setActiveFilter] = useState('semua');
 
-  // Filtering transactions
-  const filteredTransactions = transactions.filter((item) => {
+  // Pemicu via useEffect saat layar Riwayat pertama kali terbuka
+  useEffect(() => {
+    refreshHomeData();
+  }, [refreshHomeData]);
+
+  // Format transaksi dari SQLite jika tersedia, fallback ke props/mock
+  const sourceTransactions =
+    riwayatTransaksi && riwayatTransaksi.length > 0
+      ? riwayatTransaksi.map((tx) => {
+          const isExpense = tx.type === 'expense';
+          const numericAmount = Math.abs(Number(tx.amount)) || 0;
+          return {
+            id: tx.id,
+            title:
+              tx.note ||
+              tx.category_name ||
+              (isExpense ? 'Pengeluaran' : 'Pemasukan'),
+            category: tx.wallet_name
+              ? `${tx.wallet_name}${tx.category_name ? ` • ${tx.category_name}` : ''}`
+              : tx.category_name || 'Umum',
+            amount: `${isExpense ? '-' : '+'}Rp ${formatRupiah(numericAmount, false)}`,
+            numericAmount,
+            isExpense,
+            isSynced: tx.sync_status === 1,
+            date: tx.date,
+          };
+        })
+      : propTransactions || DEFAULT_TRANSACTIONS;
+
+  // Filtering transactions berdasarkan filter aktif
+  const filteredTransactions = sourceTransactions.filter((item) => {
     if (activeFilter === 'pengeluaran') return item.isExpense;
     if (activeFilter === 'pemasukan') return !item.isExpense;
     if (activeFilter === 'offline') return !item.isSynced;
     return true; // 'semua'
   });
 
-  // Grouping
-  const todayItems = filteredTransactions.filter((tx) => tx.dateGroup === 'today');
-  const pastItems = filteredTransactions.filter((tx) => tx.dateGroup === '28-sep');
+  // Kalkulasi ringkasan pengeluaran bulanan secara dinamis
+  const totalExpenseVal = filteredTransactions
+    .filter((tx) => tx.isExpense)
+    .reduce((acc, curr) => acc + (curr.numericAmount || 0), 0);
+  const offlineCountVal = filteredTransactions.filter((tx) => !tx.isSynced).length;
+
+  // Pengelompokan transaksi berdasarkan tanggal secara dinamis
+  const dateGroups = {};
+  filteredTransactions.forEach((tx) => {
+    const txDate = tx.date ? new Date(tx.date) : new Date();
+    const isToday =
+      txDate.toDateString() === new Date().toDateString();
+
+    const groupKey = isToday ? 'today' : txDate.toDateString();
+    const groupLabel = isToday
+      ? 'HARI INI'
+      : txDate
+          .toLocaleDateString('id-ID', {
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric',
+          })
+          .toUpperCase();
+    const groupSub = isToday
+      ? txDate.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
+      : txDate.toLocaleDateString('id-ID', { weekday: 'long' });
+
+    if (!dateGroups[groupKey]) {
+      dateGroups[groupKey] = {
+        key: groupKey,
+        label: groupLabel,
+        sub: groupSub,
+        items: [],
+      };
+    }
+    dateGroups[groupKey].items.push(tx);
+  });
 
   const handlePeriodPress = () => {
     Alert.alert('Pilih Periode', 'Pilih bulan transaksi:', [
-      { text: 'Juli 2026', onPress: () => setSelectedPeriod('Juli 2026') },
       { text: 'Agustus 2026', onPress: () => setSelectedPeriod('Agustus 2026') },
       { text: 'September 2026', onPress: () => setSelectedPeriod('September 2026') },
+      { text: 'Oktober 2026', onPress: () => setSelectedPeriod('Oktober 2026') },
       { text: 'Batal', style: 'cancel' },
     ]);
   };
@@ -50,7 +117,7 @@ export const HistoryView = ({
   const handleCloudSync = () => {
     Alert.alert(
       'Status Sinkronisasi Cloud',
-      'Terdapat 1 transaksi offline yang tersimpan aman di perangkat dan siap disinkronkan saat koneksi online.',
+      `${offlineCountVal} transaksi offline tersimpan aman di SQLite lokal dan siap disinkronkan.`,
       [{ text: 'Sinkronkan Sekarang', onPress: () => {} }, { text: 'Tutup', style: 'cancel' }]
     );
   };
@@ -84,11 +151,11 @@ export const HistoryView = ({
         onFilterPress={handleFilterPress}
       />
 
-      {/* 3. Monthly Expense Summary Banner */}
+      {/* 3. Monthly Expense Summary Banner (Kalkulasi riil dari SQLite) */}
       <MonthlySummaryBanner
-        totalExpense="Rp 415.000"
-        totalCount={4}
-        offlineCount={1}
+        totalExpense={formatRupiah(totalExpenseVal)}
+        totalCount={filteredTransactions.length}
+        offlineCount={offlineCountVal}
       />
 
       {/* 4. Filter Tabs */}
@@ -97,18 +164,18 @@ export const HistoryView = ({
         onSelectFilter={setActiveFilter}
       />
 
-      {/* 5. Date Group 1: HARI INI */}
-      {todayItems.length > 0 && (
-        <View className="mb-3">
+      {/* 5. Daftar Transaksi Dikelompokkan Tanggal (Live SQLite via Zustand) */}
+      {Object.values(dateGroups).map((group) => (
+        <View key={group.key} className="mb-3">
           <View className="flex-row items-center justify-between mb-2.5">
             <Text className="font-outfit-bold text-[12px] font-bold text-slate-500 tracking-wider uppercase">
-              Hari Ini
+              {group.label}
             </Text>
             <Text className="font-outfit-medium text-[12px] text-slate-500">
-              30 Sep 2026
+              {group.sub}
             </Text>
           </View>
-          {todayItems.map((item) => (
+          {group.items.map((item) => (
             <TransactionHistoryCard
               key={item.id}
               title={item.title}
@@ -119,31 +186,7 @@ export const HistoryView = ({
             />
           ))}
         </View>
-      )}
-
-      {/* 6. Date Group 2: 28 SEPTEMBER 2026 */}
-      {pastItems.length > 0 && (
-        <View className="mb-2">
-          <View className="flex-row items-center justify-between mb-2.5 mt-2">
-            <Text className="font-outfit-bold text-[12px] font-bold text-slate-500 tracking-wider uppercase">
-              28 September 2026
-            </Text>
-            <Text className="font-outfit-medium text-[12px] text-slate-500">
-              Senin
-            </Text>
-          </View>
-          {pastItems.map((item) => (
-            <TransactionHistoryCard
-              key={item.id}
-              title={item.title}
-              category={item.category}
-              amount={item.amount}
-              isExpense={item.isExpense}
-              isSynced={item.isSynced}
-            />
-          ))}
-        </View>
-      )}
+      ))}
 
       {/* Empty State when filter yields 0 items */}
       {filteredTransactions.length === 0 && (
@@ -158,8 +201,10 @@ export const HistoryView = ({
         </View>
       )}
 
-      {/* 7. Data Safe / Offline Security Banner */}
+      {/* 6. Data Safe / Offline Security Banner */}
       <DataSafeBanner />
     </ScrollView>
   );
 };
+
+export default HistoryView;

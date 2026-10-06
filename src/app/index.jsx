@@ -25,8 +25,8 @@ import { formatRupiah } from '../utils';
 import { useAppStore } from '../store';
 
 export default function HomeScreen() {
-  // Ambil state dan action dari Zustand Store
-  const { totalBalance, recentTransactions, refreshHomeData } = useAppStore();
+  // Ambil state (saldoUtama, riwayatTransaksi) dan action (refreshHomeData) dari Zustand Store
+  const { saldoUtama, riwayatTransaksi, refreshHomeData } = useAppStore();
 
   const [isBalanceHidden, setIsBalanceHidden] = useState(false);
   const [selectedWallet, setSelectedWallet] = useState('semua');
@@ -36,7 +36,7 @@ export default function HomeScreen() {
   // Memanggil refreshHomeData satu kali saat komponen Beranda pertama kali di-mount
   useEffect(() => {
     refreshHomeData();
-  }, []);
+  }, [refreshHomeData]);
 
   // Handlers
   const handleToggleBalance = () => {
@@ -89,9 +89,9 @@ export default function HomeScreen() {
             paddingBottom: 36,
           }}
         >
-          {/* Main Balance Card (State totalBalance dari Zustand) */}
+          {/* Main Balance Card (State saldoUtama dari Zustand) */}
           <BalanceCard
-            amount={formatRupiah(totalBalance)}
+            amount={formatRupiah(saldoUtama)}
             isBalanceHidden={isBalanceHidden}
             onToggleBalance={handleToggleBalance}
             className="mt-1 mb-3"
@@ -103,9 +103,9 @@ export default function HomeScreen() {
             onSelectWallet={setSelectedWallet}
           />
 
-          {/* Section: Transaksi Terakhir (Compact 2-3 Data dengan navigasi instan ke Riwayat) */}
+          {/* Section: Transaksi Terakhir (Compact 2-3 Data dari riwayatTransaksi Zustand) */}
           <CompactRecentTransactions
-            transactions={recentTransactions}
+            transactions={riwayatTransaksi}
             maxItems={3}
             onViewAll={() => setCurrentTab('riwayat')}
           />
@@ -145,35 +145,8 @@ export default function HomeScreen() {
         </ScrollView>
       )}
 
-      {/* 3. Riwayat Screen Content */}
-      {currentTab === 'riwayat' && (
-        <HistoryView
-          showHeader={false}
-          transactions={
-            recentTransactions.length > 0
-              ? recentTransactions.map((tx) => ({
-                  id: tx.id,
-                  dateGroup: 'today',
-                  dateGroupLabel: 'TERBARU',
-                  dateGroupSub: new Date(tx.date).toLocaleDateString('id-ID', {
-                    day: 'numeric',
-                    month: 'short',
-                  }),
-                  title:
-                    tx.note ||
-                    tx.category_name ||
-                    (tx.type === 'income' ? 'Pemasukan' : 'Pengeluaran'),
-                  category: tx.wallet_name
-                    ? `${tx.wallet_name}${tx.category_name ? ` • ${tx.category_name}` : ''}`
-                    : tx.category_name || 'Umum',
-                  amount: tx.type === 'expense' ? `-Rp ${formatRupiah(tx.amount, false)}` : `+Rp ${formatRupiah(tx.amount, false)}`,
-                  isExpense: tx.type === 'expense',
-                  isSynced: tx.sync_status === 1,
-                }))
-              : undefined
-          }
-        />
-      )}
+      {/* 3. Riwayat Screen Content (Terkoneksi langsung ke riwayatTransaksi via Zustand) */}
+      {currentTab === 'riwayat' && <HistoryView showHeader={false} />}
 
       {/* 4. Analitik Screen Content */}
       {currentTab === 'analitik' && <AnalyticsView showHeader={false} />}

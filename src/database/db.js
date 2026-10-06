@@ -7,6 +7,7 @@ import * as Crypto from 'expo-crypto';
 export const DATABASE_NAME = 'monget.db';
 
 let dbInstance = null;
+let dbPromise = null;
 
 /**
  * Helper untuk generate UUID v4 string menggunakan library resmi rekomendasi Expo (expo-crypto).
@@ -64,83 +65,106 @@ export const seedInitialData = async (db) => {
 
 /**
  * Inisialisasi koneksi database lokal MonGet menggunakan expo-sqlite.
- * - Mengaktifkan PRAGMA foreign_keys = ON
- * - Membuat 3 tabel: wallets, categories, transactions (dengan kolom is_active untuk soft delete)
- * - Menjalankan seeding data awal otomatis jika tabel masih kosong
+ * Menggunakan Singleton Promise Mutex untuk mencegah 'NoModificationAllowedError' di Web OPFS
+ * akibat panggilan bersamaan (concurrent initialization).
  *
  * @returns {Promise<SQLite.SQLiteDatabase>} Instance database SQLite yang siap digunakan.
  */
 export const initDatabase = async () => {
-  try {
-    if (!dbInstance) {
-      dbInstance = await SQLite.openDatabaseAsync(DATABASE_NAME);
+  if (dbInstance) return dbInstance;
+  if (dbPromise) return await dbPromise;
+
+  dbPromise = (async () => {
+    let retries = 3;
+    let delay = 100;
+
+    while (retries >= 0) {
+      try {
+        const db = await SQLite.openDatabaseAsync(DATABASE_NAME);
+
+        // 1. Wajib aktifkan PRAGMA Foreign Keys di SQLite
+        await db.execAsync('PRAGMA foreign_keys = ON;');
+
+        // 2. Eksekusi pembuatan skema 3 tabel
+        await db.execAsync(`
+          -- Tabel Wallets (Dompet / Akun Keuangan)
+          CREATE TABLE IF NOT EXISTS wallets (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            balance INTEGER DEFAULT 0,
+            is_active INTEGER DEFAULT 1,
+            created_at TEXT NOT NULL
+          );
+
+          -- Tabel Categories (Kategori Transaksi)
+          CREATE TABLE IF NOT EXISTS categories (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            type TEXT NOT NULL,
+            is_active INTEGER DEFAULT 1,
+            created_at TEXT NOT NULL
+          );
+
+          -- Tabel Transactions (Pencatatan Keuangan Offline)
+          CREATE TABLE IF NOT EXISTS transactions (
+            id TEXT PRIMARY KEY,
+            wallet_id TEXT NOT NULL,
+            category_id TEXT,
+            type TEXT NOT NULL,
+            amount INTEGER NOT NULL,
+            note TEXT,
+            date TEXT NOT NULL,
+            sync_status INTEGER DEFAULT 0,
+            FOREIGN KEY (wallet_id) REFERENCES wallets (id) ON DELETE RESTRICT,
+            FOREIGN KEY (category_id) REFERENCES categories (id) ON DELETE SET NULL
+          );
+
+          -- Index performa query offline
+          CREATE INDEX IF NOT EXISTS idx_transactions_wallet ON transactions (wallet_id);
+          CREATE INDEX IF NOT EXISTS idx_transactions_category ON transactions (category_id);
+          CREATE INDEX IF NOT EXISTS idx_transactions_date ON transactions (date);
+          CREATE INDEX IF NOT EXISTS idx_wallets_active ON wallets (is_active);
+          CREATE INDEX IF NOT EXISTS idx_categories_active ON categories (is_active);
+        `);
+
+        // 3. Eksekusi pengecekan & seeding data awal
+        await seedInitialData(db);
+
+        dbInstance = db;
+        console.log('[SQLite] Database berhasil diinisialisasi & relasi Foreign Key aktif.');
+        return db;
+      } catch (error) {
+        // Tangani kemungkinan file handle OPFS web yang belum dilepas dari hot-reload
+        const isHandleLock =
+          error?.message?.includes('Access Handle') ||
+          error?.name === 'NoModificationAllowedError' ||
+          error?.code === 14;
+
+        if (retries > 0 && isHandleLock) {
+          console.warn(`[SQLite] File handle terkunci sementara, mencoba ulang dalam ${delay}ms...`);
+          await new Promise((res) => setTimeout(res, delay));
+          delay *= 2;
+          retries--;
+        } else {
+          dbPromise = null;
+          console.error('[SQLite] Gagal menginisialisasi database:', error);
+          throw error;
+        }
+      }
     }
+  })();
 
-    // 1. Wajib aktifkan PRAGMA Foreign Keys di SQLite
-    await dbInstance.execAsync('PRAGMA foreign_keys = ON;');
-
-    // 2. Eksekusi pembuatan skema 3 tabel
-    await dbInstance.execAsync(`
-      -- Tabel Wallets (Dompet / Akun Keuangan)
-      CREATE TABLE IF NOT EXISTS wallets (
-        id TEXT PRIMARY KEY,
-        name TEXT NOT NULL,
-        balance INTEGER DEFAULT 0,
-        is_active INTEGER DEFAULT 1,
-        created_at TEXT NOT NULL
-      );
-
-      -- Tabel Categories (Kategori Transaksi)
-      CREATE TABLE IF NOT EXISTS categories (
-        id TEXT PRIMARY KEY,
-        name TEXT NOT NULL,
-        type TEXT NOT NULL,
-        is_active INTEGER DEFAULT 1,
-        created_at TEXT NOT NULL
-      );
-
-      -- Tabel Transactions (Pencatatan Keuangan Offline)
-      CREATE TABLE IF NOT EXISTS transactions (
-        id TEXT PRIMARY KEY,
-        wallet_id TEXT NOT NULL,
-        category_id TEXT,
-        type TEXT NOT NULL,
-        amount INTEGER NOT NULL,
-        note TEXT,
-        date TEXT NOT NULL,
-        sync_status INTEGER DEFAULT 0,
-        FOREIGN KEY (wallet_id) REFERENCES wallets (id) ON DELETE RESTRICT,
-        FOREIGN KEY (category_id) REFERENCES categories (id) ON DELETE SET NULL
-      );
-
-      -- Index performa query offline
-      CREATE INDEX IF NOT EXISTS idx_transactions_wallet ON transactions (wallet_id);
-      CREATE INDEX IF NOT EXISTS idx_transactions_category ON transactions (category_id);
-      CREATE INDEX IF NOT EXISTS idx_transactions_date ON transactions (date);
-      CREATE INDEX IF NOT EXISTS idx_wallets_active ON wallets (is_active);
-      CREATE INDEX IF NOT EXISTS idx_categories_active ON categories (is_active);
-    `);
-
-    // 3. Eksekusi pengecekan & seeding data awal
-    await seedInitialData(dbInstance);
-
-    console.log('[SQLite] Database berhasil diinisialisasi & relasi Foreign Key aktif.');
-    return dbInstance;
-  } catch (error) {
-    console.error('[SQLite] Gagal menginisialisasi database:', error);
-    throw error;
-  }
+  return await dbPromise;
 };
 
 /**
  * Mendapatkan instance database yang sudah terbuka (Singleton pattern).
+ * Aman dipanggil kapan pun secara asynchronous tanpa bentrok handle.
  * @returns {Promise<SQLite.SQLiteDatabase>}
  */
 export const getDatabase = async () => {
-  if (!dbInstance) {
-    return await initDatabase();
-  }
-  return dbInstance;
+  if (dbInstance) return dbInstance;
+  return await initDatabase();
 };
 
 /* ==========================================================================

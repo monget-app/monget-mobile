@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -52,12 +52,13 @@ export const AddTransactionModal = ({
       ? QUICK_INCREMENT_CHIPS_TRANSFER
       : QUICK_INCREMENT_CHIPS;
 
-  // Reset dropdown saat modal dibuka/tutup
-  useEffect(() => {
-    if (visible) {
-      setActiveDropdown(null);
+  // Helper untuk menutup modal & mereset dropdown
+  const handleModalClose = () => {
+    setActiveDropdown(null);
+    if (onClose) {
+      onClose();
     }
-  }, [visible]);
+  };
 
   // Swap dompet pada mode transfer
   const handleSwapWallets = () => {
@@ -231,9 +232,9 @@ export const AddTransactionModal = ({
       visible={visible}
       transparent
       animationType="slide"
-      onRequestClose={onClose}
+      onRequestClose={handleModalClose}
     >
-      <TouchableWithoutFeedback onPress={onClose}>
+      <TouchableWithoutFeedback onPress={handleModalClose}>
         <View className="flex-1 bg-slate-900/50 justify-end">
           <TouchableWithoutFeedback>
             <View className="bg-white rounded-t-[32px] px-5 pt-3 pb-8 shadow-2xl relative">
