@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 
 export const AppVersionFooter = ({
   version = 'MonGet v1.0.0',
-  tagline = 'Sat-set Finansial • Bebas Ribet, Data Aman',
+  tagline = 'Aman Sampai Akhir Bulan, Tenang Buat Masa Depan',
 }) => {
   return (
     <View className="items-center justify-center mb-6 py-2">

@@ -62,6 +62,10 @@ export default function RootLayout() {
 
           // Tugas 2: Inisialisasi & penarikan data awal SQLite ke Zustand
           refreshHomeData(),
+
+          // Tugas 3: Waktu tunggu minimum splash screen (1.8 detik) agar animasi,
+          // logo, dan jargon MonGet sempat terlihat jelas & dinikmati pengguna secara elegan
+          new Promise((resolve) => setTimeout(resolve, 2000)),
         ]);
 
         // Jaminan ekstra untuk Web: tunggu browser selesai men-decode seluruh font face sebelum splash ditutup
