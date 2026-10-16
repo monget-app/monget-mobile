@@ -5,13 +5,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 // Component Barrel Imports
 import {
   BalanceCard,
-  WalletFilterTabs,
+  WalletCardsSection,
   BudgetItemCard,
   TargetGoalCard,
   CompactRecentTransactions,
 } from '../components/home';
 import { BottomTabBar, AppHeader } from '../components/navigation';
 import { AddTransactionModal } from '../components/transaction';
+import { ManageWalletsModal, AddWalletBottomSheet } from '../components/wallet';
 import { HistoryView } from '../components/history';
 import { AnalyticsView } from '../components/analytics';
 import { ProfileView } from '../components/profile';
@@ -25,13 +26,30 @@ import { formatRupiah } from '../utils';
 import { useAppStore } from '../store';
 
 export default function HomeScreen() {
-  // Ambil state (saldoUtama, riwayatTransaksi) dan action (refreshHomeData) dari Zustand Store
-  const { saldoUtama, riwayatTransaksi, refreshHomeData } = useAppStore();
+  // Ambil state (saldoUtama, riwayatTransaksi, wallets) dan action (refreshHomeData) dari Zustand Store
+  const { saldoUtama, riwayatTransaksi, wallets, refreshHomeData } = useAppStore();
 
   const [isBalanceHidden, setIsBalanceHidden] = useState(false);
   const [selectedWallet, setSelectedWallet] = useState('semua');
   const [currentTab, setCurrentTab] = useState('beranda');
   const [isTransactionModalVisible, setIsTransactionModalVisible] = useState(false);
+  const [isManageWalletsVisible, setIsManageWalletsVisible] = useState(false);
+  const [isAddWalletVisible, setIsAddWalletVisible] = useState(false);
+
+  // Saldo dinamis: Total seluruh dompet jika 'semua', atau saldo dompet spesifik
+  const activeWalletObj = wallets.find((w) => w.id === selectedWallet);
+  const displayedBalance =
+    selectedWallet === 'semua'
+      ? saldoUtama
+      : activeWalletObj
+      ? activeWalletObj.balance
+      : 0;
+
+  // Transaksi dinamis berdasarkan dompet yang difilter
+  const displayedTransactions =
+    selectedWallet === 'semua'
+      ? riwayatTransaksi
+      : riwayatTransaksi.filter((t) => t.wallet_id === selectedWallet);
 
   // Memanggil refreshHomeData satu kali saat komponen Beranda pertama kali di-mount
   useEffect(() => {
@@ -89,23 +107,27 @@ export default function HomeScreen() {
             paddingBottom: 36,
           }}
         >
-          {/* Main Balance Card (State saldoUtama dari Zustand) */}
+          {/* Main Balance Card (State saldoUtama / saldo dompet dari Zustand) */}
           <BalanceCard
-            amount={formatRupiah(saldoUtama)}
+            amount={formatRupiah(displayedBalance)}
             isBalanceHidden={isBalanceHidden}
             onToggleBalance={handleToggleBalance}
             className="mt-1 mb-3"
           />
 
-          {/* Wallet Filter Tabs */}
-          <WalletFilterTabs
+          {/* Rincian Dompet: Gaya Horizontal Scroll (Kartu) & Tombol Kelola */}
+          <WalletCardsSection
+            wallets={wallets}
             selectedId={selectedWallet}
             onSelectWallet={setSelectedWallet}
+            onManagePress={() => setIsManageWalletsVisible(true)}
+            onAddWalletPress={() => setIsAddWalletVisible(true)}
+            isBalanceHidden={isBalanceHidden}
           />
 
           {/* Section: Transaksi Terakhir (Compact 2-3 Data dari riwayatTransaksi Zustand) */}
           <CompactRecentTransactions
-            transactions={riwayatTransaksi}
+            transactions={displayedTransactions}
             maxItems={3}
             onViewAll={() => setCurrentTab('riwayat')}
           />
@@ -166,6 +188,18 @@ export default function HomeScreen() {
         visible={isTransactionModalVisible}
         onClose={() => setIsTransactionModalVisible(false)}
         onSubmit={handleTransactionSubmit}
+      />
+
+      {/* 8. Modal Kelola Dompet */}
+      <ManageWalletsModal
+        visible={isManageWalletsVisible}
+        onClose={() => setIsManageWalletsVisible(false)}
+      />
+
+      {/* 9. Bottom Sheet Shortcut Tambah Dompet Langsung dari Beranda */}
+      <AddWalletBottomSheet
+        visible={isAddWalletVisible}
+        onClose={() => setIsAddWalletVisible(false)}
       />
     </SafeAreaView>
   );

@@ -5,10 +5,16 @@ import { Ionicons } from '@expo/vector-icons';
 export const FinancialSettingsCard = ({ onItemPress }) => {
   const items = [
     {
+      id: 'dompet',
+      icon: 'folder-outline',
+      title: 'Kelola Dompet',
+      subtitle: 'Atur dompet tempat kamu menyimpan uang',
+    },
+    {
       id: 'kategori',
       icon: 'folder-open-outline',
-      title: 'Kelola Kategori & Amplop',
-      subtitle: 'Atur alokasi bulanan & batas aman',
+      title: 'Kelola Kategori',
+      subtitle: 'Atur kategori pemasukan & pengeluaranmu ',
     },
     {
       id: 'investasi',
@@ -38,7 +44,7 @@ export const FinancialSettingsCard = ({ onItemPress }) => {
           Pengaturan Finansial
         </Text>
         <Text className="text-[11px] font-outfit-bold font-bold text-[#006A4E]">
-          4 Fitur Aktif
+          5 Fitur Aktif
         </Text>
       </View>
 
@@ -56,17 +62,17 @@ export const FinancialSettingsCard = ({ onItemPress }) => {
               }`}
             >
               <View className="flex-row items-center flex-1 mr-2">
-                {/* Mint Icon Box */}
-                <View className="w-11 h-11 rounded-2xl bg-emerald-50 items-center justify-center mr-3">
-                  <Ionicons name={item.icon} size={20} color="#059669" />
+                {/* Mint Icon Circle (Persis Gambar 1) */}
+                <View className="w-12 h-12 rounded-full bg-[#E6F9F0] items-center justify-center mr-3">
+                  <Ionicons name={item.icon} size={22} color="#059669" />
                 </View>
 
                 {/* Title & Subtitle */}
                 <View className="flex-1">
-                  <Text className="font-outfit-bold text-[14px] font-bold text-slate-900">
+                  <Text className="font-outfit-bold text-[15px] font-bold text-slate-900">
                     {item.title}
                   </Text>
-                  <Text className="text-xs font-outfit text-slate-400 mt-0.5" numberOfLines={1}>
+                  <Text className="text-xs font-outfit text-slate-500 mt-0.5" numberOfLines={1}>
                     {item.subtitle}
                   </Text>
                 </View>

@@ -15,3 +15,15 @@
 .font-outfit-bold, .font-inter-bold {
   font-weight: 700;
 }
+
+/* Hilangkan kotak hitam / default browser focus outline saat input diklik di platform Web */
+input, textarea, select, [contenteditable="true"] {
+  outline: none !important;
+  outline-style: none !important;
+}
+
+input:focus, textarea:focus, select:focus {
+  outline: none !important;
+  outline-style: none !important;
+  box-shadow: none !important;
+}

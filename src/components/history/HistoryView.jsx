@@ -59,11 +59,20 @@ export const HistoryView = ({
     return true; // 'semua'
   });
 
-  // Kalkulasi ringkasan pengeluaran bulanan secara dinamis
-  const totalExpenseVal = filteredTransactions
+  // Kalkulasi ringkasan dari seluruh transaksi periode ini (stabil, tidak terpengaruh tab filter)
+  const totalExpenseAll = sourceTransactions
     .filter((tx) => tx.isExpense)
     .reduce((acc, curr) => acc + (curr.numericAmount || 0), 0);
-  const offlineCountVal = filteredTransactions.filter((tx) => !tx.isSynced).length;
+
+  const totalIncomeAll = sourceTransactions
+    .filter((tx) => !tx.isExpense)
+    .reduce((acc, curr) => acc + (curr.numericAmount || 0), 0);
+
+  const netCashFlowAll = totalIncomeAll - totalExpenseAll;
+
+  const incomeCountVal = sourceTransactions.filter((tx) => !tx.isExpense).length;
+  const expenseCountVal = sourceTransactions.filter((tx) => tx.isExpense).length;
+  const offlineCountVal = sourceTransactions.filter((tx) => !tx.isSynced).length;
 
   // Pengelompokan transaksi berdasarkan tanggal secara dinamis
   const dateGroups = {};
@@ -151,17 +160,24 @@ export const HistoryView = ({
         onFilterPress={handleFilterPress}
       />
 
-      {/* 3. Monthly Expense Summary Banner (Kalkulasi riil dari SQLite) */}
+      {/* 3. Monthly Summary Banner (Stabil & Murni Angka Finansial Periode) */}
       <MonthlySummaryBanner
-        totalExpense={formatRupiah(totalExpenseVal)}
-        totalCount={filteredTransactions.length}
-        offlineCount={offlineCountVal}
+        netCashFlow={netCashFlowAll}
+        totalExpenseVal={totalExpenseAll}
+        totalIncomeVal={totalIncomeAll}
+        period={selectedPeriod}
       />
 
-      {/* 4. Filter Tabs */}
+      {/* 4. Filter Tabs dengan badge counter */}
       <HistoryFilterTabs
         activeFilter={activeFilter}
         onSelectFilter={setActiveFilter}
+        counts={{
+          all: sourceTransactions.length,
+          expense: expenseCountVal,
+          income: incomeCountVal,
+          offline: offlineCountVal,
+        }}
       />
 
       {/* 5. Daftar Transaksi Dikelompokkan Tanggal (Live SQLite via Zustand) */}

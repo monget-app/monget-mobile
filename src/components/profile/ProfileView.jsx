@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ScrollView, Alert } from 'react-native';
 import { ProfileHeader } from './ProfileHeader';
 import { ProfileHeroCard } from './ProfileHeroCard';
@@ -6,12 +6,17 @@ import { FinancialSettingsCard } from './FinancialSettingsCard';
 import { PreferencesSettingsCard } from './PreferencesSettingsCard';
 import { FeedbackCommunityCard } from './FeedbackCommunityCard';
 import { AppVersionFooter } from './AppVersionFooter';
+import { ManageWalletsModal } from '../wallet';
+import { ManageCategoriesModal } from '../category';
 
 export const ProfileView = ({
   showHeader = false,
   onCloudPress,
   onNotificationPress,
 }) => {
+  const [isManageWalletsVisible, setIsManageWalletsVisible] = useState(false);
+  const [isManageCategoriesVisible, setIsManageCategoriesVisible] = useState(false);
+
   const handleLoginSync = () => {
     Alert.alert(
       'Login & Cadangkan Data',
@@ -25,8 +30,11 @@ export const ProfileView = ({
 
   const handleFinancialItemPress = (id) => {
     switch (id) {
+      case 'dompet':
+        setIsManageWalletsVisible(true);
+        break;
       case 'kategori':
-        Alert.alert('Kelola Kategori & Amplop', 'Atur batas budget per amplop (Makan, Transport, Belanja).');
+        setIsManageCategoriesVisible(true);
         break;
       case 'investasi':
         Alert.alert('Saldo Investasi', 'Hubungkan portofolio Reksadana, Crypto, atau Emas Fisik.');
@@ -100,6 +108,18 @@ export const ProfileView = ({
 
       {/* 6. Version & Tagline Footer */}
       <AppVersionFooter />
+
+      {/* 7. Modal Kelola Dompet (Persis Gambar 2) */}
+      <ManageWalletsModal
+        visible={isManageWalletsVisible}
+        onClose={() => setIsManageWalletsVisible(false)}
+      />
+
+      {/* 8. Modal Kelola Kategori (Pengeluaran & Pemasukan) */}
+      <ManageCategoriesModal
+        visible={isManageCategoriesVisible}
+        onClose={() => setIsManageCategoriesVisible(false)}
+      />
     </ScrollView>
   );
 };

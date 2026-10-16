@@ -1,39 +1,68 @@
 import React from 'react';
 import { View, Text } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { formatRupiah } from '../../utils';
 
+/**
+ * Kartu Ringkasan Finansial Bulanan (MonthlySummaryBanner)
+ * Selalu menampilkan ikhtisar utuh periode (stabil, tidak terpengaruh oleh filter tab):
+ * - Arus Kas Bersih (Net Cash Flow = Pemasukan - Pengeluaran)
+ * - Kolom Pemasukan (+ nominal)
+ * - Kolom Pengeluaran (- nominal)
+ */
 export const MonthlySummaryBanner = ({
-  totalExpense = 'Rp 415.000',
-  totalCount = 4,
-  offlineCount = 1,
+  netCashFlow = 0,
+  totalExpenseVal = 0,
+  totalIncomeVal = 0,
+  period = 'Oktober 2026',
 }) => {
-  return (
-    <View className="bg-[#EDFBF5] border border-emerald-100/70 rounded-2xl p-3.5 flex-row items-center justify-between mb-3.5">
-      {/* Left: Pulse Icon & Expense Amount */}
-      <View className="flex-row items-center flex-1 mr-2">
-        {/* Mint Rounded Icon Box */}
-        <View className="w-11 h-11 rounded-xl bg-[#6EE7B7] items-center justify-center mr-3">
-          <Ionicons name="trending-up" size={22} color="#006A4E" />
-        </View>
+  const isNetPositive = netCashFlow >= 0;
 
-        <View>
-          <Text className="text-[12px] font-outfit text-slate-600 mb-0.5">
-            Total Pengeluaran Bulan Ini
-          </Text>
-          <Text className="font-inter-bold text-[19px] font-bold text-slate-900 tracking-tight">
-            {totalExpense}
-          </Text>
-        </View>
+  return (
+    <View className="bg-white rounded-[22px] p-4 border border-slate-100 shadow-sm mb-3.5">
+      {/* 1. Baris Atas: Label Periode & Arus Kas Bersih */}
+      <View className="mb-1">
+        <Text className="text-[11px] font-outfit uppercase tracking-wider text-slate-400 font-semibold">
+          Arus Kas Bersih • {period}
+        </Text>
+        <Text
+          className={`font-inter-bold text-[24px] font-bold tracking-tight mt-0.5 ${
+            isNetPositive ? 'text-slate-900' : 'text-rose-600'
+          }`}
+        >
+          {isNetPositive ? '+' : '-'}Rp {formatRupiah(Math.abs(netCashFlow), false)}
+        </Text>
       </View>
 
-      {/* Right: Transactions Count & Offline Badge */}
-      <View className="items-end">
-        <Text className="text-[12px] font-outfit-bold font-bold text-[#006A4E]">
-          {totalCount} Transaksi
-        </Text>
-        <Text className="text-[11px] font-outfit text-slate-400 mt-0.5">
-          {offlineCount} Offline
-        </Text>
+      {/* 2. Baris Bawah: Dua Kolom Ramping Pemasukan & Pengeluaran */}
+      <View className="flex-row items-center justify-between pt-3 mt-2.5 border-t border-slate-100">
+        {/* Kolom Pemasukan */}
+        <View className="flex-1 pr-2">
+          <View className="flex-row items-center mb-0.5">
+            <View className="w-2 h-2 rounded-full bg-emerald-500 mr-1.5" />
+            <Text className="text-[11.5px] font-outfit text-slate-400 font-medium">
+              Pemasukan
+            </Text>
+          </View>
+          <Text className="font-inter-bold text-[14px] font-bold text-emerald-700">
+            +{formatRupiah(totalIncomeVal)}
+          </Text>
+        </View>
+
+        {/* Pemisah Vertikal Halus */}
+        <View className="w-[1px] h-7 bg-slate-100 mx-2" />
+
+        {/* Kolom Pengeluaran */}
+        <View className="flex-1 pl-2">
+          <View className="flex-row items-center mb-0.5">
+            <View className="w-2 h-2 rounded-full bg-rose-500 mr-1.5" />
+            <Text className="text-[11.5px] font-outfit text-slate-400 font-medium">
+              Pengeluaran
+            </Text>
+          </View>
+          <Text className="font-inter-bold text-[14px] font-bold text-rose-600">
+            -{formatRupiah(totalExpenseVal)}
+          </Text>
+        </View>
       </View>
     </View>
   );
