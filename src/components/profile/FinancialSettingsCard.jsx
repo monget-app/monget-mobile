@@ -13,8 +13,8 @@ export const FinancialSettingsCard = ({ onItemPress }) => {
     {
       id: 'kategori',
       icon: 'folder-open-outline',
-      title: 'Kelola Kategori',
-      subtitle: 'Atur kategori pemasukan & pengeluaranmu ',
+      title: 'Kategori & Budget',
+      subtitle: 'Atur kategori & batas jatah bulanan',
     },
     {
       id: 'investasi',

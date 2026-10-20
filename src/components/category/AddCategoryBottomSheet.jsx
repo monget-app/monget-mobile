@@ -22,7 +22,9 @@ const AddCategoryContent = ({ defaultType, onClose, onSuccess }) => {
 
   const [categoryName, setCategoryName] = useState('');
   const [categoryType, setCategoryType] = useState(defaultType || 'expense');
+  const [monthlyBudget, setMonthlyBudget] = useState('');
   const [isInputFocused, setIsInputFocused] = useState(false);
+  const [isBudgetFocused, setIsBudgetFocused] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
@@ -34,8 +36,20 @@ const AddCategoryContent = ({ defaultType, onClose, onSuccess }) => {
     }
   };
 
+  const handleBudgetChange = (val) => {
+    setErrorMessage('');
+    const cleanDigits = val.replace(/\D/g, '');
+    setMonthlyBudget(cleanDigits);
+  };
+
+  const formatDisplayRupiah = (val) => {
+    if (!val) return '';
+    return String(val).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  };
+
   const handleClose = () => {
     setCategoryName('');
+    setMonthlyBudget('');
     setErrorMessage('');
     if (onClose) onClose();
   };
@@ -66,8 +80,11 @@ const AddCategoryContent = ({ defaultType, onClose, onSuccess }) => {
 
     try {
       setIsSubmitting(true);
-      await addCategory(cleanName, categoryType);
+      const budgetNum =
+        categoryType === 'expense' && monthlyBudget ? parseInt(monthlyBudget, 10) : 0;
+      await addCategory(cleanName, categoryType, budgetNum);
       setCategoryName('');
+      setMonthlyBudget('');
       setErrorMessage('');
       if (onSuccess) onSuccess();
       if (onClose) onClose();
@@ -334,6 +351,77 @@ const AddCategoryContent = ({ defaultType, onClose, onSuccess }) => {
               />
             </View>
           </View>
+
+          {/* 3. Field: Jatah Bulanan / Budget (Khusus Pengeluaran) */}
+          {categoryType === 'expense' && (
+            <View style={{ marginBottom: 12 }}>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  marginBottom: 8,
+                }}
+              >
+                <Text
+                  style={{
+                    fontSize: 13,
+                    fontWeight: '600',
+                    color: '#334155',
+                  }}
+                >
+                  Jatah Bulanan / Budget (Opsional)
+                </Text>
+                <Text style={{ fontSize: 11, color: '#94A3B8' }}>
+                  Kosongkan jika tanpa limit
+                </Text>
+              </View>
+              <View
+                style={{
+                  backgroundColor: '#FFFFFF',
+                  borderWidth: 1.5,
+                  borderColor: isBudgetFocused ? '#006A4E' : '#E2E8F0',
+                  borderRadius: 14,
+                  paddingHorizontal: 16,
+                  height: 48,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                }}
+              >
+                <Text
+                  style={{
+                    fontSize: 14,
+                    fontWeight: '700',
+                    color: '#64748B',
+                    marginRight: 8,
+                  }}
+                >
+                  Rp
+                </Text>
+                <TextInput
+                  value={formatDisplayRupiah(monthlyBudget)}
+                  onChangeText={handleBudgetChange}
+                  placeholder="0"
+                  placeholderTextColor="#94A3B8"
+                  keyboardType="numeric"
+                  onFocus={() => setIsBudgetFocused(true)}
+                  onBlur={() => setIsBudgetFocused(false)}
+                  style={[
+                    {
+                      flex: 1,
+                      fontSize: 14,
+                      color: '#0F172A',
+                      fontWeight: '600',
+                    },
+                    Platform.OS === 'web'
+                      ? { outlineStyle: 'none' }
+                      : undefined,
+                  ]}
+                  maxLength={15}
+                />
+              </View>
+            </View>
+          )}
         </ScrollView>
 
         {/* Tombol Simpan */}

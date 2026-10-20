@@ -10,6 +10,9 @@ export const BottomTabBar = ({
 }) => {
   const insets = useSafeAreaInsets();
 
+  // Sembunyikan FAB di halaman Analitik & Profil agar area sentuh tab bawah tetap bersih
+  const showFab = activeTab === 'beranda' || activeTab === 'riwayat';
+
   const tabs = [
     { id: 'beranda', label: 'Beranda', icon: 'home-outline', iconActive: 'home' },
     { id: 'riwayat', label: 'Riwayat', icon: 'receipt-outline', iconActive: 'receipt' },
@@ -23,7 +26,7 @@ export const BottomTabBar = ({
       className="bg-white border-t border-slate-100 px-4 pt-2.5 flex-row items-center justify-between"
     >
       {/* Tab Items */}
-      <View className="flex-row items-center justify-around flex-1 mr-3">
+      <View className={`flex-row items-center justify-around flex-1 ${showFab ? 'mr-3' : ''}`}>
         {tabs.map((tab) => {
           const isActive = activeTab === tab.id;
           return (
@@ -50,21 +53,23 @@ export const BottomTabBar = ({
         })}
       </View>
 
-      {/* Floating Action Button (FAB) Elevated */}
-      <TouchableOpacity
-        activeOpacity={0.85}
-        onPress={onFabPress}
-        className="w-14 h-14 rounded-full bg-[#00A854] items-center justify-center -mt-10 shadow-lg shadow-emerald-500/40 active:scale-95"
-        style={{
-          elevation: 8,
-          shadowColor: '#00A854',
-          shadowOffset: { width: 0, height: 6 },
-          shadowOpacity: 0.38,
-          shadowRadius: 10,
-        }}
-      >
-        <Ionicons name="add" size={34} color="#FFFFFF" />
-      </TouchableOpacity>
+      {/* Floating Action Button (FAB) Elevated — hanya tampil di Beranda & Riwayat */}
+      {showFab && (
+        <TouchableOpacity
+          activeOpacity={0.85}
+          onPress={onFabPress}
+          className="w-14 h-14 rounded-full bg-[#00A854] items-center justify-center -mt-10 shadow-lg shadow-emerald-500/40 active:scale-95"
+          style={{
+            elevation: 8,
+            shadowColor: '#00A854',
+            shadowOffset: { width: 0, height: 6 },
+            shadowOpacity: 0.38,
+            shadowRadius: 10,
+          }}
+        >
+          <Ionicons name="add" size={34} color="#FFFFFF" />
+        </TouchableOpacity>
+      )}
     </View>
   );
 };

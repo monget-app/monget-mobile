@@ -12,6 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppStore } from '../../store';
+import { formatRupiah } from '../../utils';
 import { AddCategoryBottomSheet } from './AddCategoryBottomSheet';
 import { EditCategoryBottomSheet } from './EditCategoryBottomSheet';
 
@@ -27,7 +28,7 @@ import { EditCategoryBottomSheet } from './EditCategoryBottomSheet';
  * 7. Soft delete (is_active = 0) dengan proteksi minimal 1 kategori per tipe.
  */
 export const ManageCategoriesModal = ({ visible, onClose }) => {
-  const { categories, fetchCategories, deleteCategory } = useAppStore();
+  const { categories, fetchCategories, deleteCategory, refreshHomeData } = useAppStore();
 
   // State Tab Filter Tipe: 'expense' | 'income'
   const [activeTab, setActiveTab] = useState('expense');
@@ -64,13 +65,13 @@ export const ManageCategoriesModal = ({ visible, onClose }) => {
   // Handler tombol info
   const handleInfoPress = () => {
     const msg =
-      'Kelola kategori transaksi pengeluaran dan pemasukan. ' +
+      'Kelola kategori transaksi pengeluaran dan pemasukan serta atur budget bulanan. ' +
       'Kategori yang kamu hapus akan dinonaktifkan secara aman (soft delete), ' +
       'sehingga riwayat transaksi sebelumnya tetap utuh dan tersimpan rapi di laporan keuangan.';
     if (Platform.OS === 'web') {
-      window.alert(`Tentang Kelola Kategori\n\n${msg}`);
+      window.alert(`Tentang Kategori & Budget\n\n${msg}`);
     } else {
-      Alert.alert('Tentang Kelola Kategori', msg, [{ text: 'Mengerti' }]);
+      Alert.alert('Tentang Kategori & Budget', msg, [{ text: 'Mengerti' }]);
     }
   };
 
@@ -90,6 +91,7 @@ export const ManageCategoriesModal = ({ visible, onClose }) => {
     try {
       setIsDeleting(true);
       await deleteCategory(categoryToDelete.id);
+      await refreshHomeData();
       const catName = categoryToDelete.name;
       setCategoryToDelete(null);
 
@@ -160,7 +162,7 @@ export const ManageCategoriesModal = ({ visible, onClose }) => {
                 marginLeft: 12,
               }}
             >
-              Kelola Kategori
+              Kategori & Budget
             </Text>
           </View>
 
@@ -208,8 +210,7 @@ export const ManageCategoriesModal = ({ visible, onClose }) => {
               lineHeight: 18,
             }}
           >
-            Atur kategori transaksi pengeluaran dan pemasukan untuk memantau
-            keuanganmu secara rapi.
+            Atur kategori transaksi serta tentukan batas jatah bulanan (budget) untuk menjaga pengeluaranmu tetap aman.
           </Text>
 
           {/* Segmented Filter Tab: Pengeluaran vs Pemasukan */}
@@ -483,9 +484,12 @@ export const ManageCategoriesModal = ({ visible, onClose }) => {
                       marginLeft: 15,
                     }}
                   >
-                    {item.transaction_count > 0
-                      ? `${item.transaction_count} transaksi`
-                      : 'Belum ada transaksi'}
+                    {`${item.transaction_count || 0} transaksi`}
+                    {item.type === 'expense'
+                      ? item.monthly_budget > 0
+                        ? ` • Jatah: Rp ${formatRupiah(item.monthly_budget, false)}/bln`
+                        : ' • Tanpa batas jatah'
+                      : ''}
                   </Text>
                 </View>
 
@@ -519,7 +523,10 @@ export const ManageCategoriesModal = ({ visible, onClose }) => {
           visible={isAddSheetVisible}
           defaultType={activeTab}
           onClose={() => setIsAddSheetVisible(false)}
-          onSuccess={() => fetchCategories()}
+          onSuccess={() => {
+            fetchCategories();
+            refreshHomeData();
+          }}
         />
 
         {/* 4. Bottom Sheet: Edit Kategori */}
@@ -527,7 +534,10 @@ export const ManageCategoriesModal = ({ visible, onClose }) => {
           visible={!!editingCategory}
           category={editingCategory}
           onClose={() => setEditingCategory(null)}
-          onSuccess={() => fetchCategories()}
+          onSuccess={() => {
+            fetchCategories();
+            refreshHomeData();
+          }}
         />
 
         {/* 5. Modal Peringatan: Tidak Bisa Hapus Kategori Terakhir */}

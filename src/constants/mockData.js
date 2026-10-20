@@ -94,11 +94,11 @@ export const DEFAULT_TRANSACTIONS = [
 export const ANALYTICS_CATEGORIES = [
   {
     id: 'transport',
-    title: 'Transportasi',
+    title: 'Transport',
     portion: '60%',
     percentage: 60,
     amount: 250000,
-    barColor: '#A855F7',
+    barColor: '#059669',
   },
   {
     id: 'hiburan',
@@ -106,15 +106,15 @@ export const ANALYTICS_CATEGORIES = [
     portion: '29%',
     percentage: 29,
     amount: 120000,
-    barColor: '#3B82F6',
+    barColor: '#0D9488',
   },
   {
-    id: 'kuliner',
-    title: 'Makan & Minum',
+    id: 'makan',
+    title: 'Makan',
     portion: '11%',
     percentage: 11,
     amount: 45000,
-    barColor: '#F97316',
+    barColor: '#D97706',
   },
 ];
 

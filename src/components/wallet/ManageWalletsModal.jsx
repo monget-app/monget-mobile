@@ -14,6 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppStore } from '../../store';
 import { formatRupiah } from '../../utils';
+import { WALLET_THEMES } from '../../database';
 import { AddWalletBottomSheet } from './AddWalletBottomSheet';
 import { EditWalletBottomSheet } from './EditWalletBottomSheet';
 
@@ -256,14 +257,20 @@ export const ManageWalletsModal = ({ visible, onClose }) => {
                   key={wallet.id}
                   className="bg-white rounded-[20px] px-4 py-3.5 mx-5 mb-3 border border-slate-100 shadow-sm flex-row items-center justify-between"
                 >
-                  {/* Left Column: Nama & Saldo Akumulasi SQLite */}
-                  <View className="flex-1 mr-3">
-                    <Text className="font-outfit-bold text-[15px] font-bold text-slate-900">
-                      {wallet.name}
-                    </Text>
-                    <Text className="font-inter text-[13px] text-slate-500 mt-0.5">
-                      {formatRupiah(wallet.balance)}
-                    </Text>
+                  {/* Left Column: Warna, Nama & Saldo Akumulasi SQLite */}
+                  <View className="flex-1 mr-3 flex-row items-center">
+                    <View
+                      style={{ backgroundColor: wallet.color_hex || WALLET_THEMES[0] }}
+                      className="w-3.5 h-3.5 rounded-full mr-2.5 shadow-xs"
+                    />
+                    <View className="flex-1">
+                      <Text className="font-outfit-bold text-[15px] font-bold text-slate-900">
+                        {wallet.name}
+                      </Text>
+                      <Text className="font-inter text-[13px] text-slate-500 mt-0.5">
+                        {formatRupiah(wallet.balance)}
+                      </Text>
+                    </View>
                   </View>
 
                   {/* Right Column: Tombol Edit (Pencil) & Hapus (Trash) */}

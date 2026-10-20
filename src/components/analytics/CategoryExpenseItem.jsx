@@ -1,41 +1,53 @@
 import React from 'react';
 import { View, Text } from 'react-native';
+import { formatRupiah } from '../../utils';
 
+/**
+ * Komponen Kartu Rincian Kategori Pengeluaran
+ * Sesuai UI Kit MonGet (NativeWind typography: Outfit & Inter):
+ * - Sisi Kiri: Dot warna + Nama Kategori (Outfit Bold) + Jumlah Transaksi (Outfit Regular)
+ * - Sisi Kanan: Nominal Rupiah (Inter Bold) + Persentase Porsi (Outfit SemiBold)
+ */
 export const CategoryExpenseItem = ({
-  title = 'Transportasi',
-  portion = '60%',
-  amount = 'Rp 250.000',
-  barColor = '#A855F7',
-  percentage = 60,
+  name = 'Transport',
+  transactionCount = 0,
+  totalAmount = 0,
+  percentage = 0,
+  color = '#059669',
+  isBalanceHidden = false,
 }) => {
   return (
-    <View className="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm mb-3">
-      {/* Top Details Row */}
-      <View className="flex-row items-center justify-between">
-        <View className="flex-1 mr-2">
-          <Text className="font-outfit-bold text-[15px] font-bold text-slate-900">
-            {title}
-          </Text>
+    <View className="flex-row items-center justify-between bg-white py-3.5 px-4 rounded-2xl mb-2.5 border border-slate-100 shadow-sm">
+      {/* Sisi Kiri: Dot Warna + Nama & Jumlah Transaksi */}
+      <View className="flex-row items-center flex-1 mr-3">
+        <View
+          style={{ backgroundColor: color }}
+          className="w-2.5 h-2.5 rounded-full mr-3"
+        />
+        <View className="flex-1">
           <Text
-            style={{ color: barColor }}
-            className="text-xs font-outfit-semibold font-semibold mt-0.5"
+            numberOfLines={1}
+            className="font-outfit-bold text-[15px] font-bold text-slate-900"
           >
-            {portion} porsi
+            {name}
+          </Text>
+          <Text className="text-[12px] font-outfit text-slate-400 mt-0.5">
+            {transactionCount} transaksi
           </Text>
         </View>
-
-        {/* Amount */}
-        <Text className="font-inter-bold text-[15px] font-bold text-slate-900">
-          {amount}
-        </Text>
       </View>
 
-      {/* Progress Bar Track & Fill */}
-      <View className="h-1.5 bg-slate-100 rounded-full mt-3 overflow-hidden">
-        <View
-          style={{ width: `${Math.min(100, Math.max(0, percentage))}%`, backgroundColor: barColor }}
-          className="h-full rounded-full"
-        />
+      {/* Sisi Kanan: Nominal & Persentase Porsi */}
+      <View className="items-end">
+        <Text className="font-inter-bold text-[15px] font-bold text-slate-900">
+          {isBalanceHidden ? 'Rp ••••••' : formatRupiah(totalAmount)}
+        </Text>
+        <Text
+          style={{ color }}
+          className="text-[12px] font-outfit-semibold font-semibold mt-0.5"
+        >
+          {percentage}% porsi
+        </Text>
       </View>
     </View>
   );

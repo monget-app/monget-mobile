@@ -35,6 +35,18 @@ export const generateUUID = () => {
 };
 
 /**
+ * Tema palet warna default untuk kartu dompet.
+ * Disimpan permanen ke kolom color_hex di SQLite saat dompet dibuat.
+ */
+export const WALLET_THEMES = [
+  '#1E252B', // Dark charcoal
+  '#4E5D65', // Slate gray
+  '#2C3E50', // Deep navy slate
+  '#064E3B', // Forest emerald
+  '#334155', // Dark slate cyan
+];
+
+/**
  * Fungsi seeding data awal jika tabel wallets atau categories masih kosong.
  * Berjalan otomatis tepat setelah DDL CREATE TABLE dieksekusi.
  * @param {SQLite.SQLiteDatabase} db
@@ -53,12 +65,30 @@ export const seedInitialData = async (db) => {
       const ovoWalletId = generateUUID();
 
       await db.execAsync(`
-        INSERT INTO wallets (id, name, balance, is_active, created_at) VALUES 
-        ('${defaultWalletId}', 'Dompet Utama', 0, 1, '${now}'),
-        ('${bcaWalletId}', 'BCA', 0, 1, '${now}'),
-        ('${ovoWalletId}', 'OVO', 0, 1, '${now}');
+        INSERT INTO wallets (id, name, balance, color_hex, is_active, created_at) VALUES 
+        ('${defaultWalletId}', 'Dompet Utama', 0, '${WALLET_THEMES[0]}', 1, '${now}'),
+        ('${bcaWalletId}', 'BCA', 0, '${WALLET_THEMES[1]}', 1, '${now}'),
+        ('${ovoWalletId}', 'OVO', 0, '${WALLET_THEMES[2]}', 1, '${now}');
       `);
       console.log('[SQLite Seed] Berhasil membuat dompet default: Dompet Utama, BCA, OVO');
+    } else {
+      // Backfill kolom color_hex jika ada dompet yang masih belum memiliki warna (misal dari versi sebelumnya)
+      try {
+        const walletsWithoutColor = await db.getAllAsync(
+          'SELECT id FROM wallets WHERE color_hex IS NULL OR color_hex = "" ORDER BY created_at ASC;'
+        );
+        if (walletsWithoutColor && walletsWithoutColor.length > 0) {
+          for (let i = 0; i < walletsWithoutColor.length; i++) {
+            const color = WALLET_THEMES[i % WALLET_THEMES.length];
+            await db.execAsync(
+              `UPDATE wallets SET color_hex = '${color}' WHERE id = '${walletsWithoutColor[i].id}';`
+            );
+          }
+          console.log(`[SQLite Seed] Berhasil backfill warna untuk ${walletsWithoutColor.length} dompet.`);
+        }
+      } catch (backfillErr) {
+        console.warn('[SQLite Seed] Gagal backfill color_hex:', backfillErr);
+      }
     }
 
     // 2. Cek & Seed Categories (Jika COUNT = 0)
@@ -114,6 +144,21 @@ export const seedInitialData = async (db) => {
           }
         }
       }
+
+      // Pastikan kategori default memiliki jatah bulanan awal jika belum diatur sama sekali
+      try {
+        const budgetCount = await db.getFirstAsync(
+          'SELECT COUNT(*) as count FROM categories WHERE monthly_budget > 0 AND is_active = 1;'
+        );
+        if (!budgetCount || Number(budgetCount.count) === 0) {
+          await db.execAsync(`
+            UPDATE categories SET monthly_budget = 1500000 WHERE LOWER(name) = 'makan';
+            UPDATE categories SET monthly_budget = 500000 WHERE LOWER(name) = 'transport';
+          `);
+        }
+      } catch (bErr) {
+        console.warn('[SQLite Seed] Gagal setup default monthly_budget:', bErr);
+      }
     }
   } catch (seedError) {
     console.error('[SQLite Seed] Terjadi kesalahan saat seeding data:', seedError);
@@ -156,6 +201,7 @@ export const initDatabase = async () => {
             id TEXT PRIMARY KEY,
             name TEXT NOT NULL,
             balance INTEGER DEFAULT 0,
+            color_hex TEXT,
             is_active INTEGER DEFAULT 1,
             created_at TEXT NOT NULL
           );
@@ -165,6 +211,7 @@ export const initDatabase = async () => {
             id TEXT PRIMARY KEY,
             name TEXT NOT NULL,
             type TEXT NOT NULL,
+            monthly_budget INTEGER DEFAULT 0,
             is_active INTEGER DEFAULT 1,
             created_at TEXT NOT NULL
           );
@@ -190,6 +237,20 @@ export const initDatabase = async () => {
           CREATE INDEX IF NOT EXISTS idx_wallets_active ON wallets (is_active);
           CREATE INDEX IF NOT EXISTS idx_categories_active ON categories (is_active);
         `);
+
+        // 2b. Migrasi skema: Pastikan kolom color_hex tersedia pada tabel wallets
+        try {
+          await db.execAsync('ALTER TABLE wallets ADD COLUMN color_hex TEXT;');
+        } catch {
+          // Kolom sudah ada di skema, abaikan
+        }
+
+        // 2c. Migrasi skema: Pastikan kolom monthly_budget tersedia pada tabel categories
+        try {
+          await db.execAsync('ALTER TABLE categories ADD COLUMN monthly_budget INTEGER DEFAULT 0;');
+        } catch {
+          // Kolom sudah ada di skema, abaikan
+        }
 
         // 3. Eksekusi pengecekan & seeding data awal
         await seedInitialData(db);
@@ -444,33 +505,77 @@ export const getActiveWallets = async () => {
   );
 };
 
+let isAutoHealDone = false;
+
+/**
+ * Auto-heal untuk mendistribusikan warna tema unik ke seluruh dompet di SQLite:
+ * Berjalan otomatis jika ada dompet dengan color_hex NULL, ATAU jika semua dompet
+ * yang ada sebelumnya tidak sengaja memiliki warna identik yang sama (#1E252B).
+ */
+export const autoHealWalletColors = async (db) => {
+  if (isAutoHealDone) return;
+  try {
+    try {
+      await db.execAsync('ALTER TABLE wallets ADD COLUMN color_hex TEXT;');
+    } catch {
+      // Kolom sudah ada
+    }
+
+    const wallets = await db.getAllAsync(
+      'SELECT id, color_hex FROM wallets WHERE is_active = 1 ORDER BY created_at ASC;'
+    );
+
+    if (wallets && wallets.length > 0) {
+      const distinctColors = new Set(wallets.map((w) => w.color_hex).filter(Boolean));
+      const hasMissingColor = wallets.some((w) => !w.color_hex);
+      const isAllSameColor = wallets.length > 1 && distinctColors.size === 1;
+
+      if (hasMissingColor || isAllSameColor) {
+        for (let i = 0; i < wallets.length; i++) {
+          const color = WALLET_THEMES[i % WALLET_THEMES.length];
+          await db.execAsync(
+            `UPDATE wallets SET color_hex = '${color}' WHERE id = '${wallets[i].id}';`
+          );
+        }
+        console.log(`[SQLite Auto-Heal] Berhasil mendistribusikan ${wallets.length} warna dompet yang unik.`);
+      }
+    }
+    isAutoHealDone = true;
+  } catch (err) {
+    console.warn('[SQLite Auto-Heal] Warning:', err);
+  }
+};
+
 /**
  * Mengambil daftar seluruh dompet aktif beserta total saldonya
  * menggunakan kalkulasi agregasi GROUP BY terhadap tabel transactions.
  * Logika: Jika tipe transaksi 'income' maka ditambah, jika lainnya ('expense'/'transfer') dikurang.
  *
- * @returns {Promise<Array<{ id: string, name: string, balance: number }>>}
+ * @returns {Promise<Array<{ id: string, name: string, balance: number, color_hex: string }>>}
  */
 export const getWalletsWithBalance = async () => {
   const db = await getDatabase();
+  await autoHealWalletColors(db);
   const rows = await db.getAllAsync(`
     SELECT 
       w.id AS wallet_id,
       w.name AS wallet_name,
+      w.color_hex,
       COALESCE(SUM(CASE WHEN t.type = 'income' THEN t.amount ELSE -t.amount END), 0) AS balance
     FROM wallets w
     LEFT JOIN transactions t ON w.id = t.wallet_id
     WHERE w.is_active = 1
-    GROUP BY w.id, w.name, w.created_at
+    GROUP BY w.id, w.name, w.color_hex, w.created_at
     ORDER BY w.created_at ASC;
   `);
 
-  return rows.map((r) => ({
+  return rows.map((r, index) => ({
     id: r.wallet_id,
     wallet_id: r.wallet_id,
     name: r.wallet_name,
     wallet_name: r.wallet_name,
     balance: Number(r.balance) || 0,
+    color_hex: r.color_hex || WALLET_THEMES[index % WALLET_THEMES.length],
   }));
 };
 
@@ -478,12 +583,14 @@ export const getWalletsWithBalance = async () => {
  * Menambahkan dompet baru ke dalam database SQLite beserta saldo awal (jika ada).
  * Jika dompet dengan nama yang sama pernah di-soft-delete, dompet diaktifkan kembali.
  * Jika initialBalance > 0, otomatis mencatat transaksi pemasukan dengan kategori 'Saldo Awal'.
+ * Warna dompet (color_hex) disimpan permanen ke dalam SQLite.
  *
  * @param {string} name - Nama dompet baru
  * @param {number} [initialBalance=0] - Saldo awal saat dompet dibuat (default: 0)
+ * @param {string|null} [colorHex=null] - Kode warna hex (opsional, auto-assign dari WALLET_THEMES jika null)
  * @returns {Promise<Object>} Data dompet yang baru dibuat
  */
-export const insertWallet = async (name, initialBalance = 0) => {
+export const insertWallet = async (name, initialBalance = 0, colorHex = null) => {
   const db = await getDatabase();
   const cleanName = name ? name.trim() : '';
   if (!cleanName) {
@@ -493,6 +600,18 @@ export const insertWallet = async (name, initialBalance = 0) => {
   const numericInitialBalance = Math.max(0, parseInt(initialBalance, 10) || 0);
   const now = new Date().toISOString();
   const escapedName = cleanName.replace(/'/g, "''");
+
+  // Tentukan warna dompet: gunakan colorHex jika diberikan, atau hitung urutan dari dompet yang ada
+  let assignedColor = colorHex;
+  if (!assignedColor) {
+    try {
+      const allRows = await db.getAllAsync('SELECT id FROM wallets;');
+      const totalWallets = allRows ? allRows.length : 0;
+      assignedColor = WALLET_THEMES[totalWallets % WALLET_THEMES.length];
+    } catch {
+      assignedColor = WALLET_THEMES[0];
+    }
+  }
 
   // 1. Cek apakah dompet dengan nama ini sudah ada di database (aktif maupun nonaktif)
   let existingWallet = null;
@@ -511,14 +630,14 @@ export const insertWallet = async (name, initialBalance = 0) => {
   try {
     if (existingWallet && existingWallet.id) {
       walletId = existingWallet.id;
-      // Jika ada di database, aktifkan kembali (is_active = 1) dan set saldo awal
+      // Jika ada di database, aktifkan kembali (is_active = 1) dan set saldo awal serta warna
       await db.execAsync(
-        `UPDATE wallets SET is_active = 1, balance = ${numericInitialBalance}, created_at = '${now}' WHERE id = '${walletId}';`
+        `UPDATE wallets SET is_active = 1, balance = ${numericInitialBalance}, color_hex = COALESCE(color_hex, '${assignedColor}'), created_at = '${now}' WHERE id = '${walletId}';`
       );
     } else {
       walletId = generateUUID();
       await db.execAsync(
-        `INSERT INTO wallets (id, name, balance, is_active, created_at) VALUES ('${walletId}', '${escapedName}', ${numericInitialBalance}, 1, '${now}');`
+        `INSERT INTO wallets (id, name, balance, color_hex, is_active, created_at) VALUES ('${walletId}', '${escapedName}', ${numericInitialBalance}, '${assignedColor}', 1, '${now}');`
       );
     }
   } catch (err2) {
@@ -567,25 +686,27 @@ export const insertWallet = async (name, initialBalance = 0) => {
     id: walletId,
     name: cleanName,
     balance: numericInitialBalance,
+    color_hex: assignedColor,
     is_active: 1,
     created_at: now,
   };
 };
 
 /**
- * Memperbarui data dompet (nama dan/atau nominal saldo).
+ * Memperbarui data dompet (nama, nominal saldo, dan/atau warna).
  * Jika nominal saldo diubah:
  * - Menghitung selisih (delta = newBalance - currentBalance).
  * - Jika delta > 0, mencatat transaksi pemasukan dengan kategori 'Penyesuaian Saldo'.
  * - Jika delta < 0, mencatat transaksi pengeluaran dengan kategori 'Penyesuaian Saldo'.
- * - Memperbarui nama dan kolom balance di tabel wallets.
+ * - Memperbarui nama, kolom balance, dan/atau color_hex di tabel wallets.
  *
  * @param {string} id - ID dompet yang akan diubah
  * @param {string} newName - Nama baru dompet
  * @param {number|null} [newBalance=null] - Saldo baru dompet (opsional)
+ * @param {string|null} [colorHex=null] - Warna tema baru (opsional)
  * @returns {Promise<Object>}
  */
-export const updateWallet = async (id, newName, newBalance = null) => {
+export const updateWallet = async (id, newName, newBalance = null, colorHex = null) => {
   const db = await getDatabase();
   const cleanName = newName ? newName.trim() : '';
   if (!cleanName) {
@@ -601,11 +722,12 @@ export const updateWallet = async (id, newName, newBalance = null) => {
       w.id, 
       w.name, 
       w.balance AS raw_balance,
+      w.color_hex,
       COALESCE(SUM(CASE WHEN t.type = 'income' THEN t.amount ELSE -t.amount END), 0) AS calculated_balance
      FROM wallets w
      LEFT JOIN transactions t ON w.id = t.wallet_id
      WHERE w.id = ?
-     GROUP BY w.id, w.name;`,
+     GROUP BY w.id, w.name, w.color_hex;`,
     [id]
   );
 
@@ -614,6 +736,7 @@ export const updateWallet = async (id, newName, newBalance = null) => {
   }
 
   const currentBalance = Number(walletRow.calculated_balance) || 0;
+  const finalColor = colorHex || walletRow.color_hex || WALLET_THEMES[0];
 
   // 2. Jika newBalance diisi
   if (newBalance !== null && newBalance !== undefined && !isNaN(newBalance)) {
@@ -656,27 +779,35 @@ export const updateWallet = async (id, newName, newBalance = null) => {
       );
     }
 
-    // Update nama dan balance pada tabel wallets
-    await db.execAsync(
-      `UPDATE wallets SET name = '${escapedName}', balance = ${targetBalance} WHERE id = '${id}';`
-    );
+    // Update nama, balance, dan color_hex pada tabel wallets
+    let updateSql = `UPDATE wallets SET name = '${escapedName}', balance = ${targetBalance}`;
+    if (colorHex) {
+      updateSql += `, color_hex = '${colorHex}'`;
+    }
+    updateSql += ` WHERE id = '${id}';`;
+    await db.execAsync(updateSql);
 
     return {
       id,
       name: cleanName,
       balance: targetBalance,
+      color_hex: finalColor,
       delta,
     };
   } else {
-    // Hanya update nama dompet
-    await db.execAsync(
-      `UPDATE wallets SET name = '${escapedName}' WHERE id = '${id}';`
-    );
+    // Update nama dompet dan color_hex (jika ada)
+    let updateSql = `UPDATE wallets SET name = '${escapedName}'`;
+    if (colorHex) {
+      updateSql += `, color_hex = '${colorHex}'`;
+    }
+    updateSql += ` WHERE id = '${id}';`;
+    await db.execAsync(updateSql);
 
     return {
       id,
       name: cleanName,
       balance: currentBalance,
+      color_hex: finalColor,
       delta: 0,
     };
   }
@@ -711,9 +842,9 @@ export const getActiveCategories = async (type = null) => {
 };
 
 /**
- * Mengambil daftar kategori aktif beserta jumlah transaksi yang terkait.
+ * Mengambil daftar kategori aktif beserta jumlah transaksi yang terkait dan limit jatah bulanan.
  * @param {'expense'|'income'|null} [type=null] - Filter tipe kategori (opsional)
- * @returns {Promise<Array<{ id: string, name: string, type: string, transaction_count: number }>>}
+ * @returns {Promise<Array<{ id: string, name: string, type: string, monthly_budget: number, transaction_count: number }>>}
  */
 export const getCategoriesWithCount = async (type = null) => {
   const db = await getDatabase();
@@ -723,12 +854,13 @@ export const getCategoriesWithCount = async (type = null) => {
       c.id,
       c.name,
       c.type,
+      c.monthly_budget,
       c.created_at,
       COUNT(t.id) AS transaction_count
     FROM categories c
     LEFT JOIN transactions t ON c.id = t.category_id
     WHERE c.is_active = 1 ${typeFilter}
-    GROUP BY c.id, c.name, c.type, c.created_at
+    GROUP BY c.id, c.name, c.type, c.monthly_budget, c.created_at
     ORDER BY c.created_at ASC;
   `);
 
@@ -736,21 +868,23 @@ export const getCategoriesWithCount = async (type = null) => {
     id: r.id,
     name: r.name,
     type: r.type,
+    monthly_budget: Number(r.monthly_budget) || 0,
     created_at: r.created_at,
     transaction_count: Number(r.transaction_count) || 0,
   }));
 };
 
 /**
- * Menambahkan kategori baru ke dalam database SQLite.
+ * Menambahkan kategori baru ke dalam database SQLite beserta jatah bulanan (budget).
  * Jika kategori dengan nama dan tipe yang sama pernah di-soft-delete (is_active = 0),
  * kategori tersebut akan diaktifkan kembali (is_active = 1).
  *
  * @param {string} name - Nama kategori baru
  * @param {'expense'|'income'} [type='expense'] - Tipe kategori
+ * @param {number} [monthlyBudget=0] - Limit jatah bulanan dalam Rupiah (khusus expense)
  * @returns {Promise<Object>} Data kategori yang baru dibuat/diaktifkan
  */
-export const insertCategory = async (name, type = 'expense') => {
+export const insertCategory = async (name, type = 'expense', monthlyBudget = 0) => {
   const db = await getDatabase();
   const cleanName = name ? name.trim() : '';
   if (!cleanName) {
@@ -758,6 +892,7 @@ export const insertCategory = async (name, type = 'expense') => {
   }
 
   const normalizedType = type === 'income' ? 'income' : 'expense';
+  const budget = normalizedType === 'expense' ? Math.max(0, parseInt(monthlyBudget, 10) || 0) : 0;
   const now = new Date().toISOString();
   const escapedName = cleanName.replace(/'/g, "''");
 
@@ -774,15 +909,15 @@ export const insertCategory = async (name, type = 'expense') => {
         `Kategori "${cleanName}" (${normalizedType === 'income' ? 'Pemasukan' : 'Pengeluaran'}) sudah ada.`
       );
     }
-    // Jika pernah di-soft-delete, aktifkan kembali
+    // Jika pernah di-soft-delete, aktifkan kembali dan perbarui jatah bulanan
     categoryId = existingCategory.id;
     await db.execAsync(
-      `UPDATE categories SET is_active = 1, created_at = '${now}' WHERE id = '${categoryId}';`
+      `UPDATE categories SET is_active = 1, monthly_budget = ${budget}, created_at = '${now}' WHERE id = '${categoryId}';`
     );
   } else {
     categoryId = generateUUID();
     await db.execAsync(
-      `INSERT INTO categories (id, name, type, is_active, created_at) VALUES ('${categoryId}', '${escapedName}', '${normalizedType}', 1, '${now}');`
+      `INSERT INTO categories (id, name, type, monthly_budget, is_active, created_at) VALUES ('${categoryId}', '${escapedName}', '${normalizedType}', ${budget}, 1, '${now}');`
     );
   }
 
@@ -790,21 +925,23 @@ export const insertCategory = async (name, type = 'expense') => {
     id: categoryId,
     name: cleanName,
     type: normalizedType,
+    monthly_budget: budget,
     is_active: 1,
     created_at: now,
   };
 };
 
 /**
- * Memperbarui nama dan/atau tipe kategori.
+ * Memperbarui nama, tipe, dan/atau jatah bulanan (monthly_budget) kategori.
  * Memastikan tidak ada duplikasi nama kategori aktif pada tipe yang sama.
  *
  * @param {string} id - ID kategori yang akan diubah
  * @param {string} newName - Nama baru kategori
  * @param {'expense'|'income'|null} [newType=null] - Tipe baru kategori (opsional)
+ * @param {number|null} [monthlyBudget=null] - Jatah bulanan baru (opsional)
  * @returns {Promise<Object>}
  */
-export const updateCategory = async (id, newName, newType = null) => {
+export const updateCategory = async (id, newName, newType = null, monthlyBudget = null) => {
   const db = await getDatabase();
   const cleanName = newName ? newName.trim() : '';
   if (!cleanName) {
@@ -815,7 +952,7 @@ export const updateCategory = async (id, newName, newType = null) => {
 
   // 1. Cek data kategori saat ini
   const currentCategory = await db.getFirstAsync(
-    'SELECT id, name, type FROM categories WHERE id = ?;',
+    'SELECT id, name, type, monthly_budget FROM categories WHERE id = ?;',
     [id]
   );
   if (!currentCategory) {
@@ -839,15 +976,88 @@ export const updateCategory = async (id, newName, newType = null) => {
     );
   }
 
+  const targetBudget =
+    monthlyBudget !== null && monthlyBudget !== undefined
+      ? targetType === 'expense'
+        ? Math.max(0, parseInt(monthlyBudget, 10) || 0)
+        : 0
+      : targetType === 'expense'
+      ? Number(currentCategory.monthly_budget) || 0
+      : 0;
+
   await db.execAsync(
-    `UPDATE categories SET name = '${escapedName}', type = '${targetType}' WHERE id = '${id}';`
+    `UPDATE categories SET name = '${escapedName}', type = '${targetType}', monthly_budget = ${targetBudget} WHERE id = '${id}';`
   );
 
   return {
     id,
     name: cleanName,
     type: targetType,
+    monthly_budget: targetBudget,
   };
+};
+
+/**
+ * Mengambil daftar jatah bulanan (monthly_budget > 0) untuk kartu "Jatah Bulan Ini" di Beranda:
+ * Menghitung akumulasi pengeluaran bulan berjalan, sisa anggaran, persentase rasio penggunaan,
+ * serta menentukan indikator warna progress bar dinamis:
+ * - Hijau (< 75%): Aman
+ * - Amber/Kuning (75% - 99%): Waspada
+ * - Merah (>= 100%): Boncos / Lewat Limit
+ *
+ * Diurutkan berdasarkan penggunaan paling kritis (persentase terbesar) di posisi paling atas.
+ *
+ * @param {string|null} [yearMonth=null] - Bulan filter (format 'YYYY-MM', default: bulan saat ini)
+ * @returns {Promise<Array<{ id: string, name: string, budgetLimit: number, spentAmount: number, remaining: number, usageRatio: number, barColor: string }>>}
+ */
+export const getMonthlyBudgets = async (yearMonth = null) => {
+  const db = await getDatabase();
+  const ym = yearMonth || new Date().toISOString().slice(0, 7);
+
+  const budgetRows = await db.getAllAsync(
+    `SELECT 
+       c.id,
+       c.name,
+       c.monthly_budget AS budgetLimit,
+       COALESCE(SUM(t.amount), 0) AS spentAmount
+     FROM categories c
+     LEFT JOIN transactions t 
+       ON c.id = t.category_id 
+       AND t.type = 'expense' 
+       AND (strftime('%Y-%m', t.date) = ? OR t.date LIKE ? || '%')
+     WHERE c.is_active = 1 
+       AND c.type = 'expense' 
+       AND c.monthly_budget > 0
+     GROUP BY c.id, c.name, c.monthly_budget
+     ORDER BY (CAST(COALESCE(SUM(t.amount), 0) AS FLOAT) / c.monthly_budget) DESC;`,
+    [ym, ym]
+  );
+
+  return budgetRows.map((item) => {
+    const budgetLimit = Number(item.budgetLimit) || 0;
+    const spentAmount = Number(item.spentAmount) || 0;
+    const remaining = budgetLimit - spentAmount;
+    const usageRatio =
+      budgetLimit > 0 ? Math.round((spentAmount / budgetLimit) * 100) : 0;
+
+    // Warna dinamis: Hijau (< 75%), Kuning/Amber (75-99%), Merah (>= 100%)
+    let barColor = '#10B981'; // Emerald Green
+    if (usageRatio >= 100) {
+      barColor = '#EF4444'; // Red (Boncos)
+    } else if (usageRatio >= 75) {
+      barColor = '#F59E0B'; // Amber (Waspada)
+    }
+
+    return {
+      id: item.id,
+      name: item.name,
+      budgetLimit,
+      spentAmount,
+      remaining,
+      usageRatio,
+      barColor,
+    };
+  });
 };
 
 /* ==========================================================================
@@ -1009,6 +1219,110 @@ export const getHomeData = async () => {
   return {
     totalBalance,
     recentTransactions,
+  };
+};
+
+/**
+ * Mengambil data agregasi analitik pengeluaran & pemasukan per bulan dari SQLite:
+ * 1. Menghitung totalIncome dan totalExpense untuk bulan tertentu (format 'YYYY-MM')
+ * 2. Mengambil rincian pengeluaran per kategori beserta jumlah transaksi (COUNT)
+ * 3. Membentuk chartData khusus Donut Chart (Maksimal 4 potong: Top 3 + 'Lainnya')
+ * 4. Menyediakan categoryList lengkap untuk daftar rincian di bawah chart
+ *
+ * @param {string|null} [yearMonth=null] - Bulan filter format 'YYYY-MM' (contoh: '2026-10')
+ * @returns {Promise<{ yearMonth: string, totalIncome: number, totalExpense: number, expenseRatio: number, chartData: Array, categoryList: Array }>}
+ */
+export const getAnalyticsData = async (yearMonth = null) => {
+  const db = await getDatabase();
+  const ym = yearMonth || new Date().toISOString().slice(0, 7);
+
+  // 1. Ambil total pemasukan & pengeluaran bulan terpilih
+  const summary = await db.getFirstAsync(
+    `SELECT 
+       COALESCE(SUM(CASE WHEN type = 'income' THEN amount ELSE 0 END), 0) AS totalIncome,
+       COALESCE(SUM(CASE WHEN type = 'expense' THEN amount ELSE 0 END), 0) AS totalExpense
+     FROM transactions
+     WHERE (strftime('%Y-%m', date) = ? OR date LIKE ? || '%');`,
+    [ym, ym]
+  );
+
+  const totalIncome = Number(summary?.totalIncome) || 0;
+  const totalExpense = Number(summary?.totalExpense) || 0;
+
+  // 2. Ambil rincian kategori beserta JUMLAH TRANSAKSINYA (COUNT)
+  const rows = await db.getAllAsync(
+    `SELECT 
+       COALESCE(c.id, 'uncategorized') AS id,
+       COALESCE(c.name, 'Lain-lain') AS name,
+       COUNT(t.id) AS transactionCount,
+       COALESCE(SUM(t.amount), 0) AS totalAmount
+     FROM transactions t
+     LEFT JOIN categories c ON t.category_id = c.id
+     WHERE t.type = 'expense'
+       AND (strftime('%Y-%m', t.date) = ? OR t.date LIKE ? || '%')
+     GROUP BY COALESCE(c.id, 'uncategorized'), COALESCE(c.name, 'Lain-lain')
+     HAVING totalAmount > 0
+     ORDER BY totalAmount DESC;`,
+    [ym, ym]
+  );
+
+  const CHART_COLORS = ['#059669', '#0D9488', '#D97706', '#64748B']; // Emerald, Teal, Amber, Slate (untuk 'Lainnya')
+
+  // 3. Format seluruh kategori untuk List Rincian di bawah
+  const categoryList = rows.map((item, index) => {
+    const amount = Number(item.totalAmount) || 0;
+    const percentage =
+      totalExpense > 0 ? Math.round((amount / totalExpense) * 100) : 0;
+
+    // Top 3 dapat warna utama, sisanya (urutan 4 ke bawah) dapat warna Slate (#64748B)
+    const color = index < 3 ? CHART_COLORS[index] : CHART_COLORS[3];
+
+    return {
+      id: item.id,
+      name: item.name,
+      transactionCount: Number(item.transactionCount) || 0,
+      totalAmount: amount,
+      percentage,
+      color,
+    };
+  });
+
+  // 4. Bentuk data khusus Donut Chart (Top 3 + grup "Lainnya" jika kategori > 3)
+  let chartData = [];
+  if (categoryList.length <= 3) {
+    chartData = categoryList;
+  } else {
+    const top3 = categoryList.slice(0, 3);
+    const others = categoryList.slice(3);
+
+    const othersAmount = others.reduce((acc, cur) => acc + cur.totalAmount, 0);
+    const othersPercentage =
+      totalExpense > 0 ? Math.round((othersAmount / totalExpense) * 100) : 0;
+    const othersTxCount = others.reduce((acc, cur) => acc + cur.transactionCount, 0);
+
+    chartData = [
+      ...top3,
+      {
+        id: 'others',
+        name: 'Lainnya',
+        transactionCount: othersTxCount,
+        totalAmount: othersAmount,
+        percentage: othersPercentage,
+        color: CHART_COLORS[3], // Slate Gray
+      },
+    ];
+  }
+
+  const expenseRatio =
+    totalIncome > 0 ? Math.round((totalExpense / totalIncome) * 100) : 0;
+
+  return {
+    yearMonth: ym,
+    totalIncome,
+    totalExpense,
+    expenseRatio,
+    chartData,
+    categoryList,
   };
 };
 

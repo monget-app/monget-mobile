@@ -1,35 +1,80 @@
 import React from 'react';
 import { View, Text } from 'react-native';
+import { formatRupiah } from '../../utils';
 
-export const BudgetItemCard = ({
-  title = 'Makan',
-  amount = 'Rp 1.150.000',
-  progress = 70, // 0 - 100
-  className = '',
-}) => {
-  const normalizedProgress = Math.min(100, Math.max(0, progress));
+/**
+ * Komponen Kartu Jatah Bulan Ini (BudgetItemCard)
+ * Menampilkan progress penggunaan anggaran per kategori secara live dari SQLite:
+ * - Kiri atas: Nama Kategori
+ * - Kanan atas: Sisa kuota (atau 'Lewat Rp X' dengan teks merah jika boncos)
+ * - Tengah: Progress bar dengan warna adaptif (Hijau < 75%, Kuning 75-99%, Merah >= 100%)
+ * - Bawah: Detail nominal terpakai vs total limit jatah
+ */
+export const BudgetItemCard = (props) => {
+  const budget = props.budget || props;
+  const {
+    name = 'Makan',
+    budgetLimit = 0,
+    spentAmount = 0,
+    remaining = 0,
+    usageRatio = 0,
+    barColor = '#10B981',
+  } = budget;
+
+  const isBalanceHidden = props.isBalanceHidden ?? budget.isBalanceHidden ?? false;
+  const className = props.className || '';
+
+  const isOverBudget = remaining < 0;
+  const clampedProgress = Math.min(100, Math.max(0, usageRatio));
 
   return (
     <View
-      className={`bg-white rounded-[20px] p-4 border border-slate-200/90 shadow-sm mb-3 ${className}`}
+      className={`bg-white rounded-[22px] p-4 border border-slate-100 shadow-sm mb-3 ${className}`}
     >
-      {/* Top Header Row */}
-      <View className="flex-row items-center justify-between mb-2.5">
-        <Text className="font-outfit-bold text-[16px] font-bold text-slate-900">
-          {title}
+      {/* 1. Baris Atas: Nama Kategori & Sisa / Lewat Anggaran */}
+      <View className="flex-row items-center justify-between">
+        <Text
+          numberOfLines={1}
+          className="font-outfit-bold text-[16px] font-bold text-slate-900 flex-1 mr-2"
+        >
+          {name}
         </Text>
-        <Text className="font-inter-bold text-[16px] font-bold text-slate-900">
-          {amount}
+
+        <Text
+          className={`font-inter-bold text-[14px] font-bold ${
+            isOverBudget ? 'text-rose-600' : 'text-slate-900'
+          }`}
+        >
+          {isBalanceHidden
+            ? 'Rp ••••••'
+            : isOverBudget
+            ? `Lewat ${formatRupiah(Math.abs(remaining))}`
+            : `Sisa ${formatRupiah(remaining)}`}
         </Text>
       </View>
 
-      {/* Progress Bar Track */}
-      <View className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+      {/* 2. Progress Bar Track & Dynamic Fill */}
+      <View className="w-full h-2 rounded-full bg-slate-100 overflow-hidden my-2.5">
         <View
-          className="h-full rounded-full bg-emerald-600"
-          style={{ width: `${normalizedProgress}%` }}
+          className="h-full rounded-full"
+          style={{
+            width: `${clampedProgress}%`,
+            backgroundColor: barColor,
+          }}
         />
+      </View>
+
+      {/* 3. Baris Bawah: Terpakai vs Total Limit */}
+      <View className="flex-row items-center justify-between">
+        <Text className="text-[12px] font-outfit text-slate-500">
+          Terpakai {isBalanceHidden ? '••••' : formatRupiah(spentAmount)}
+        </Text>
+        <Text className="text-[12px] font-outfit text-slate-500">
+          dari {isBalanceHidden ? '••••' : formatRupiah(budgetLimit)} ({usageRatio}%)
+        </Text>
       </View>
     </View>
   );
 };
+
+export default BudgetItemCard;

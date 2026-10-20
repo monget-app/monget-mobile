@@ -4,37 +4,38 @@ import { Ionicons } from '@expo/vector-icons';
 import { formatRupiah } from '../../utils';
 
 /**
- * Tema palet warna untuk kartu dompet horizontal
- * Terinspirasi dari gaya Bank Jago / Jenius dan spesifikasi visual (dark charcoal, slate gray, deep teal)
+ * Palet tema visual untuk kartu dompet MonGet:
+ * Menggabungkan background, warna judul, dan warna angka saldo yang serasi.
  */
-const CARD_THEMES = [
-  {
-    bg: '#1E252B',
-    titleColor: '#CBD5E1',
-    amountColor: '#10B981', // Emerald mint
-  },
-  {
-    bg: '#4E5D65',
-    titleColor: '#E2E8F0',
-    amountColor: '#FFFFFF', // Clean white
-  },
-  {
-    bg: '#2C3E50',
-    titleColor: '#CBD5E1',
-    amountColor: '#34D399', // Mint bright
-  },
-  {
-    bg: '#064E3B',
-    titleColor: '#A7F3D0',
-    amountColor: '#FFFFFF', // Forest emerald
-  },
-  {
-    bg: '#334155',
-    titleColor: '#E2E8F0',
-    amountColor: '#6EE7B7', // Slate cyan
-  },
+export const WALLET_PALETTE = [
+  { bg: '#1E252B', titleColor: '#CBD5E1', amountColor: '#10B981' }, // 0: Dark Charcoal + Mint Green
+  { bg: '#4E5D65', titleColor: '#E2E8F0', amountColor: '#FFFFFF' }, // 1: Slate Gray + Clean White
+  { bg: '#2C3E50', titleColor: '#CBD5E1', amountColor: '#34D399' }, // 2: Deep Navy + Bright Mint
+  { bg: '#064E3B', titleColor: '#A7F3D0', amountColor: '#FFFFFF' }, // 3: Forest Emerald + Clean White
+  { bg: '#334155', titleColor: '#E2E8F0', amountColor: '#6EE7B7' }, // 4: Dark Slate Cyan + Soft Mint
 ];
 
+/**
+ * Helper untuk menentukan warna kartu dompet secara hibrida:
+ * 1. Menggunakan color_hex dari SQLite jika tersedia dan cocok dengan tema
+ * 2. Fallback deterministik berdasarkan urutan index kartu jika data belum sync/null
+ */
+export const getWalletTheme = (wallet, index = 0) => {
+  if (wallet?.color_hex) {
+    const matched = WALLET_PALETTE.find(
+      (p) => p.bg.toLowerCase() === wallet.color_hex.toLowerCase()
+    );
+    if (matched) return matched;
+    // Jika custom hex di luar preset 5 warna:
+    return { bg: wallet.color_hex, titleColor: '#E2E8F0', amountColor: '#FFFFFF' };
+  }
+  return WALLET_PALETTE[index % WALLET_PALETTE.length];
+};
+
+/**
+ * Bagian Seksi Kartu Dompet Horizontal
+ * Menampilkan kartu dompet dengan tema warna dari database SQLite (color_hex).
+ */
 export const WalletCardsSection = ({
   wallets = [],
   selectedId = 'semua',
@@ -82,14 +83,14 @@ export const WalletCardsSection = ({
         </View>
       </View>
 
-      {/* 2. Gaya Horizontal Scroll (Kartu): Kotak-kotak kecil swipe ke samping */}
+      {/* 2. Gaya Horizontal Scroll (Kartu): Kotak-kotak swipe ke samping */}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={{ paddingVertical: 4, paddingRight: 16 }}
       >
         {wallets.map((wallet, index) => {
-          const theme = CARD_THEMES[index % CARD_THEMES.length];
+          const theme = getWalletTheme(wallet, index);
           const isSelected = selectedId === wallet.id;
 
           return (

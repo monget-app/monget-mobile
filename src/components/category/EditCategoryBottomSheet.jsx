@@ -22,7 +22,11 @@ const EditCategoryContent = ({ category, onClose, onSuccess }) => {
 
   const [editedName, setEditedName] = useState(category?.name || '');
   const [editedType, setEditedType] = useState(category?.type || 'expense');
+  const [editedBudget, setEditedBudget] = useState(
+    category?.monthly_budget ? String(category.monthly_budget) : ''
+  );
   const [isNameFocused, setIsNameFocused] = useState(false);
+  const [isBudgetFocused, setIsBudgetFocused] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
@@ -32,6 +36,17 @@ const EditCategoryContent = ({ category, onClose, onSuccess }) => {
     } else {
       Alert.alert(title, message);
     }
+  };
+
+  const handleBudgetChange = (val) => {
+    setErrorMessage('');
+    const cleanDigits = val.replace(/\D/g, '');
+    setEditedBudget(cleanDigits);
+  };
+
+  const formatDisplayRupiah = (val) => {
+    if (!val) return '';
+    return String(val).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   };
 
   const handleSave = async () => {
@@ -62,7 +77,9 @@ const EditCategoryContent = ({ category, onClose, onSuccess }) => {
 
     try {
       setIsSubmitting(true);
-      await editCategory(category.id, cleanName, editedType);
+      const budgetNum =
+        editedType === 'expense' && editedBudget ? parseInt(editedBudget, 10) : 0;
+      await editCategory(category.id, cleanName, editedType, budgetNum);
       setErrorMessage('');
 
       if (onSuccess) onSuccess();
@@ -142,7 +159,7 @@ const EditCategoryContent = ({ category, onClose, onSuccess }) => {
               Ubah Kategori
             </Text>
             <Text style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>
-              Sesuaikan nama dan tipe kategori ini.
+              Sesuaikan nama, tipe, dan jatah bulanan kategori ini.
             </Text>
           </View>
 
@@ -326,6 +343,77 @@ const EditCategoryContent = ({ category, onClose, onSuccess }) => {
               />
             </View>
           </View>
+
+          {/* 3. Field: Jatah Bulanan / Budget (Khusus Pengeluaran) */}
+          {editedType === 'expense' && (
+            <View style={{ marginBottom: 12 }}>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  marginBottom: 8,
+                }}
+              >
+                <Text
+                  style={{
+                    fontSize: 13,
+                    fontWeight: '600',
+                    color: '#334155',
+                  }}
+                >
+                  Jatah Bulanan / Budget (Opsional)
+                </Text>
+                <Text style={{ fontSize: 11, color: '#94A3B8' }}>
+                  Kosongkan jika tanpa limit
+                </Text>
+              </View>
+              <View
+                style={{
+                  backgroundColor: '#FFFFFF',
+                  borderWidth: 1.5,
+                  borderColor: isBudgetFocused ? '#006A4E' : '#E2E8F0',
+                  borderRadius: 14,
+                  paddingHorizontal: 16,
+                  height: 48,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                }}
+              >
+                <Text
+                  style={{
+                    fontSize: 14,
+                    fontWeight: '700',
+                    color: '#64748B',
+                    marginRight: 8,
+                  }}
+                >
+                  Rp
+                </Text>
+                <TextInput
+                  value={formatDisplayRupiah(editedBudget)}
+                  onChangeText={handleBudgetChange}
+                  placeholder="0"
+                  placeholderTextColor="#94A3B8"
+                  keyboardType="numeric"
+                  onFocus={() => setIsBudgetFocused(true)}
+                  onBlur={() => setIsBudgetFocused(false)}
+                  style={[
+                    {
+                      flex: 1,
+                      fontSize: 14,
+                      color: '#0F172A',
+                      fontWeight: '600',
+                    },
+                    Platform.OS === 'web'
+                      ? { outlineStyle: 'none' }
+                      : undefined,
+                  ]}
+                  maxLength={15}
+                />
+              </View>
+            </View>
+          )}
         </ScrollView>
 
         {/* Tombol Simpan Perubahan */}
@@ -380,7 +468,7 @@ export const EditCategoryBottomSheet = ({
       onRequestClose={onClose}
     >
       <EditCategoryContent
-        key={`${category.id}-${category.name}-${category.type}`}
+        key={`${category.id}-${category.name}-${category.type}-${category.monthly_budget || 0}`}
         category={category}
         onClose={onClose}
         onSuccess={onSuccess}

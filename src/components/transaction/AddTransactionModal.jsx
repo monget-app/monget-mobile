@@ -33,10 +33,10 @@ export const AddTransactionModal = ({
       ? wallets.map((w) => ({ id: w.id, label: w.name }))
       : DEFAULT_TRANSFER_WALLETS;
 
-  // 1. Manajemen State Inti untuk Input Pengguna
+  // 1. Manajemen State Inti untuk Input Pengguna (State Lokal, bukan Zustand)
   const [amount, setAmount] = useState('0'); // Default '0' string
   const [transactionType, setTransactionType] = useState('expense'); // Default 'expense' ('expense' | 'income' | 'transfer')
-  const [selectedWallet, setSelectedWallet] = useState(DEFAULT_TRANSFER_WALLETS[0]);
+  const [selectedWallet, setSelectedWallet] = useState(availableWallets[0] || DEFAULT_TRANSFER_WALLETS[0]);
   const [selectedCategory, setSelectedCategory] = useState(null);
   const [note, setNote] = useState('');
 
@@ -108,8 +108,13 @@ export const AddTransactionModal = ({
       ? QUICK_INCREMENT_CHIPS_TRANSFER
       : QUICK_INCREMENT_CHIPS;
 
-  // Helper untuk menutup modal & mereset dropdown
+  // Helper untuk menutup modal & mereset state lokal ke default
   const handleModalClose = () => {
+    setAmount('0');
+    setNote('');
+    setTransactionType('expense');
+    setSelectedCategory(null);
+    setSelectedWallet(availableWallets[0] || DEFAULT_TRANSFER_WALLETS[0]);
     setActiveDropdown(null);
     if (onClose) {
       onClose();

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { View, ScrollView, Text, Alert } from 'react-native';
+import { View, ScrollView, Text, Alert, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 
 // Component Barrel Imports
 import {
@@ -13,27 +14,32 @@ import {
 import { BottomTabBar, AppHeader } from '../components/navigation';
 import { AddTransactionModal } from '../components/transaction';
 import { ManageWalletsModal, AddWalletBottomSheet } from '../components/wallet';
+import { ManageCategoriesModal } from '../components/category';
 import { HistoryView } from '../components/history';
 import { AnalyticsView } from '../components/analytics';
 import { ProfileView } from '../components/profile';
 
 // Constants & Utilities
-import {
-  DEFAULT_BUDGET_ITEMS,
-  DEFAULT_GOAL_ITEMS,
-} from '../constants';
+import { DEFAULT_GOAL_ITEMS } from '../constants';
 import { formatRupiah } from '../utils';
 import { useAppStore } from '../store';
 
 export default function HomeScreen() {
-  // Ambil state (saldoUtama, riwayatTransaksi, wallets) dan action (refreshHomeData) dari Zustand Store
-  const { saldoUtama, riwayatTransaksi, wallets, refreshHomeData } = useAppStore();
+  // Ambil state (saldoUtama, riwayatTransaksi, wallets, daftarBudget) dan action (refreshHomeData) dari Zustand Store
+  const {
+    saldoUtama,
+    riwayatTransaksi,
+    wallets,
+    daftarBudget,
+    refreshHomeData,
+  } = useAppStore();
 
   const [isBalanceHidden, setIsBalanceHidden] = useState(false);
   const [selectedWallet, setSelectedWallet] = useState('semua');
   const [currentTab, setCurrentTab] = useState('beranda');
   const [isTransactionModalVisible, setIsTransactionModalVisible] = useState(false);
   const [isManageWalletsVisible, setIsManageWalletsVisible] = useState(false);
+  const [isManageCategoriesVisible, setIsManageCategoriesVisible] = useState(false);
   const [isAddWalletVisible, setIsAddWalletVisible] = useState(false);
 
   // Saldo dinamis: Total seluruh dompet jika 'semua', atau saldo dompet spesifik
@@ -134,18 +140,51 @@ export default function HomeScreen() {
 
           {/* Section: Jatah Bulan Ini */}
           <View className="mt-4">
-            <Text className="font-outfit-bold text-[18px] font-bold text-slate-900 mb-3">
-              Jatah Bulan Ini
-            </Text>
+            <View className="flex-row items-center justify-between mb-3">
+              <Text className="font-outfit-bold text-[18px] font-bold text-slate-900">
+                Jatah Bulan Ini
+              </Text>
+              <TouchableOpacity
+                onPress={() => setIsManageCategoriesVisible(true)}
+                activeOpacity={0.7}
+                className="flex-row items-center py-1 px-2 -mr-2"
+              >
+                <Text className="text-[13px] font-outfit-semibold font-semibold text-emerald-600 mr-0.5">
+                  Atur
+                </Text>
+                <Ionicons name="chevron-forward" size={14} color="#059669" />
+              </TouchableOpacity>
+            </View>
 
-            {DEFAULT_BUDGET_ITEMS.map((item) => (
-              <BudgetItemCard
-                key={item.id}
-                title={item.title}
-                amount={formatRupiah(item.amount)}
-                progress={item.progress}
-              />
-            ))}
+            {daftarBudget && daftarBudget.length > 0 ? (
+              daftarBudget.map((budget) => (
+                <BudgetItemCard
+                  key={budget.id}
+                  budget={budget}
+                  isBalanceHidden={isBalanceHidden}
+                />
+              ))
+            ) : (
+              <View className="bg-white rounded-[22px] p-5 border border-slate-100 shadow-sm items-center justify-center">
+                <Ionicons name="pie-chart-outline" size={32} color="#94A3B8" />
+                <Text className="text-[14px] font-outfit-semibold font-semibold text-slate-700 mt-2">
+                  Belum Ada Jatah Kategori
+                </Text>
+                <Text className="text-[12px] font-outfit text-slate-500 text-center mt-1 mb-3">
+                  Tentukan limit budget pengeluaran bulananmu agar pengeluaran tetap terkontrol.
+                </Text>
+                <TouchableOpacity
+                  onPress={() => setIsManageCategoriesVisible(true)}
+                  activeOpacity={0.8}
+                  className="bg-emerald-50 border border-emerald-200/80 px-4 py-2 rounded-xl flex-row items-center"
+                >
+                  <Ionicons name="add-circle" size={16} color="#059669" style={{ marginRight: 6 }} />
+                  <Text className="text-[12px] font-outfit-bold font-bold text-emerald-700">
+                    Atur Jatah Kategori
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            )}
           </View>
 
           {/* Section: Target Masa Depan */}
@@ -171,7 +210,7 @@ export default function HomeScreen() {
       {currentTab === 'riwayat' && <HistoryView showHeader={false} />}
 
       {/* 4. Analitik Screen Content */}
-      {currentTab === 'analitik' && <AnalyticsView showHeader={false} />}
+      {currentTab === 'analitik' && <AnalyticsView showHeader={false} isBalanceHidden={isBalanceHidden} />}
 
       {/* 5. Profil Screen Content */}
       {currentTab === 'profil' && <ProfileView showHeader={false} />}
@@ -200,6 +239,15 @@ export default function HomeScreen() {
       <AddWalletBottomSheet
         visible={isAddWalletVisible}
         onClose={() => setIsAddWalletVisible(false)}
+      />
+
+      {/* 10. Modal Kelola Kategori (Atur Jatah Bulan Ini) */}
+      <ManageCategoriesModal
+        visible={isManageCategoriesVisible}
+        onClose={() => {
+          setIsManageCategoriesVisible(false);
+          refreshHomeData();
+        }}
       />
     </SafeAreaView>
   );

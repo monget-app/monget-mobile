@@ -10,6 +10,8 @@ import {
   insertCategory,
   updateCategory,
   softDeleteCategory,
+  getAnalyticsData,
+  getMonthlyBudgets,
 } from '../database';
 
 /**
@@ -22,6 +24,16 @@ export const useAppStore = create((set, get) => ({
   riwayatTransaksi: [],
   wallets: [],
   categories: [],
+  daftarBudget: [],
+
+  // State teragregasi khusus layar Analitik (diambil dari SQLite)
+  analyticsData: {
+    totalIncome: 0,
+    totalExpense: 0,
+    expenseRatio: 0,
+    chartData: [],     // Maksimal 4 item (Top 3 + Lainnya) khusus untuk Donut Chart & Legend
+    categoryList: [],  // Semua kategori aktif yang ada pengeluarannya untuk list di bawah
+  },
 
   // Alias untuk kompatibilitas
   totalBalance: 0,
@@ -45,12 +57,12 @@ export const useAppStore = create((set, get) => ({
   },
 
   /**
-   * Menambahkan dompet baru ke SQLite beserta saldo awal (jika ada)
+   * Menambahkan dompet baru ke SQLite beserta saldo awal (jika ada) dan warna tema
    * dan langsung memperbarui state Zustand (wallets, totalBalance, riwayatTransaksi).
    */
-  addWallet: async (name, initialBalance = 0) => {
+  addWallet: async (name, initialBalance = 0, colorHex = null) => {
     try {
-      const newWallet = await insertWallet(name, initialBalance);
+      const newWallet = await insertWallet(name, initialBalance, colorHex);
       await get().refreshHomeData();
       return newWallet;
     } catch (error) {
@@ -60,11 +72,11 @@ export const useAppStore = create((set, get) => ({
   },
 
   /**
-   * Memperbarui nama dan/atau nominal saldo dompet di SQLite dan langsung memperbarui state Zustand.
+   * Memperbarui nama, nominal saldo, dan/atau warna tema dompet di SQLite dan langsung memperbarui state Zustand.
    */
-  editWallet: async (id, newName, newBalance) => {
+  editWallet: async (id, newName, newBalance, colorHex = null) => {
     try {
-      const result = await updateWallet(id, newName, newBalance);
+      const result = await updateWallet(id, newName, newBalance, colorHex);
       await get().refreshHomeData();
       return result;
     } catch (error) {
@@ -107,13 +119,13 @@ export const useAppStore = create((set, get) => ({
   },
 
   /**
-   * Menambahkan kategori baru ke database SQLite.
+   * Menambahkan kategori baru ke database SQLite beserta jatah bulanan (monthly_budget).
    * Mendukung tipe 'expense' (Pengeluaran) atau 'income' (Pemasukan).
    */
-  addCategory: async (name, type = 'expense') => {
+  addCategory: async (name, type = 'expense', monthlyBudget = 0) => {
     try {
-      const newCategory = await insertCategory(name, type);
-      await get().fetchCategories();
+      const newCategory = await insertCategory(name, type, monthlyBudget);
+      await get().refreshHomeData();
       return newCategory;
     } catch (error) {
       console.error('[useAppStore] Gagal menambah kategori:', error);
@@ -122,12 +134,12 @@ export const useAppStore = create((set, get) => ({
   },
 
   /**
-   * Memperbarui nama dan/atau tipe kategori di SQLite.
+   * Memperbarui nama, tipe, dan/atau jatah bulanan (monthly_budget) kategori di SQLite.
    */
-  editCategory: async (id, newName, newType = null) => {
+  editCategory: async (id, newName, newType = null, monthlyBudget = null) => {
     try {
-      const result = await updateCategory(id, newName, newType);
-      await get().fetchCategories();
+      const result = await updateCategory(id, newName, newType, monthlyBudget);
+      await get().refreshHomeData();
       return result;
     } catch (error) {
       console.error('[useAppStore] Gagal memperbarui kategori:', error);
@@ -142,10 +154,30 @@ export const useAppStore = create((set, get) => ({
   deleteCategory: async (id) => {
     try {
       await softDeleteCategory(id);
-      await get().fetchCategories();
+      await get().refreshHomeData();
     } catch (error) {
       console.error('[useAppStore] Gagal menghapus kategori:', error);
       throw error;
+    }
+  },
+
+  /**
+   * Action khusus untuk memuat data agregasi analitik per bulan (format 'YYYY-MM')
+   * Meracik data khusus untuk Donut Chart (maksimal 4 potong: Top 3 + 'Lainnya')
+   * dan daftar rincian kategori lengkap beserta jumlah transaksinya.
+   *
+   * @param {string|null} [yearMonth=null]
+   */
+  loadAnalytics: async (yearMonth = null) => {
+    try {
+      const data = await getAnalyticsData(yearMonth);
+      if (data) {
+        set({ analyticsData: data });
+      }
+      return data;
+    } catch (error) {
+      console.error('[useAppStore] Gagal memuat analitik:', error);
+      return null;
     }
   },
 
@@ -166,6 +198,9 @@ export const useAppStore = create((set, get) => ({
       const data = await getHomeData();
       const walletList = await getWalletsWithBalance();
       const categoryList = await getCategoriesWithCount();
+      const budgetList = await getMonthlyBudgets();
+      const currentYM = get().analyticsData?.yearMonth || null;
+      const analyticsRes = await getAnalyticsData(currentYM);
 
       if (data) {
         const balance = Number(data.totalBalance) || 0;
@@ -178,6 +213,8 @@ export const useAppStore = create((set, get) => ({
           riwayatTransaksi: txList,
           wallets: Array.isArray(walletList) ? walletList : [],
           categories: Array.isArray(categoryList) ? categoryList : [],
+          daftarBudget: Array.isArray(budgetList) ? budgetList : [],
+          analyticsData: analyticsRes || get().analyticsData,
           totalBalance: balance,
           recentTransactions: txList,
           isDataReady: true,
@@ -186,6 +223,8 @@ export const useAppStore = create((set, get) => ({
         set({
           wallets: Array.isArray(walletList) ? walletList : [],
           categories: Array.isArray(categoryList) ? categoryList : [],
+          daftarBudget: Array.isArray(budgetList) ? budgetList : [],
+          analyticsData: analyticsRes || get().analyticsData,
           isDataReady: true,
         });
       }
