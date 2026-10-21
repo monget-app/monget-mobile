@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { CloudSyncButton } from '../common/CloudSyncButton';
 
 export const AnalyticsHeader = ({
   onCloudPress,
@@ -20,14 +21,8 @@ export const AnalyticsHeader = ({
 
       {/* Action Buttons (Consistent with all headers) */}
       <View className="flex-row items-center gap-x-3">
-        {/* Cloud Sync Status */}
-        <TouchableOpacity
-          activeOpacity={0.7}
-          onPress={onCloudPress}
-          className="w-10 h-10 rounded-full bg-slate-50 items-center justify-center border border-slate-100"
-        >
-          <Ionicons name="cloud-done-outline" size={24} color="#059669" />
-        </TouchableOpacity>
+        {/* Dynamic Cloud Sync Status */}
+        <CloudSyncButton onPress={onCloudPress} />
 
         {/* Notification Bell */}
         <TouchableOpacity
@@ -41,3 +36,5 @@ export const AnalyticsHeader = ({
     </View>
   );
 };
+
+export default AnalyticsHeader;

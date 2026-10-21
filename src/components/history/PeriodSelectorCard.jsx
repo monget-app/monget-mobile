@@ -1,26 +1,76 @@
 import React from 'react';
-import { View, Text, TouchableOpacity } from 'react-native';
+import { View, Text, TouchableOpacity, TextInput } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 export const PeriodSelectorCard = ({
-  period = 'September 2026',
+  period = 'Oktober 2026',
   onSelectPeriod,
   onSearchPress,
   onFilterPress,
+  isSearching = false,
+  searchQuery = '',
+  onSearchChange,
+  onCloseSearch,
+  hasActiveFilters = false,
 }) => {
+  if (isSearching) {
+    return (
+      <View className="bg-white rounded-2xl px-4 py-2.5 min-h-[64px] border border-[#006A4E]/30 shadow-sm flex-row items-center mb-3">
+        <Ionicons
+          name="search-outline"
+          size={18}
+          color="#006A4E"
+          style={{ marginRight: 8 }}
+        />
+        <TextInput
+          className="flex-1 text-[14px] font-outfit text-slate-800 py-1"
+          placeholder="Cari catatan, nominal, atau kategori..."
+          placeholderTextColor="#94A3B8"
+          value={searchQuery}
+          onChangeText={onSearchChange}
+          autoFocus
+          returnKeyType="search"
+          clearButtonMode="while-editing"
+        />
+        {Boolean(searchQuery) && (
+          <TouchableOpacity
+            onPress={() => onSearchChange && onSearchChange('')}
+            hitSlop={8}
+            className="mr-2"
+          >
+            <Ionicons name="close-circle" size={18} color="#94A3B8" />
+          </TouchableOpacity>
+        )}
+        <TouchableOpacity
+          onPress={onCloseSearch}
+          activeOpacity={0.7}
+          className="px-2.5 py-1.5 rounded-lg bg-slate-100 active:bg-slate-200"
+        >
+          <Text className="text-[12px] font-outfit-medium text-slate-600">
+            Batal
+          </Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
   return (
-    <View className="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm flex-row items-center justify-between mb-3">
+    <View className="bg-white rounded-2xl px-4 py-3 min-h-[64px] border border-slate-100 shadow-sm flex-row items-center justify-between mb-3">
       {/* Left: Active Period Dropdown */}
       <TouchableOpacity
         activeOpacity={0.7}
         onPress={onSelectPeriod}
-        className="flex-col justify-center"
+        className="flex-col justify-center flex-1 mr-2"
       >
         <Text className="text-[11px] font-outfit-medium text-slate-400 mb-0.5">
           Periode Aktif
         </Text>
         <View className="flex-row items-center">
-          <Text className="font-outfit-bold text-[17px] font-bold text-[#006A4E] mr-1.5">
+          <Text
+            className="font-outfit-bold text-[17px] font-bold text-[#006A4E] mr-1.5"
+            numberOfLines={1}
+            ellipsizeMode="tail"
+          >
             {period}
           </Text>
           <Ionicons name="chevron-down" size={16} color="#006A4E" />
@@ -38,15 +88,28 @@ export const PeriodSelectorCard = ({
           <Ionicons name="search-outline" size={18} color="#1E293B" />
         </TouchableOpacity>
 
-        {/* Filter Sliders Button */}
+        {/* Filter Sliders Button with Active Badge */}
         <TouchableOpacity
           activeOpacity={0.7}
           onPress={onFilterPress}
-          className="w-10 h-10 rounded-full bg-slate-50 border border-slate-100 items-center justify-center ml-2.5 active:bg-slate-100"
+          className={`w-10 h-10 rounded-full border items-center justify-center ml-2.5 relative ${
+            hasActiveFilters
+              ? 'bg-[#E8F5E9] border-[#006A4E]/30'
+              : 'bg-slate-50 border-slate-100 active:bg-slate-100'
+          }`}
         >
-          <Ionicons name="options-outline" size={18} color="#1E293B" />
+          <Ionicons
+            name="options-outline"
+            size={18}
+            color={hasActiveFilters ? '#006A4E' : '#1E293B'}
+          />
+          {hasActiveFilters && (
+            <View className="w-2.5 h-2.5 rounded-full bg-[#006A4E] absolute -top-0.5 -right-0.5 border-2 border-white" />
+          )}
         </TouchableOpacity>
       </View>
     </View>
   );
 };
+
+export default PeriodSelectorCard;

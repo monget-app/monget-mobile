@@ -4,7 +4,8 @@ import { Ionicons } from '@expo/vector-icons';
 
 /**
  * Filter Tabs untuk Layar Riwayat (HistoryFilterTabs)
- * Mendukung counter badge kecil pada setiap tab (Semua, Pengeluaran, Pemasukan, Perlu Sinkron)
+ * Mendukung counter badge kecil pada setiap tab (Semua, Pengeluaran, Pemasukan, Transfer, Perlu Sinkron).
+ * Menggunakan ScrollView horizontal edge-to-edge agar tidak terpotong pada layar ponsel.
  */
 export const HistoryFilterTabs = ({
   activeFilter = 'semua',
@@ -15,15 +16,25 @@ export const HistoryFilterTabs = ({
     { id: 'semua', label: 'Semua', count: counts.all },
     { id: 'pengeluaran', label: 'Pengeluaran', count: counts.expense },
     { id: 'pemasukan', label: 'Pemasukan', count: counts.income },
-    { id: 'offline', label: 'Perlu Sinkron', count: counts.offline, icon: 'cloud-offline-outline' },
+    { id: 'transfer', label: 'Transfer', count: counts.transfer, icon: 'swap-horizontal' },
   ];
+
+  if (counts.offline > 0) {
+    filters.push({
+      id: 'offline',
+      label: 'Perlu Sinkron',
+      count: counts.offline,
+      icon: 'cloud-offline-outline',
+    });
+  }
 
   return (
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
-      contentContainerStyle={{ paddingRight: 20 }}
-      className="flex-row mb-4"
+      contentContainerStyle={{ paddingHorizontal: 20 }}
+      style={{ marginHorizontal: -20 }}
+      className="mb-4"
     >
       {filters.map((f) => {
         const isActive = activeFilter === f.id;
@@ -32,7 +43,7 @@ export const HistoryFilterTabs = ({
             key={f.id}
             activeOpacity={0.7}
             onPress={() => onSelectFilter && onSelectFilter(f.id)}
-            className={`mr-2.5 px-3.5 py-2 rounded-full flex-row items-center border ${
+            className={`mr-2 px-3.5 py-2 rounded-full flex-row items-center border ${
               isActive
                 ? 'bg-[#006A4E] border-[#006A4E]'
                 : 'bg-white border-slate-200/90'
@@ -42,8 +53,14 @@ export const HistoryFilterTabs = ({
               <Ionicons
                 name={f.icon}
                 size={14}
-                color={isActive ? '#FFFFFF' : '#E11D48'}
-                style={{ marginRight: 6 }}
+                color={
+                  isActive
+                    ? '#FFFFFF'
+                    : f.id === 'transfer'
+                    ? '#4F46E5'
+                    : '#E11D48'
+                }
+                style={{ marginRight: 5 }}
               />
             )}
             <Text
@@ -56,7 +73,7 @@ export const HistoryFilterTabs = ({
 
             {typeof f.count === 'number' && (
               <View
-                className={`ml-1.5 px-1.5 py-0.2 rounded-full ${
+                className={`ml-1.5 px-1.5 py-0.5 rounded-full ${
                   isActive ? 'bg-white/25' : 'bg-slate-100'
                 }`}
               >
@@ -75,3 +92,5 @@ export const HistoryFilterTabs = ({
     </ScrollView>
   );
 };
+
+export default HistoryFilterTabs;

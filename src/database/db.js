@@ -3,6 +3,17 @@ import * as Crypto from 'expo-crypto';
 import { Platform } from 'react-native';
 
 /**
+ * Daftar kategori sistem internal yang digunakan untuk otomatisasi saldo dompet.
+ * Kategori ini tidak boleh dihapus atau diubah namanya oleh pengguna.
+ */
+export const SYSTEM_CATEGORY_NAMES = [
+  'Saldo Awal',
+  'Penyesuaian Saldo',
+  'Penutupan Dompet',
+  'Transfer Penutupan',
+];
+
+/**
  * Nama file database lokal SQLite MonGet
  */
 export const DATABASE_NAME = 'monget.db';
@@ -230,6 +241,14 @@ export const initDatabase = async () => {
             FOREIGN KEY (category_id) REFERENCES categories (id) ON DELETE SET NULL
           );
 
+          -- Tabel Sync Deletions (Pelacak penghapusan data saat offline)
+          CREATE TABLE IF NOT EXISTS sync_deletions (
+            id TEXT PRIMARY KEY,
+            entity_type TEXT NOT NULL,
+            entity_id TEXT NOT NULL,
+            created_at TEXT NOT NULL
+          );
+
           -- Index performa query offline
           CREATE INDEX IF NOT EXISTS idx_transactions_wallet ON transactions (wallet_id);
           CREATE INDEX IF NOT EXISTS idx_transactions_category ON transactions (category_id);
@@ -248,6 +267,13 @@ export const initDatabase = async () => {
         // 2c. Migrasi skema: Pastikan kolom monthly_budget tersedia pada tabel categories
         try {
           await db.execAsync('ALTER TABLE categories ADD COLUMN monthly_budget INTEGER DEFAULT 0;');
+        } catch {
+          // Kolom sudah ada di skema, abaikan
+        }
+
+        // 2d. Migrasi skema: Pastikan kolom to_wallet_id tersedia pada tabel transactions
+        try {
+          await db.execAsync('ALTER TABLE transactions ADD COLUMN to_wallet_id TEXT;');
         } catch {
           // Kolom sudah ada di skema, abaikan
         }
@@ -313,6 +339,7 @@ export const getDatabase = async () => {
  */
 export const softDeleteWallet = async (walletId) => {
   const db = await getDatabase();
+  await recordSyncDeletion('wallet', walletId);
   return await db.execAsync(
     `UPDATE wallets SET is_active = 0 WHERE id = '${walletId}';`
   );
@@ -489,6 +516,11 @@ export const updateWalletBalance = async (walletId, newBalance) => {
  */
 export const softDeleteCategory = async (categoryId) => {
   const db = await getDatabase();
+  const existing = await db.getFirstAsync('SELECT name FROM categories WHERE id = ?;', [categoryId]);
+  if (existing && SYSTEM_CATEGORY_NAMES.includes(existing.name)) {
+    throw new Error(`Kategori sistem "${existing.name}" tidak dapat dihapus.`);
+  }
+  await recordSyncDeletion('category', categoryId);
   return await db.execAsync(
     `UPDATE categories SET is_active = 0 WHERE id = '${categoryId}';`
   );
@@ -959,6 +991,11 @@ export const updateCategory = async (id, newName, newType = null, monthlyBudget 
     throw new Error('Kategori tidak ditemukan.');
   }
 
+  // Lindungi nama kategori sistem agar tidak diubah
+  if (SYSTEM_CATEGORY_NAMES.includes(currentCategory.name) && currentCategory.name !== cleanName) {
+    throw new Error(`Nama kategori sistem "${currentCategory.name}" tidak dapat diubah.`);
+  }
+
   const targetType = newType
     ? newType === 'income'
       ? 'income'
@@ -1126,12 +1163,14 @@ export const insertTransaction = async (payload) => {
   }
 
   // Eksekusi dua query berurutan dalam satu database transaction atomic
+  const toWalletId = payload.to_wallet_id || null;
+
   await db.withTransactionAsync(async () => {
     // 1. INSERT INTO transactions
     await db.runAsync(
-      `INSERT INTO transactions (id, wallet_id, category_id, type, amount, note, date, sync_status)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 0);`,
-      [transactionId, walletId, categoryId, type, amount, note, date]
+      `INSERT INTO transactions (id, wallet_id, category_id, type, amount, note, date, sync_status, to_wallet_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?);`,
+      [transactionId, walletId, categoryId, type, amount, note, date, toWalletId]
     );
 
     // 2. UPDATE saldo dompet berdasarkan tipe transaksi
@@ -1152,8 +1191,7 @@ export const insertTransaction = async (payload) => {
         [amount, walletId]
       );
       // Tambah saldo dompet tujuan (jika to_wallet_id valid)
-      if (payload.to_wallet_id) {
-        let toWalletId = payload.to_wallet_id;
+      if (toWalletId) {
         const existingToWallet = await db.getFirstAsync(
           'SELECT id FROM wallets WHERE id = ?;',
           [toWalletId]
@@ -1176,14 +1214,166 @@ export const insertTransaction = async (payload) => {
     amount,
     note,
     date,
+    to_wallet_id: toWalletId,
     sync_status: 0,
   };
 };
 
 /**
+ * Memperbarui transaksi yang sudah ada secara atomik:
+ * 1. Mengembalikan (reverse) efek saldo transaksi lama pada dompet.
+ * 2. Menerapkan efek saldo transaksi baru pada dompet.
+ * 3. Memperbarui baris data di tabel transactions.
+ *
+ * @param {Object} oldTx - Objek transaksi lama
+ * @param {Object} newPayload - Data baru
+ * @returns {Promise<Object>}
+ */
+export const updateTransaction = async (oldTx, newPayload) => {
+  const db = await getDatabase();
+  const txId = oldTx.id;
+
+  // Proteksi: Transaksi penutupan dompet tidak boleh diubah karena dompet sudah non-aktif
+  const cat = oldTx.category_id
+    ? await db.getFirstAsync('SELECT name FROM categories WHERE id = ?;', [oldTx.category_id])
+    : null;
+  const isClosure =
+    (cat && (cat.name === 'Penutupan Dompet' || cat.name === 'Transfer Penutupan')) ||
+    (oldTx.note &&
+      (oldTx.note.toLowerCase().includes('penutupan dompet') ||
+        oldTx.note.toLowerCase().includes('transfer penutupan')));
+
+  if (isClosure) {
+    throw new Error('Transaksi penutupan dompet tidak dapat diubah.');
+  }
+
+  const newAmount = Math.abs(parseInt(newPayload.amount, 10)) || 0;
+  const newType = newPayload.type || oldTx.type || 'expense';
+  const newWalletId = newPayload.wallet_id || oldTx.wallet_id;
+  const newCategoryId = newPayload.category_id || null;
+  const newNote = newPayload.note != null ? newPayload.note.trim() : (oldTx.note || '');
+  const newDate = newPayload.date || oldTx.date || new Date().toISOString();
+  const newToWalletId = newType === 'transfer' ? (newPayload.to_wallet_id || oldTx.to_wallet_id || null) : null;
+
+  if (newAmount <= 0) {
+    throw new Error('Nominal transaksi harus lebih dari 0.');
+  }
+
+  const oldAmount = Math.abs(parseInt(oldTx.amount, 10)) || 0;
+  const oldType = oldTx.type;
+  const oldWalletId = oldTx.wallet_id;
+  const oldToWalletId = oldTx.to_wallet_id || null;
+
+  await db.withTransactionAsync(async () => {
+    // 1. REVERSE EFEK TRANSAKSI LAMA
+    if (oldType === 'expense') {
+      await db.runAsync('UPDATE wallets SET balance = balance + ? WHERE id = ?;', [oldAmount, oldWalletId]);
+    } else if (oldType === 'income') {
+      await db.runAsync('UPDATE wallets SET balance = balance - ? WHERE id = ?;', [oldAmount, oldWalletId]);
+    } else if (oldType === 'transfer') {
+      await db.runAsync('UPDATE wallets SET balance = balance + ? WHERE id = ?;', [oldAmount, oldWalletId]);
+      if (oldToWalletId) {
+        await db.runAsync('UPDATE wallets SET balance = balance - ? WHERE id = ?;', [oldAmount, oldToWalletId]);
+      }
+    }
+
+    // 2. TERAPKAN EFEK TRANSAKSI BARU
+    if (newType === 'expense') {
+      await db.runAsync('UPDATE wallets SET balance = balance - ? WHERE id = ?;', [newAmount, newWalletId]);
+    } else if (newType === 'income') {
+      await db.runAsync('UPDATE wallets SET balance = balance + ? WHERE id = ?;', [newAmount, newWalletId]);
+    } else if (newType === 'transfer') {
+      await db.runAsync('UPDATE wallets SET balance = balance - ? WHERE id = ?;', [newAmount, newWalletId]);
+      if (newToWalletId) {
+        await db.runAsync('UPDATE wallets SET balance = balance + ? WHERE id = ?;', [newAmount, newToWalletId]);
+      }
+    }
+
+    // 3. UPDATE ROW TRANSAKSI (Tandai sync_status = 0 agar perubahan tercatat untuk sinkronisasi cloud)
+    await db.runAsync(
+      `UPDATE transactions
+       SET amount = ?, type = ?, wallet_id = ?, category_id = ?, note = ?, date = ?, to_wallet_id = ?, sync_status = 0
+       WHERE id = ?;`,
+      [newAmount, newType, newWalletId, newCategoryId, newNote, newDate, newToWalletId, txId]
+    );
+  });
+
+  return {
+    id: txId,
+    type: newType,
+    amount: newAmount,
+    wallet_id: newWalletId,
+    category_id: newCategoryId,
+    note: newNote,
+    date: newDate,
+    to_wallet_id: newToWalletId,
+  };
+};
+
+/**
+ * Menghapus transaksi dan mengembalikan saldo dompet secara atomik.
+ *
+ * @param {string} txId - ID transaksi yang akan dihapus
+ * @returns {Promise<boolean>}
+ */
+export const deleteTransaction = async (txId) => {
+  const db = await getDatabase();
+  const tx = await db.getFirstAsync('SELECT * FROM transactions WHERE id = ?;', [txId]);
+  if (!tx) {
+    return false;
+  }
+
+  const amount = Math.abs(parseInt(tx.amount, 10)) || 0;
+  const type = tx.type;
+  const walletId = tx.wallet_id;
+  const toWalletId = tx.to_wallet_id || null;
+
+  // Cek apakah dompet sumber masih aktif (is_active = 1)
+  const sourceWallet = await db.getFirstAsync('SELECT is_active FROM wallets WHERE id = ?;', [walletId]);
+  const isSourceActive = sourceWallet ? sourceWallet.is_active === 1 : false;
+
+  // Cek apakah transaksi ini merupakan penutupan dompet
+  const cat = tx.category_id
+    ? await db.getFirstAsync('SELECT name FROM categories WHERE id = ?;', [tx.category_id])
+    : null;
+  const isClosure =
+    (cat && (cat.name === 'Penutupan Dompet' || cat.name === 'Transfer Penutupan')) ||
+    (tx.note &&
+      (tx.note.toLowerCase().includes('penutupan dompet') ||
+        tx.note.toLowerCase().includes('transfer penutupan')));
+
+  await db.withTransactionAsync(async () => {
+    // 1. REVERSE EFEK TRANSAKSI PADA SALDO DOMPET
+    // Hanya kembalikan saldo jika dompet masih aktif dan bukan transaksi penutupan dompet
+    if (isSourceActive && !isClosure) {
+      if (type === 'expense') {
+        await db.runAsync('UPDATE wallets SET balance = balance + ? WHERE id = ?;', [amount, walletId]);
+      } else if (type === 'income') {
+        await db.runAsync('UPDATE wallets SET balance = balance - ? WHERE id = ?;', [amount, walletId]);
+      } else if (type === 'transfer') {
+        await db.runAsync('UPDATE wallets SET balance = balance + ? WHERE id = ?;', [amount, walletId]);
+      }
+    }
+
+    if (type === 'transfer' && toWalletId && !isClosure) {
+      const targetWallet = await db.getFirstAsync('SELECT is_active FROM wallets WHERE id = ?;', [toWalletId]);
+      if (targetWallet && targetWallet.is_active === 1) {
+        await db.runAsync('UPDATE wallets SET balance = balance - ? WHERE id = ?;', [amount, toWalletId]);
+      }
+    }
+
+    // 2. HAPUS ROW TRANSAKSI & CATAT KE SYNC DELETIONS
+    await db.runAsync('DELETE FROM transactions WHERE id = ?;', [txId]);
+    await recordSyncDeletion('transaction', txId);
+  });
+
+  return true;
+};
+
+/**
  * Mengambil data ringkasan untuk halaman Beranda dari SQLite:
  * 1. Total saldo dari semua dompet yang aktif (SELECT SUM(balance) FROM wallets WHERE is_active = 1)
- * 2. 5 transaksi terakhir dari tabel transactions yang di-JOIN dengan wallets dan categories
+ * 2. Daftar transaksi dari tabel transactions yang di-JOIN dengan wallets dan categories
  *
  * @returns {Promise<{ totalBalance: number, recentTransactions: Array }>}
  */
@@ -1196,7 +1386,7 @@ export const getHomeData = async () => {
   );
   const totalBalance = balanceRow ? Number(balanceRow.total_balance) : 0;
 
-  // 2. 5 transaksi terakhir yang di-JOIN dengan tabel wallets & categories
+  // 2. Transaksi yang di-JOIN dengan tabel wallets & categories
   const recentTransactions = await db.getAllAsync(`
     SELECT 
       t.id,
@@ -1207,13 +1397,16 @@ export const getHomeData = async () => {
       t.sync_status,
       t.wallet_id,
       t.category_id,
+      t.to_wallet_id,
       w.name AS wallet_name,
-      c.name AS category_name
+      c.name AS category_name,
+      w2.name AS to_wallet_name
     FROM transactions t
     LEFT JOIN wallets w ON t.wallet_id = w.id
     LEFT JOIN categories c ON t.category_id = c.id
+    LEFT JOIN wallets w2 ON t.to_wallet_id = w2.id
     ORDER BY t.date DESC
-    LIMIT 5;
+    LIMIT 150;
   `);
 
   return {
@@ -1330,6 +1523,90 @@ export const getAnalyticsData = async (yearMonth = null) => {
  * Helper Debugger: Menampilkan seluruh isi tabel SQLite ke browser console.
  * Dapat dipanggil langsung dari Console DevTools: `dumpDB()` atau `queryDB('SELECT ...')`.
  */
+/**
+ * Mencatat entitas yang dihapus saat offline ke tabel sync_deletions
+ * @param {'transaction'|'wallet'|'category'} entityType
+ * @param {string} entityId
+ */
+export const recordSyncDeletion = async (entityType, entityId) => {
+  try {
+    const db = await getDatabase();
+    const id = generateUUID();
+    const now = new Date().toISOString();
+    await db.runAsync(
+      'INSERT OR REPLACE INTO sync_deletions (id, entity_type, entity_id, created_at) VALUES (?, ?, ?, ?);',
+      [id, entityType, entityId, now]
+    );
+  } catch (err) {
+    console.warn('[recordSyncDeletion] Gagal mencatat penghapusan:', err);
+  }
+};
+
+/**
+ * Menghitung total mutasi (tambah/edit transaksi + penghapusan) yang belum disinkronkan ke server
+ * @returns {Promise<number>}
+ */
+export const getPendingSyncCount = async () => {
+  try {
+    const db = await getDatabase();
+    const unsyncedTx = await db.getFirstAsync(
+      'SELECT COUNT(*) as count FROM transactions WHERE sync_status = 0;'
+    );
+    const deletedRows = await db.getFirstAsync(
+      'SELECT COUNT(*) as count FROM sync_deletions;'
+    );
+    return (unsyncedTx?.count || 0) + (deletedRows?.count || 0);
+  } catch (err) {
+    console.warn('[getPendingSyncCount] Gagal menghitung pending sync:', err);
+    return 0;
+  }
+};
+
+/**
+ * Menandai seluruh data lokal (transaksi & penghapusan) menjadi tersinkron ke cloud
+ * @returns {Promise<SQLite.SQLiteRunResult>}
+ */
+export const syncAllTransactions = async () => {
+  const db = await getDatabase();
+  await db.execAsync(`
+    UPDATE transactions SET sync_status = 1 WHERE sync_status = 0;
+    DELETE FROM sync_deletions;
+  `);
+  return true;
+};
+
+/**
+ * Mengambil seluruh data transaksi untuk diekspor ke file CSV/Laporan
+ * @param {string} [yearMonth='all'] - Filter bulan 'YYYY-MM' atau 'all' untuk seluruh periode
+ * @returns {Promise<Array>}
+ */
+export const getTransactionsForExport = async (yearMonth = 'all') => {
+  const db = await getDatabase();
+  let query = `
+    SELECT 
+      t.date,
+      t.type,
+      t.amount,
+      COALESCE(c.name, 'Umum') AS category,
+      COALESCE(w.name, 'Dompet') AS wallet,
+      w2.name AS to_wallet,
+      t.note
+    FROM transactions t
+    LEFT JOIN categories c ON t.category_id = c.id
+    LEFT JOIN wallets w ON t.wallet_id = w.id
+    LEFT JOIN wallets w2 ON t.to_wallet_id = w2.id
+  `;
+
+  if (yearMonth && yearMonth !== 'all') {
+    const escapedYM = yearMonth.replace(/'/g, "''");
+    query += ` WHERE t.date LIKE '${escapedYM}%' `;
+  }
+
+  query += ` ORDER BY t.date DESC;`;
+
+  return await db.getAllAsync(query);
+};
+
 export const dumpDatabase = async () => {
   const db = await getDatabase();
   const wallets = await db.getAllAsync('SELECT * FROM wallets;');

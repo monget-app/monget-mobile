@@ -35,6 +35,7 @@ export const BudgetItemCard = (props) => {
       <View className="flex-row items-center justify-between">
         <Text
           numberOfLines={1}
+          ellipsizeMode="tail"
           className="font-outfit-bold text-[16px] font-bold text-slate-900 flex-1 mr-2"
         >
           {name}

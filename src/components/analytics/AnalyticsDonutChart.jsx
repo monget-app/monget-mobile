@@ -133,14 +133,15 @@ export const AnalyticsDonutChart = ({
       {chartData.length > 0 && (
         <View className="bg-slate-50/80 rounded-2xl py-2.5 px-3 flex-row items-center justify-around mt-4">
           {chartData.map((item) => (
-            <View key={item.id} className="flex-row items-center px-1">
+            <View key={item.id} className="flex-row items-center px-1 flex-1 justify-center max-w-[25%]">
               <View
                 style={{ backgroundColor: item.color }}
-                className="w-2.5 h-2.5 rounded-full mr-1.5"
+                className="w-2.5 h-2.5 rounded-full mr-1.5 flex-shrink-0"
               />
               <Text
                 className="text-[11.5px] font-outfit-medium text-slate-700"
                 numberOfLines={1}
+                ellipsizeMode="tail"
               >
                 {item.name}
               </Text>

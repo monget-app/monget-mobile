@@ -8,24 +8,42 @@ import { FeedbackCommunityCard } from './FeedbackCommunityCard';
 import { AppVersionFooter } from './AppVersionFooter';
 import { ManageWalletsModal } from '../wallet';
 import { ManageCategoriesModal } from '../category';
+import { SyncSettingsModal } from '../sync';
+import { ExportReportModal } from './ExportReportModal';
+import { useAppStore } from '../../store';
 
 export const ProfileView = ({
   showHeader = false,
   onCloudPress,
   onNotificationPress,
 }) => {
+  const {
+    isLoggedIn,
+    user,
+    syncFrequency,
+    lastSyncTime,
+    pendingSyncCount,
+    riwayatTransaksi,
+  } = useAppStore();
+
   const [isManageWalletsVisible, setIsManageWalletsVisible] = useState(false);
   const [isManageCategoriesVisible, setIsManageCategoriesVisible] = useState(false);
+  const [isSyncSettingsVisible, setIsSyncSettingsVisible] = useState(false);
+  const [isExportModalVisible, setIsExportModalVisible] = useState(false);
 
-  const handleLoginSync = () => {
-    Alert.alert(
-      'Login & Cadangkan Data',
-      'Masuk dengan Akun Google atau Email untuk mencadangkan seluruh catatan keuangan secara instan ke Cloud MonGet.',
-      [
-        { text: 'Lanjut Masuk', onPress: () => {} },
-        { text: 'Nanti Saja', style: 'cancel' },
-      ]
-    );
+  const unsyncedCount =
+    typeof pendingSyncCount === 'number' && pendingSyncCount > 0
+      ? pendingSyncCount
+      : Array.isArray(riwayatTransaksi)
+      ? riwayatTransaksi.filter((t) => t.sync_status === 0).length
+      : 0;
+
+  const handleOpenSync = () => {
+    if (onCloudPress) {
+      onCloudPress();
+    } else {
+      setIsSyncSettingsVisible(true);
+    }
   };
 
   const handleFinancialItemPress = (id) => {
@@ -37,13 +55,19 @@ export const ProfileView = ({
         setIsManageCategoriesVisible(true);
         break;
       case 'investasi':
-        Alert.alert('Saldo Investasi', 'Hubungkan portofolio Reksadana, Crypto, atau Emas Fisik.');
+        Alert.alert(
+          'Saldo Investasi (Segera Hadir)',
+          'Fitur tracking portofolio Reksadana, Crypto, dan Emas Fisik sedang disiapkan untuk update rilis berikutnya.'
+        );
         break;
       case 'target':
-        Alert.alert('Target Masa Depan', 'Tambah target tabungan baru untuk DP Rumah, Nikah, atau Liburan.');
+        Alert.alert(
+          'Target Masa Depan (Segera Hadir)',
+          'Fitur tabungan impian untuk DP Rumah, Liburan, dan Dana Darurat akan hadir di versi mendatang.'
+        );
         break;
       case 'ekspor':
-        Alert.alert('Ekspor Laporan', 'Unduh riwayat transaksi dalam format CSV Spreadsheet atau PDF ringkas.');
+        setIsExportModalVisible(true);
         break;
       default:
         break;
@@ -71,55 +95,74 @@ export const ProfileView = ({
   };
 
   return (
-    <ScrollView
-      showsVerticalScrollIndicator={false}
-      contentContainerStyle={{
-        paddingHorizontal: 20,
-        paddingTop: showHeader ? 8 : 14,
-        paddingBottom: 36,
-      }}
-    >
-      {/* 1. Header with Profile Outline & Cloud/Bell Icons (Optional) */}
-      {showHeader && (
-        <ProfileHeader
-          onCloudPress={onCloudPress}
-          onNotificationPress={onNotificationPress}
+    <>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: showHeader ? 8 : 14,
+          paddingBottom: 36,
+        }}
+      >
+        {/* 1. Header with Profile Outline & Cloud/Bell Icons (Optional) */}
+        {showHeader && (
+          <ProfileHeader
+            onCloudPress={handleOpenSync}
+            onNotificationPress={onNotificationPress}
+          />
+        )}
+
+        {/* 2. Main Forest Green Profile Hero Card */}
+        <ProfileHeroCard
+          name={user?.name || 'Si Paling Hemat'}
+          badge="PRO"
+          streak="14 Hari"
+          budgetDiscipline="92%"
+          isLoggedIn={isLoggedIn}
+          syncFrequency={syncFrequency}
+          unsyncedCount={unsyncedCount}
+          lastSyncTime={lastSyncTime}
+          onLoginSyncPress={handleOpenSync}
         />
-      )}
 
-      {/* 2. Main Forest Green Profile Hero Card */}
-      <ProfileHeroCard
-        name="Si Paling Hemat"
-        badge="PRO"
-        status="Pengguna Lokal (Offline)"
-        streak="14 Hari"
-        budgetDiscipline="92%"
-        onLoginSyncPress={handleLoginSync}
+        {/* 3. Section: Pengaturan Finansial */}
+        <FinancialSettingsCard onItemPress={handleFinancialItemPress} />
+
+        {/* 4. Section: Preferensi & Privasi */}
+        <PreferencesSettingsCard onCurrencyPress={handleCurrencyPress} />
+
+        {/* 5. Feedback Community Card */}
+        <FeedbackCommunityCard onFeedbackPress={handleFeedbackPress} />
+
+        {/* 6. Version & Tagline Footer */}
+        <AppVersionFooter />
+
+        {/* 7. Modal Kelola Dompet */}
+        <ManageWalletsModal
+          visible={isManageWalletsVisible}
+          onClose={() => setIsManageWalletsVisible(false)}
+        />
+
+        {/* 8. Modal Kelola Kategori (Pengeluaran & Pemasukan) */}
+        <ManageCategoriesModal
+          visible={isManageCategoriesVisible}
+          onClose={() => setIsManageCategoriesVisible(false)}
+        />
+      </ScrollView>
+
+      {/* 9. Modal Pengaturan Sinkronisasi & Login */}
+      <SyncSettingsModal
+        visible={isSyncSettingsVisible}
+        onClose={() => setIsSyncSettingsVisible(false)}
       />
 
-      {/* 3. Section: Pengaturan Finansial */}
-      <FinancialSettingsCard onItemPress={handleFinancialItemPress} />
-
-      {/* 4. Section: Preferensi & Privasi */}
-      <PreferencesSettingsCard onCurrencyPress={handleCurrencyPress} />
-
-      {/* 5. Feedback Community Card */}
-      <FeedbackCommunityCard onFeedbackPress={handleFeedbackPress} />
-
-      {/* 6. Version & Tagline Footer */}
-      <AppVersionFooter />
-
-      {/* 7. Modal Kelola Dompet (Persis Gambar 2) */}
-      <ManageWalletsModal
-        visible={isManageWalletsVisible}
-        onClose={() => setIsManageWalletsVisible(false)}
+      {/* 10. Modal Ekspor Data Laporan (CSV/PDF) */}
+      <ExportReportModal
+        visible={isExportModalVisible}
+        onClose={() => setIsExportModalVisible(false)}
       />
-
-      {/* 8. Modal Kelola Kategori (Pengeluaran & Pemasukan) */}
-      <ManageCategoriesModal
-        visible={isManageCategoriesVisible}
-        onClose={() => setIsManageCategoriesVisible(false)}
-      />
-    </ScrollView>
+    </>
   );
 };
+
+export default ProfileView;

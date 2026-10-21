@@ -12,12 +12,13 @@ import {
   CompactRecentTransactions,
 } from '../components/home';
 import { BottomTabBar, AppHeader } from '../components/navigation';
-import { AddTransactionModal } from '../components/transaction';
+import { AddTransactionModal, TransactionDetailModal } from '../components/transaction';
 import { ManageWalletsModal, AddWalletBottomSheet } from '../components/wallet';
 import { ManageCategoriesModal } from '../components/category';
 import { HistoryView } from '../components/history';
 import { AnalyticsView } from '../components/analytics';
 import { ProfileView } from '../components/profile';
+import { SyncSettingsModal } from '../components/sync';
 
 // Constants & Utilities
 import { DEFAULT_GOAL_ITEMS } from '../constants';
@@ -32,6 +33,8 @@ export default function HomeScreen() {
     wallets,
     daftarBudget,
     refreshHomeData,
+    setEditingTransaction,
+    deleteTransaction,
   } = useAppStore();
 
   const [isBalanceHidden, setIsBalanceHidden] = useState(false);
@@ -41,6 +44,8 @@ export default function HomeScreen() {
   const [isManageWalletsVisible, setIsManageWalletsVisible] = useState(false);
   const [isManageCategoriesVisible, setIsManageCategoriesVisible] = useState(false);
   const [isAddWalletVisible, setIsAddWalletVisible] = useState(false);
+  const [isSyncSettingsVisible, setIsSyncSettingsVisible] = useState(false);
+  const [selectedDetailTx, setSelectedDetailTx] = useState(null);
 
   // Saldo dinamis: Total seluruh dompet jika 'semua', atau saldo dompet spesifik
   const activeWalletObj = wallets.find((w) => w.id === selectedWallet);
@@ -76,20 +81,22 @@ export default function HomeScreen() {
   };
 
   const handleCloudSync = () => {
-    Alert.alert(
-      'Status Sinkronisasi Cloud',
-      'Data offline MonGet aman tersimpan di perangkat dan siap disinkronkan ke Cloud.',
-      [{ text: 'Sinkronkan Sekarang', onPress: () => {} }, { text: 'Tutup', style: 'cancel' }]
-    );
+    setIsSyncSettingsVisible(true);
   };
 
   const handleFabPress = () => {
     setIsTransactionModalVisible(true);
   };
 
-  const handleTransactionSubmit = () => {
+  const handleTransactionSubmit = async () => {
     // Refresh data dari SQLite melalui Zustand action
-    refreshHomeData();
+    await refreshHomeData();
+
+    // Jika user sudah login dan frekuensi sync adalah 'auto', cadangkan langsung ke cloud
+    const state = useAppStore.getState();
+    if (state.isLoggedIn && state.syncFrequency === 'auto') {
+      state.triggerSync();
+    }
   };
 
   return (
@@ -136,6 +143,7 @@ export default function HomeScreen() {
             transactions={displayedTransactions}
             maxItems={3}
             onViewAll={() => setCurrentTab('riwayat')}
+            onItemPress={(tx) => setSelectedDetailTx(tx)}
           />
 
           {/* Section: Jatah Bulan Ini */}
@@ -207,13 +215,23 @@ export default function HomeScreen() {
       )}
 
       {/* 3. Riwayat Screen Content (Terkoneksi langsung ke riwayatTransaksi via Zustand) */}
-      {currentTab === 'riwayat' && <HistoryView showHeader={false} />}
+      {currentTab === 'riwayat' && (
+        <HistoryView
+          showHeader={false}
+          onTransactionPress={(tx) => setSelectedDetailTx(tx)}
+        />
+      )}
 
       {/* 4. Analitik Screen Content */}
       {currentTab === 'analitik' && <AnalyticsView showHeader={false} isBalanceHidden={isBalanceHidden} />}
 
       {/* 5. Profil Screen Content */}
-      {currentTab === 'profil' && <ProfileView showHeader={false} />}
+      {currentTab === 'profil' && (
+        <ProfileView
+          showHeader={false}
+          onCloudPress={handleCloudSync}
+        />
+      )}
 
       {/* 6. Fixed Bottom Navigation Bar with Elevated FAB */}
       <BottomTabBar
@@ -222,7 +240,7 @@ export default function HomeScreen() {
         onFabPress={handleFabPress}
       />
 
-      {/* 7. Bottom Sheet Numpad: Add Transaction */}
+      {/* 7. Bottom Sheet Numpad: Add & Edit Transaction */}
       <AddTransactionModal
         visible={isTransactionModalVisible}
         onClose={() => setIsTransactionModalVisible(false)}
@@ -248,6 +266,32 @@ export default function HomeScreen() {
           setIsManageCategoriesVisible(false);
           refreshHomeData();
         }}
+      />
+
+      {/* 11. Modal Detail Ringkas Transaksi (Opsi Ubah & Hapus) */}
+      <TransactionDetailModal
+        visible={!!selectedDetailTx}
+        transaction={selectedDetailTx}
+        onClose={() => setSelectedDetailTx(null)}
+        onEdit={(tx) => {
+          setSelectedDetailTx(null);
+          setEditingTransaction(tx);
+          setIsTransactionModalVisible(true);
+        }}
+        onDelete={async (tx) => {
+          try {
+            await deleteTransaction(tx.id);
+            setSelectedDetailTx(null);
+          } catch (err) {
+            console.error('[Delete Transaction Error]', err);
+          }
+        }}
+      />
+
+      {/* 12. Modal Pengaturan Sinkronisasi & Login Cloud */}
+      <SyncSettingsModal
+        visible={isSyncSettingsVisible}
+        onClose={() => setIsSyncSettingsVisible(false)}
       />
     </SafeAreaView>
   );

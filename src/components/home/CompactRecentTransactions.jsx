@@ -63,12 +63,14 @@ export const CompactRecentTransactions = ({
                 <View className="flex-1 mr-3">
                   <Text
                     numberOfLines={1}
+                    ellipsizeMode="tail"
                     className="font-outfit-semibold text-[14px] font-bold text-slate-800"
                   >
                     {title}
                   </Text>
                   <Text
                     numberOfLines={1}
+                    ellipsizeMode="tail"
                     className="font-outfit text-[11px] text-slate-400 mt-0.5"
                   >
                     {subtitle}

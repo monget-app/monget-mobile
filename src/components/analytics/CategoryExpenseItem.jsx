@@ -27,6 +27,7 @@ export const CategoryExpenseItem = ({
         <View className="flex-1">
           <Text
             numberOfLines={1}
+            ellipsizeMode="tail"
             className="font-outfit-bold text-[15px] font-bold text-slate-900"
           >
             {name}

@@ -7,6 +7,7 @@ export const TransactionHistoryCard = ({
   category = 'Makan & Minum',
   amount = '-Rp 45.000',
   isExpense = true,
+  isTransfer = false,
   isSynced = true,
   onPress,
 }) => {
@@ -20,11 +21,16 @@ export const TransactionHistoryCard = ({
       <View className="flex-1 mr-3">
         <Text
           numberOfLines={1}
+          ellipsizeMode="tail"
           className="font-outfit-semibold text-[15px] font-bold text-slate-900"
         >
           {title}
         </Text>
-        <Text className="text-[12px] font-outfit text-slate-400 mt-0.5">
+        <Text
+          numberOfLines={1}
+          ellipsizeMode="tail"
+          className="text-[12px] font-outfit text-slate-400 mt-0.5"
+        >
           {category}
         </Text>
       </View>
@@ -34,7 +40,11 @@ export const TransactionHistoryCard = ({
         {/* Nominal Text */}
         <Text
           className={`font-inter-bold text-[15px] font-bold ${
-            isExpense ? 'text-[#F43F5E]' : 'text-[#059669]'
+            isExpense
+              ? 'text-[#F43F5E]'
+              : isTransfer
+              ? 'text-indigo-600'
+              : 'text-[#059669]'
           }`}
         >
           {amount}

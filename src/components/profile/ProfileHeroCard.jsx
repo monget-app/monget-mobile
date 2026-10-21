@@ -5,11 +5,25 @@ import { Ionicons } from '@expo/vector-icons';
 export const ProfileHeroCard = ({
   name = 'Si Paling Hemat',
   badge = 'PRO',
-  status = 'Pengguna Lokal (Offline)',
   streak = '14 Hari',
   budgetDiscipline = '92%',
+  isLoggedIn = false,
+  syncFrequency = 'auto',
+  unsyncedCount = 0,
+  lastSyncTime = null,
   onLoginSyncPress,
 }) => {
+  const syncFreqLabels = {
+    auto: 'Instan',
+    daily: 'Harian',
+    weekly: 'Mingguan',
+    manual: 'Manual',
+  };
+
+  const statusLabel = isLoggedIn
+    ? 'Akun Cloud Terhubung'
+    : 'Pengguna Lokal (Offline)';
+
   return (
     <View className="bg-[#006A4E] rounded-[32px] p-5 shadow-lg shadow-emerald-950/25 mb-5 relative overflow-hidden">
       {/* Background Subtle Accent Circle */}
@@ -22,10 +36,14 @@ export const ProfileHeroCard = ({
           <Ionicons name="happy-outline" size={30} color="#FFFFFF" />
         </View>
 
-        {/* Name, PRO Badge, and Offline Status */}
+        {/* Name, PRO Badge, and Online/Offline Status */}
         <View className="flex-1">
           <View className="flex-row items-center">
-            <Text className="font-outfit-bold text-[18px] font-bold text-white tracking-tight mr-2">
+            <Text
+              numberOfLines={1}
+              ellipsizeMode="tail"
+              className="font-outfit-bold text-[18px] font-bold text-white tracking-tight mr-2"
+            >
               {name}
             </Text>
             <View className="bg-white/20 px-2 py-0.5 rounded-md">
@@ -36,9 +54,13 @@ export const ProfileHeroCard = ({
           </View>
 
           <View className="flex-row items-center mt-0.5">
-            <View className="w-2 h-2 rounded-full bg-[#00BC5C] mr-1.5" />
+            <View
+              className={`w-2 h-2 rounded-full mr-1.5 ${
+                isLoggedIn ? 'bg-[#34D399]' : 'bg-[#00BC5C]'
+              }`}
+            />
             <Text className="text-xs font-outfit text-emerald-100/90">
-              {status}
+              {statusLabel}
             </Text>
           </View>
         </View>
@@ -74,30 +96,94 @@ export const ProfileHeroCard = ({
       </View>
 
       {/* 3. Bottom Cloud Backup Prompt Banner */}
-      <View className="bg-black/20 rounded-2xl p-3 flex-row items-center justify-between border border-white/10">
-        <View className="flex-row items-center flex-1 mr-2">
-          <Ionicons name="cloud-offline-outline" size={22} color="#A7F3D0" style={{ marginRight: 8 }} />
-          <View className="flex-1">
-            <Text className="font-outfit-bold text-[12px] font-bold text-white">
-              Data belum dicadang
-            </Text>
-            <Text className="text-[10px] font-outfit text-emerald-200/80 mt-0.5">
-              Amankan catatan sat-set Anda
-            </Text>
-          </View>
-        </View>
+      <TouchableOpacity
+        activeOpacity={0.9}
+        onPress={onLoginSyncPress}
+        className="bg-black/20 rounded-2xl p-3 flex-row items-center justify-between border border-white/10"
+      >
+        {!isLoggedIn ? (
+          // Kondisi Belum Login (Offline)
+          <>
+            <View className="flex-row items-center flex-1 mr-2">
+              <Ionicons
+                name="cloud-offline-outline"
+                size={22}
+                color="#A7F3D0"
+                style={{ marginRight: 8 }}
+              />
+              <View className="flex-1">
+                <Text
+                  numberOfLines={1}
+                  ellipsizeMode="tail"
+                  className="font-outfit-bold text-[12px] font-bold text-white"
+                >
+                  Data belum dicadang
+                </Text>
+                <Text
+                  numberOfLines={1}
+                  ellipsizeMode="tail"
+                  className="text-[10px] font-outfit text-emerald-200/80 mt-0.5"
+                >
+                  Amankan catatan sat-set Anda
+                </Text>
+              </View>
+            </View>
 
-        {/* Login & Sync Button */}
-        <TouchableOpacity
-          activeOpacity={0.85}
-          onPress={onLoginSyncPress}
-          className="bg-white rounded-full px-4 py-2 shadow-xs active:bg-slate-100"
-        >
-          <Text className="text-[#006A4E] font-outfit-bold text-[12px] font-bold">
-            Login & Sync
-          </Text>
-        </TouchableOpacity>
-      </View>
+            <TouchableOpacity
+              activeOpacity={0.85}
+              onPress={onLoginSyncPress}
+              className="bg-white rounded-full px-4 py-2 shadow-xs active:bg-slate-100"
+            >
+              <Text className="text-[#006A4E] font-outfit-bold text-[12px] font-bold">
+                Login & Sync
+              </Text>
+            </TouchableOpacity>
+          </>
+        ) : (
+          // Kondisi Sudah Login (Cloud Terhubung)
+          <>
+            <View className="flex-row items-center flex-1 mr-2">
+              <Ionicons
+                name={unsyncedCount > 0 ? 'cloud-upload-outline' : 'cloud-done-outline'}
+                size={22}
+                color={unsyncedCount > 0 ? '#FDE68A' : '#A7F3D0'}
+                style={{ marginRight: 8 }}
+              />
+              <View className="flex-1">
+                <Text
+                  numberOfLines={1}
+                  ellipsizeMode="tail"
+                  className="font-outfit-bold text-[12px] font-bold text-white"
+                >
+                  Sinkronisasi: {syncFreqLabels[syncFrequency] || 'Otomatis'}
+                </Text>
+                <Text
+                  numberOfLines={1}
+                  ellipsizeMode="tail"
+                  className="text-[10px] font-outfit text-emerald-200/90 mt-0.5"
+                >
+                  {unsyncedCount > 0
+                    ? `${unsyncedCount} transaksi belum tersinkron`
+                    : `Terakhir: ${lastSyncTime || 'Hari ini'}`}
+                </Text>
+              </View>
+            </View>
+
+            <TouchableOpacity
+              activeOpacity={0.85}
+              onPress={onLoginSyncPress}
+              className="bg-white rounded-full px-3 py-1.5 shadow-xs flex-row items-center active:bg-slate-100"
+            >
+              <Text className="text-[#006A4E] font-outfit-bold text-[11px] font-bold mr-1">
+                Atur Sync
+              </Text>
+              <Ionicons name="chevron-forward" size={12} color="#006A4E" />
+            </TouchableOpacity>
+          </>
+        )}
+      </TouchableOpacity>
     </View>
   );
 };
+
+export default ProfileHeroCard;

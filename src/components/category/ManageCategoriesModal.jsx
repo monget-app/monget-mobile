@@ -13,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppStore } from '../../store';
 import { formatRupiah } from '../../utils';
+import { SYSTEM_CATEGORY_NAMES } from '../../database';
 import { AddCategoryBottomSheet } from './AddCategoryBottomSheet';
 import { EditCategoryBottomSheet } from './EditCategoryBottomSheet';
 
@@ -50,9 +51,12 @@ export const ManageCategoriesModal = ({ visible, onClose }) => {
     }
   }, [visible, fetchCategories]);
 
-  // Filter daftar kategori aktif per tipe
-  const expenseCategories = categories.filter((c) => c.type === 'expense');
-  const incomeCategories = categories.filter((c) => c.type === 'income');
+  // Filter daftar kategori aktif per tipe (sembunyikan kategori sistem internal)
+  const userCategories = categories.filter(
+    (c) => !SYSTEM_CATEGORY_NAMES.includes(c.name)
+  );
+  const expenseCategories = userCategories.filter((c) => c.type === 'expense');
+  const incomeCategories = userCategories.filter((c) => c.type === 'income');
   const currentList = activeTab === 'expense' ? expenseCategories : incomeCategories;
 
   // Handler pull-to-refresh
@@ -472,6 +476,7 @@ export const ManageCategoriesModal = ({ visible, onClose }) => {
                         color: '#0F172A',
                       }}
                       numberOfLines={1}
+                      ellipsizeMode="tail"
                     >
                       {item.name}
                     </Text>

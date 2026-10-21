@@ -21,12 +21,14 @@ export const FinancialSettingsCard = ({ onItemPress }) => {
       icon: 'business-outline',
       title: 'Sesuaikan Saldo Investasi',
       subtitle: 'Reksadana, Crypto, & Emas Fisik',
+      badge: 'Segera',
     },
     {
       id: 'target',
       icon: 'flag-outline',
       title: 'Target Masa Depan',
       subtitle: 'Dana darurat, liburan, & gadget',
+      badge: 'Segera',
     },
     {
       id: 'ekspor',
@@ -44,7 +46,7 @@ export const FinancialSettingsCard = ({ onItemPress }) => {
           Pengaturan Finansial
         </Text>
         <Text className="text-[11px] font-outfit-bold font-bold text-[#006A4E]">
-          5 Fitur Aktif
+          Menu Utama
         </Text>
       </View>
 
@@ -62,16 +64,25 @@ export const FinancialSettingsCard = ({ onItemPress }) => {
               }`}
             >
               <View className="flex-row items-center flex-1 mr-2">
-                {/* Mint Icon Circle (Persis Gambar 1) */}
+                {/* Mint Icon Circle */}
                 <View className="w-12 h-12 rounded-full bg-[#E6F9F0] items-center justify-center mr-3">
                   <Ionicons name={item.icon} size={22} color="#059669" />
                 </View>
 
                 {/* Title & Subtitle */}
                 <View className="flex-1">
-                  <Text className="font-outfit-bold text-[15px] font-bold text-slate-900">
-                    {item.title}
-                  </Text>
+                  <View className="flex-row items-center">
+                    <Text className="font-outfit-bold text-[15px] font-bold text-slate-900 mr-2">
+                      {item.title}
+                    </Text>
+                    {Boolean(item.badge) && (
+                      <View className="bg-amber-100/90 px-1.5 py-0.2 rounded-md">
+                        <Text className="text-[9.5px] font-outfit-bold font-bold text-amber-800">
+                          {item.badge}
+                        </Text>
+                      </View>
+                    )}
+                  </View>
                   <Text className="text-xs font-outfit text-slate-500 mt-0.5" numberOfLines={1}>
                     {item.subtitle}
                   </Text>
@@ -87,3 +98,5 @@ export const FinancialSettingsCard = ({ onItemPress }) => {
     </View>
   );
 };
+
+export default FinancialSettingsCard;

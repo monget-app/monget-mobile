@@ -3,9 +3,9 @@ import { View, Text } from 'react-native';
 import { formatRupiah } from '../../utils';
 
 /**
- * Kartu Ringkasan Finansial Bulanan (MonthlySummaryBanner)
- * Selalu menampilkan ikhtisar utuh periode (stabil, tidak terpengaruh oleh filter tab):
- * - Arus Kas Bersih (Net Cash Flow = Pemasukan - Pengeluaran)
+ * Kartu Ringkasan Finansial (MonthlySummaryBanner)
+ * Menampilkan ikhtisar dinamis berdasarkan periode atau hasil pencarian & filter:
+ * - Keuangan Bulan Ini (Pemasukan - Pengeluaran)
  * - Kolom Pemasukan (+ nominal)
  * - Kolom Pengeluaran (- nominal)
  */
@@ -14,15 +14,21 @@ export const MonthlySummaryBanner = ({
   totalExpenseVal = 0,
   totalIncomeVal = 0,
   period = 'Oktober 2026',
+  label = null,
 }) => {
   const isNetPositive = netCashFlow >= 0;
+  const displayLabel = label || 'Keuangan Bulan Ini';
 
   return (
     <View className="bg-white rounded-[22px] p-4 border border-slate-100 shadow-sm mb-3.5">
-      {/* 1. Baris Atas: Label Periode & Arus Kas Bersih */}
+      {/* 1. Baris Atas: Label Periode / Filter Dinamis & Keuangan Bulan Ini */}
       <View className="mb-1">
-        <Text className="text-[11px] font-outfit uppercase tracking-wider text-slate-400 font-semibold">
-          Arus Kas Bersih • {period}
+        <Text
+          numberOfLines={1}
+          ellipsizeMode="tail"
+          className="text-[11px] font-outfit uppercase tracking-wider text-slate-400 font-semibold"
+        >
+          {displayLabel}
         </Text>
         <Text
           className={`font-inter-bold text-[24px] font-bold tracking-tight mt-0.5 ${
@@ -67,3 +73,5 @@ export const MonthlySummaryBanner = ({
     </View>
   );
 };
+
+export default MonthlySummaryBanner;
