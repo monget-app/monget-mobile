@@ -33,7 +33,7 @@ export const FinancialSettingsCard = ({ onItemPress }) => {
     {
       id: 'ekspor',
       icon: 'download-outline',
-      title: 'Ekspor Data Laporan',
+      title: 'Unduh Laporan',
       subtitle: 'Format spreadsheet CSV & PDF ringkas',
     },
   ];

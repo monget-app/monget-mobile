@@ -39,8 +39,10 @@ export const exportTransactionsToCSV = async (
             : 'Transfer';
 
         let walletDisplay = r.wallet || 'Dompet';
-        if (r.type === 'transfer' && r.to_wallet) {
-          walletDisplay = `${r.wallet} -> ${r.to_wallet}`;
+        if (r.type === 'transfer') {
+          const fromW = r.wallet || 'Dompet Asal';
+          const toW = r.to_wallet || 'Dompet Tujuan';
+          walletDisplay = `${fromW} ➔ ${toW}`;
         }
 
         const cleanNotes = `"${(r.note || '').replace(/"/g, '""')}"`;

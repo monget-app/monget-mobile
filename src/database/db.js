@@ -76,10 +76,10 @@ export const seedInitialData = async (db) => {
       const ovoWalletId = generateUUID();
 
       await db.execAsync(`
-        INSERT INTO wallets (id, name, balance, color_hex, is_active, created_at) VALUES 
-        ('${defaultWalletId}', 'Dompet Utama', 0, '${WALLET_THEMES[0]}', 1, '${now}'),
-        ('${bcaWalletId}', 'BCA', 0, '${WALLET_THEMES[1]}', 1, '${now}'),
-        ('${ovoWalletId}', 'OVO', 0, '${WALLET_THEMES[2]}', 1, '${now}');
+        INSERT INTO wallets (id, name, balance, color_hex, is_active, is_synced, created_at) VALUES 
+        ('${defaultWalletId}', 'Dompet Utama', 0, '${WALLET_THEMES[0]}', 1, 1, '${now}'),
+        ('${bcaWalletId}', 'BCA', 0, '${WALLET_THEMES[1]}', 1, 1, '${now}'),
+        ('${ovoWalletId}', 'OVO', 0, '${WALLET_THEMES[2]}', 1, 1, '${now}');
       `);
       console.log('[SQLite Seed] Berhasil membuat dompet default: Dompet Utama, BCA, OVO');
     } else {
@@ -108,19 +108,19 @@ export const seedInitialData = async (db) => {
     );
     if (!categoryCountRow || categoryCountRow.count === 0) {
       await db.execAsync(`
-        INSERT INTO categories (id, name, type, is_active, created_at) VALUES 
-        ('${generateUUID()}', 'Makan', 'expense', 1, '${now}'),
-        ('${generateUUID()}', 'Transport', 'expense', 1, '${now}'),
-        ('${generateUUID()}', 'Tagihan', 'expense', 1, '${now}'),
-        ('${generateUUID()}', 'Belanja', 'expense', 1, '${now}'),
-        ('${generateUUID()}', 'Kopi & Jajan', 'expense', 1, '${now}'),
-        ('${generateUUID()}', 'Hiburan', 'expense', 1, '${now}'),
-        ('${generateUUID()}', 'Kesehatan', 'expense', 1, '${now}'),
-        ('${generateUUID()}', 'Gaji', 'income', 1, '${now}'),
-        ('${generateUUID()}', 'Freelance', 'income', 1, '${now}'),
-        ('${generateUUID()}', 'Bonus', 'income', 1, '${now}'),
-        ('${generateUUID()}', 'Investasi', 'income', 1, '${now}'),
-        ('${generateUUID()}', 'Pendapatan Lain', 'income', 1, '${now}');
+        INSERT INTO categories (id, name, type, is_active, is_synced, created_at) VALUES 
+        ('${generateUUID()}', 'Makan', 'expense', 1, 1, '${now}'),
+        ('${generateUUID()}', 'Transport', 'expense', 1, 1, '${now}'),
+        ('${generateUUID()}', 'Tagihan', 'expense', 1, 1, '${now}'),
+        ('${generateUUID()}', 'Belanja', 'expense', 1, 1, '${now}'),
+        ('${generateUUID()}', 'Kopi & Jajan', 'expense', 1, 1, '${now}'),
+        ('${generateUUID()}', 'Hiburan', 'expense', 1, 1, '${now}'),
+        ('${generateUUID()}', 'Kesehatan', 'expense', 1, 1, '${now}'),
+        ('${generateUUID()}', 'Gaji', 'income', 1, 1, '${now}'),
+        ('${generateUUID()}', 'Freelance', 'income', 1, 1, '${now}'),
+        ('${generateUUID()}', 'Bonus', 'income', 1, 1, '${now}'),
+        ('${generateUUID()}', 'Investasi', 'income', 1, 1, '${now}'),
+        ('${generateUUID()}', 'Pendapatan Lain', 'income', 1, 1, '${now}');
       `);
       console.log('[SQLite Seed] Berhasil membuat kategori default: Pengeluaran & Pemasukan');
     } else {
@@ -150,7 +150,7 @@ export const seedInitialData = async (db) => {
           if (!exist) {
             const id = generateUUID();
             await db.execAsync(
-              `INSERT INTO categories (id, name, type, is_active, created_at) VALUES ('${id}', '${cat.name.replace(/'/g, "''")}', '${cat.type}', 1, '${now}');`
+              `INSERT INTO categories (id, name, type, is_active, is_synced, created_at) VALUES ('${id}', '${cat.name.replace(/'/g, "''")}', '${cat.type}', 1, 1, '${now}');`
             );
           }
         }
@@ -214,6 +214,7 @@ export const initDatabase = async () => {
             balance INTEGER DEFAULT 0,
             color_hex TEXT,
             is_active INTEGER DEFAULT 1,
+            is_synced INTEGER DEFAULT 0,
             created_at TEXT NOT NULL
           );
 
@@ -224,6 +225,7 @@ export const initDatabase = async () => {
             type TEXT NOT NULL,
             monthly_budget INTEGER DEFAULT 0,
             is_active INTEGER DEFAULT 1,
+            is_synced INTEGER DEFAULT 0,
             created_at TEXT NOT NULL
           );
 
@@ -237,6 +239,8 @@ export const initDatabase = async () => {
             note TEXT,
             date TEXT NOT NULL,
             sync_status INTEGER DEFAULT 0,
+            is_synced INTEGER DEFAULT 0,
+            to_wallet_id TEXT,
             FOREIGN KEY (wallet_id) REFERENCES wallets (id) ON DELETE RESTRICT,
             FOREIGN KEY (category_id) REFERENCES categories (id) ON DELETE SET NULL
           );
@@ -247,6 +251,12 @@ export const initDatabase = async () => {
             entity_type TEXT NOT NULL,
             entity_id TEXT NOT NULL,
             created_at TEXT NOT NULL
+          );
+
+          -- Tabel App Settings (Penyimpanan Permanen Pengaturan & Konfigurasi)
+          CREATE TABLE IF NOT EXISTS app_settings (
+            key TEXT PRIMARY KEY,
+            value TEXT
           );
 
           -- Index performa query offline
@@ -276,6 +286,39 @@ export const initDatabase = async () => {
           await db.execAsync('ALTER TABLE transactions ADD COLUMN to_wallet_id TEXT;');
         } catch {
           // Kolom sudah ada di skema, abaikan
+        }
+
+        // 2e. Migrasi skema: Pastikan kolom is_synced tersedia pada ketiga tabel
+        try {
+          await db.execAsync('ALTER TABLE wallets ADD COLUMN is_synced INTEGER DEFAULT 1;');
+        } catch {
+          // Kolom sudah ada di skema, abaikan
+        }
+
+        try {
+          await db.execAsync('ALTER TABLE categories ADD COLUMN is_synced INTEGER DEFAULT 1;');
+        } catch {
+          // Kolom sudah ada di skema, abaikan
+        }
+
+        try {
+          await db.execAsync('ALTER TABLE transactions ADD COLUMN is_synced INTEGER DEFAULT 0;');
+          // Sinkronkan is_synced dengan sync_status jika sebelumnya sudah ada data transaksi
+          await db.execAsync('UPDATE transactions SET is_synced = sync_status WHERE is_synced IS NULL;');
+        } catch {
+          // Kolom sudah ada di skema, abaikan
+        }
+
+        // 2f. Migrasi skema: Pastikan tabel app_settings tersedia
+        try {
+          await db.execAsync(`
+            CREATE TABLE IF NOT EXISTS app_settings (
+              key TEXT PRIMARY KEY,
+              value TEXT
+            );
+          `);
+        } catch {
+          // Tabel sudah ada, abaikan
         }
 
         // 3. Eksekusi pengecekan & seeding data awal
@@ -341,7 +384,7 @@ export const softDeleteWallet = async (walletId) => {
   const db = await getDatabase();
   await recordSyncDeletion('wallet', walletId);
   return await db.execAsync(
-    `UPDATE wallets SET is_active = 0 WHERE id = '${walletId}';`
+    `UPDATE wallets SET is_active = 0, is_synced = 0 WHERE id = '${walletId}';`
   );
 };
 
@@ -430,8 +473,8 @@ export const deleteWalletWithBalance = async (walletId, mode, targetWalletId = n
       ).replace(/'/g, "''");
 
       await db.execAsync(
-        `INSERT INTO transactions (id, wallet_id, category_id, type, amount, note, date, sync_status)
-         VALUES ('${outflowTxId}', '${walletId}', '${expenseCatId}', 'expense', ${balance}, '${outflowNote}', '${now}', 0);`
+        `INSERT INTO transactions (id, wallet_id, category_id, type, amount, note, date, sync_status, is_synced)
+         VALUES ('${outflowTxId}', '${walletId}', '${expenseCatId}', 'expense', ${balance}, '${outflowNote}', '${now}', 0, 0);`
       );
 
       // Pastikan kategori 'Transfer Penutupan' dengan tipe 'income' ada
@@ -442,16 +485,16 @@ export const deleteWalletWithBalance = async (walletId, mode, targetWalletId = n
       const inflowNote = `Transfer penutupan dari ${walletName}`.replace(/'/g, "''");
 
       await db.execAsync(
-        `INSERT INTO transactions (id, wallet_id, category_id, type, amount, note, date, sync_status)
-         VALUES ('${inflowTxId}', '${targetWalletId}', '${incomeCatId}', 'income', ${balance}, '${inflowNote}', '${now}', 0);`
+        `INSERT INTO transactions (id, wallet_id, category_id, type, amount, note, date, sync_status, is_synced)
+         VALUES ('${inflowTxId}', '${targetWalletId}', '${incomeCatId}', 'income', ${balance}, '${inflowNote}', '${now}', 0, 0);`
       );
 
       // Sinkronkan kolom balance pada tabel wallets
       await db.execAsync(
-        `UPDATE wallets SET balance = balance + ${balance} WHERE id = '${targetWalletId}';`
+        `UPDATE wallets SET balance = balance + ${balance}, is_synced = 0 WHERE id = '${targetWalletId}';`
       );
       await db.execAsync(
-        `UPDATE wallets SET balance = 0 WHERE id = '${walletId}';`
+        `UPDATE wallets SET balance = 0, is_synced = 0 WHERE id = '${walletId}';`
       );
 
       transferred = true;
@@ -469,13 +512,13 @@ export const deleteWalletWithBalance = async (walletId, mode, targetWalletId = n
       const closeNote = `Penutupan dompet ${walletName}`.replace(/'/g, "''");
 
       await db.execAsync(
-        `INSERT INTO transactions (id, wallet_id, category_id, type, amount, note, date, sync_status)
-         VALUES ('${closeTxId}', '${walletId}', '${closeCatId}', 'expense', ${balance}, '${closeNote}', '${now}', 0);`
+        `INSERT INTO transactions (id, wallet_id, category_id, type, amount, note, date, sync_status, is_synced)
+         VALUES ('${closeTxId}', '${walletId}', '${closeCatId}', 'expense', ${balance}, '${closeNote}', '${now}', 0, 0);`
       );
 
       // Sinkronkan kolom balance pada dompet yang ditutup ke 0
       await db.execAsync(
-        `UPDATE wallets SET balance = 0 WHERE id = '${walletId}';`
+        `UPDATE wallets SET balance = 0, is_synced = 0 WHERE id = '${walletId}';`
       );
     }
 
@@ -504,7 +547,7 @@ export const updateWalletBalance = async (walletId, newBalance) => {
   const db = await getDatabase();
   const bal = Number(newBalance) || 0;
   return await db.execAsync(
-    `UPDATE wallets SET balance = ${bal} WHERE id = '${walletId}';`
+    `UPDATE wallets SET balance = ${bal}, is_synced = 0 WHERE id = '${walletId}';`
   );
 };
 
@@ -522,7 +565,7 @@ export const softDeleteCategory = async (categoryId) => {
   }
   await recordSyncDeletion('category', categoryId);
   return await db.execAsync(
-    `UPDATE categories SET is_active = 0 WHERE id = '${categoryId}';`
+    `UPDATE categories SET is_active = 0, is_synced = 0 WHERE id = '${categoryId}';`
   );
 };
 
@@ -664,12 +707,12 @@ export const insertWallet = async (name, initialBalance = 0, colorHex = null) =>
       walletId = existingWallet.id;
       // Jika ada di database, aktifkan kembali (is_active = 1) dan set saldo awal serta warna
       await db.execAsync(
-        `UPDATE wallets SET is_active = 1, balance = ${numericInitialBalance}, color_hex = COALESCE(color_hex, '${assignedColor}'), created_at = '${now}' WHERE id = '${walletId}';`
+        `UPDATE wallets SET is_active = 1, balance = ${numericInitialBalance}, color_hex = COALESCE(color_hex, '${assignedColor}'), is_synced = 0, created_at = '${now}' WHERE id = '${walletId}';`
       );
     } else {
       walletId = generateUUID();
       await db.execAsync(
-        `INSERT INTO wallets (id, name, balance, color_hex, is_active, created_at) VALUES ('${walletId}', '${escapedName}', ${numericInitialBalance}, '${assignedColor}', 1, '${now}');`
+        `INSERT INTO wallets (id, name, balance, color_hex, is_active, is_synced, created_at) VALUES ('${walletId}', '${escapedName}', ${numericInitialBalance}, '${assignedColor}', 1, 0, '${now}');`
       );
     }
   } catch (err2) {
@@ -705,8 +748,8 @@ export const insertWallet = async (name, initialBalance = 0, colorHex = null) =>
       const catSqlValue = categoryId ? `'${categoryId}'` : 'NULL';
 
       await db.execAsync(
-        `INSERT INTO transactions (id, wallet_id, category_id, type, amount, note, date, sync_status) 
-         VALUES ('${transactionId}', '${walletId}', ${catSqlValue}, 'income', ${numericInitialBalance}, '${note}', '${now}', 0);`
+        `INSERT INTO transactions (id, wallet_id, category_id, type, amount, note, date, sync_status, is_synced) 
+         VALUES ('${transactionId}', '${walletId}', ${catSqlValue}, 'income', ${numericInitialBalance}, '${note}', '${now}', 0, 0);`
       );
     } catch (err4) {
       console.error('[insertWallet Step 4 Failed]', err4);
@@ -806,13 +849,13 @@ export const updateWallet = async (id, newName, newBalance = null, colorHex = nu
       const catSqlValue = categoryId ? `'${categoryId}'` : 'NULL';
 
       await db.execAsync(
-        `INSERT INTO transactions (id, wallet_id, category_id, type, amount, note, date, sync_status)
-         VALUES ('${txId}', '${id}', ${catSqlValue}, '${type}', ${absAmount}, '${note}', '${now}', 0);`
+        `INSERT INTO transactions (id, wallet_id, category_id, type, amount, note, date, sync_status, is_synced)
+         VALUES ('${txId}', '${id}', ${catSqlValue}, '${type}', ${absAmount}, '${note}', '${now}', 0, 0);`
       );
     }
 
     // Update nama, balance, dan color_hex pada tabel wallets
-    let updateSql = `UPDATE wallets SET name = '${escapedName}', balance = ${targetBalance}`;
+    let updateSql = `UPDATE wallets SET name = '${escapedName}', balance = ${targetBalance}, is_synced = 0`;
     if (colorHex) {
       updateSql += `, color_hex = '${colorHex}'`;
     }
@@ -828,7 +871,7 @@ export const updateWallet = async (id, newName, newBalance = null, colorHex = nu
     };
   } else {
     // Update nama dompet dan color_hex (jika ada)
-    let updateSql = `UPDATE wallets SET name = '${escapedName}'`;
+    let updateSql = `UPDATE wallets SET name = '${escapedName}', is_synced = 0`;
     if (colorHex) {
       updateSql += `, color_hex = '${colorHex}'`;
     }
@@ -944,12 +987,12 @@ export const insertCategory = async (name, type = 'expense', monthlyBudget = 0) 
     // Jika pernah di-soft-delete, aktifkan kembali dan perbarui jatah bulanan
     categoryId = existingCategory.id;
     await db.execAsync(
-      `UPDATE categories SET is_active = 1, monthly_budget = ${budget}, created_at = '${now}' WHERE id = '${categoryId}';`
+      `UPDATE categories SET is_active = 1, monthly_budget = ${budget}, is_synced = 0, created_at = '${now}' WHERE id = '${categoryId}';`
     );
   } else {
     categoryId = generateUUID();
     await db.execAsync(
-      `INSERT INTO categories (id, name, type, monthly_budget, is_active, created_at) VALUES ('${categoryId}', '${escapedName}', '${normalizedType}', ${budget}, 1, '${now}');`
+      `INSERT INTO categories (id, name, type, monthly_budget, is_active, is_synced, created_at) VALUES ('${categoryId}', '${escapedName}', '${normalizedType}', ${budget}, 1, 0, '${now}');`
     );
   }
 
@@ -1023,7 +1066,7 @@ export const updateCategory = async (id, newName, newType = null, monthlyBudget 
       : 0;
 
   await db.execAsync(
-    `UPDATE categories SET name = '${escapedName}', type = '${targetType}', monthly_budget = ${targetBudget} WHERE id = '${id}';`
+    `UPDATE categories SET name = '${escapedName}', type = '${targetType}', monthly_budget = ${targetBudget}, is_synced = 0 WHERE id = '${id}';`
   );
 
   return {
@@ -1168,8 +1211,8 @@ export const insertTransaction = async (payload) => {
   await db.withTransactionAsync(async () => {
     // 1. INSERT INTO transactions
     await db.runAsync(
-      `INSERT INTO transactions (id, wallet_id, category_id, type, amount, note, date, sync_status, to_wallet_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?);`,
+      `INSERT INTO transactions (id, wallet_id, category_id, type, amount, note, date, sync_status, is_synced, to_wallet_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0, ?);`,
       [transactionId, walletId, categoryId, type, amount, note, date, toWalletId]
     );
 
@@ -1216,6 +1259,7 @@ export const insertTransaction = async (payload) => {
     date,
     to_wallet_id: toWalletId,
     sync_status: 0,
+    is_synced: 0,
   };
 };
 
@@ -1289,10 +1333,10 @@ export const updateTransaction = async (oldTx, newPayload) => {
       }
     }
 
-    // 3. UPDATE ROW TRANSAKSI (Tandai sync_status = 0 agar perubahan tercatat untuk sinkronisasi cloud)
+    // 3. UPDATE ROW TRANSAKSI (Tandai sync_status = 0 & is_synced = 0 agar perubahan tercatat untuk sinkronisasi cloud)
     await db.runAsync(
       `UPDATE transactions
-       SET amount = ?, type = ?, wallet_id = ?, category_id = ?, note = ?, date = ?, to_wallet_id = ?, sync_status = 0
+       SET amount = ?, type = ?, wallet_id = ?, category_id = ?, note = ?, date = ?, to_wallet_id = ?, sync_status = 0, is_synced = 0
        WHERE id = ?;`,
       [newAmount, newType, newWalletId, newCategoryId, newNote, newDate, newToWalletId, txId]
     );
@@ -1543,44 +1587,166 @@ export const recordSyncDeletion = async (entityType, entityId) => {
 };
 
 /**
- * Menghitung total mutasi (tambah/edit transaksi + penghapusan) yang belum disinkronkan ke server
- * @returns {Promise<number>}
+ * Menghitung status dan detail antrean sinkronisasi gabungan (Wallets, Categories, Transactions, Deletions)
+ * Menggunakan pendekatan Opsi B ("Perubahan Data"):
+ * - Jika hanya transaksi yang belum tersinkron -> "X Transaksi Belum Disinkron"
+ * - Jika dompet atau kategori juga ada perubahan -> "X Perubahan Belum Disinkron"
+ * - Jika semua aman -> "Semua Data Aman"
+ *
+ * @returns {Promise<{
+ *   total: number,
+ *   unsyncedWallets: number,
+ *   unsyncedCategories: number,
+ *   unsyncedTransactions: number,
+ *   unsyncedDeletions: number,
+ *   isOnlyTransactions: boolean,
+ *   labelText: string
+ * }>}
  */
-export const getPendingSyncCount = async () => {
+export const getPendingSyncStatus = async () => {
   try {
     const db = await getDatabase();
-    const unsyncedTx = await db.getFirstAsync(
-      'SELECT COUNT(*) as count FROM transactions WHERE sync_status = 0;'
+    const unsyncedWalletsRow = await db.getFirstAsync(
+      'SELECT COUNT(*) as count FROM wallets WHERE is_synced = 0;'
+    );
+    const unsyncedCategoriesRow = await db.getFirstAsync(
+      'SELECT COUNT(*) as count FROM categories WHERE is_synced = 0;'
+    );
+    const unsyncedTxRow = await db.getFirstAsync(
+      'SELECT COUNT(*) as count FROM transactions WHERE sync_status = 0 OR is_synced = 0;'
     );
     const deletedRows = await db.getFirstAsync(
       'SELECT COUNT(*) as count FROM sync_deletions;'
     );
-    return (unsyncedTx?.count || 0) + (deletedRows?.count || 0);
+
+    const unsyncedWallets = Number(unsyncedWalletsRow?.count) || 0;
+    const unsyncedCategories = Number(unsyncedCategoriesRow?.count) || 0;
+    const unsyncedTransactions = Number(unsyncedTxRow?.count) || 0;
+    const unsyncedDeletions = Number(deletedRows?.count) || 0;
+
+    const total = unsyncedWallets + unsyncedCategories + unsyncedTransactions + unsyncedDeletions;
+    const isOnlyTransactions =
+      unsyncedWallets === 0 &&
+      unsyncedCategories === 0 &&
+      (unsyncedTransactions > 0 || total === 0);
+
+    let labelText = 'Semua Data Aman';
+    if (total > 0) {
+      if (isOnlyTransactions) {
+        labelText = `${total} Transaksi Belum Disinkron`;
+      } else {
+        labelText = `${total} Perubahan Belum Disinkron`;
+      }
+    }
+
+    return {
+      total,
+      unsyncedWallets,
+      unsyncedCategories,
+      unsyncedTransactions,
+      unsyncedDeletions,
+      isOnlyTransactions,
+      labelText,
+    };
   } catch (err) {
-    console.warn('[getPendingSyncCount] Gagal menghitung pending sync:', err);
-    return 0;
+    console.warn('[getPendingSyncStatus] Gagal menghitung status sync:', err);
+    return {
+      total: 0,
+      unsyncedWallets: 0,
+      unsyncedCategories: 0,
+      unsyncedTransactions: 0,
+      unsyncedDeletions: 0,
+      isOnlyTransactions: true,
+      labelText: 'Semua Data Aman',
+    };
   }
 };
 
 /**
- * Menandai seluruh data lokal (transaksi & penghapusan) menjadi tersinkron ke cloud
- * @returns {Promise<SQLite.SQLiteRunResult>}
+ * Menghitung total mutasi (gabungan wallets + categories + transactions + deletions) yang belum disinkronkan ke server
+ * @returns {Promise<number>}
  */
-export const syncAllTransactions = async () => {
+export const getPendingSyncCount = async () => {
+  const status = await getPendingSyncStatus();
+  return status.total;
+};
+
+/**
+ * Menandai seluruh data lokal (wallets -> categories -> transactions -> sync_deletions) menjadi tersinkron ke cloud.
+ * Eksekusi dilakukan secara berurutan demi integritas Foreign Key di database server:
+ * 1. Sync wallets (is_synced = 0) -> tandai is_synced = 1
+ * 2. Sync categories (is_synced = 0) -> tandai is_synced = 1
+ * 3. Sync transactions (is_synced = 0 & sync_deletions) -> tandai is_synced = 1, sync_status = 1 & bersihkan sync_deletions
+ *
+ * @param {Function|null} [syncApiHandler=null] - Handler callback API opsional
+ * @returns {Promise<boolean>}
+ */
+export const syncAllData = async (syncApiHandler = null) => {
   const db = await getDatabase();
-  await db.execAsync(`
-    UPDATE transactions SET sync_status = 1 WHERE sync_status = 0;
-    DELETE FROM sync_deletions;
-  `);
+
+  if (typeof syncApiHandler === 'function') {
+    // 1. Eksekusi urutan 1: WALLETS
+    const unsyncedWallets = await db.getAllAsync('SELECT * FROM wallets WHERE is_synced = 0;');
+    if (unsyncedWallets && unsyncedWallets.length > 0) {
+      await syncApiHandler('wallets', unsyncedWallets);
+      await db.execAsync('UPDATE wallets SET is_synced = 1 WHERE is_synced = 0;');
+    }
+
+    // 2. Eksekusi urutan 2: CATEGORIES
+    const unsyncedCategories = await db.getAllAsync('SELECT * FROM categories WHERE is_synced = 0;');
+    if (unsyncedCategories && unsyncedCategories.length > 0) {
+      await syncApiHandler('categories', unsyncedCategories);
+      await db.execAsync('UPDATE categories SET is_synced = 1 WHERE is_synced = 0;');
+    }
+
+    // 3. Eksekusi urutan 3: TRANSACTIONS & DELETIONS
+    const unsyncedTx = await db.getAllAsync(
+      'SELECT * FROM transactions WHERE sync_status = 0 OR is_synced = 0;'
+    );
+    const deletions = await db.getAllAsync('SELECT * FROM sync_deletions;');
+    if ((unsyncedTx && unsyncedTx.length > 0) || (deletions && deletions.length > 0)) {
+      await syncApiHandler('transactions', { upserts: unsyncedTx, deletions });
+      await db.execAsync(`
+        UPDATE transactions SET sync_status = 1, is_synced = 1 WHERE sync_status = 0 OR is_synced = 0;
+        DELETE FROM sync_deletions;
+      `);
+    }
+  } else {
+    // Eksekusi berurutan langsung di SQLite lokal
+    // Urutan 1: Wallets
+    await db.execAsync('UPDATE wallets SET is_synced = 1 WHERE is_synced = 0;');
+    // Urutan 2: Categories
+    await db.execAsync('UPDATE categories SET is_synced = 1 WHERE is_synced = 0;');
+    // Urutan 3: Transactions & Deletions
+    await db.execAsync(`
+      UPDATE transactions SET sync_status = 1, is_synced = 1 WHERE sync_status = 0 OR is_synced = 0;
+      DELETE FROM sync_deletions;
+    `);
+  }
+
   return true;
 };
 
 /**
- * Mengambil seluruh data transaksi untuk diekspor ke file CSV/Laporan
- * @param {string} [yearMonth='all'] - Filter bulan 'YYYY-MM' atau 'all' untuk seluruh periode
+ * Backward-compatibility wrapper untuk syncAllData
+ */
+export const syncAllTransactions = async (syncApiHandler = null) => {
+  return await syncAllData(syncApiHandler);
+};
+
+/**
+ * Mengambil data transaksi untuk diekspor ke file CSV/PDF Laporan.
+ * Mendukung filter per bulan 'YYYY-MM', rentang tanggal kustom (startDate & endDate), atau 'all'.
+ * @param {string} [yearMonth='all'] - Filter bulan 'YYYY-MM' atau 'all'
+ * @param {string|null} [startDate=null] - Format 'YYYY-MM-DD'
+ * @param {string|null} [endDate=null] - Format 'YYYY-MM-DD'
  * @returns {Promise<Array>}
  */
-export const getTransactionsForExport = async (yearMonth = 'all') => {
+export const getTransactionsForExport = async (
+  yearMonth = 'all',
+  startDate = null,
+  endDate = null
+) => {
   const db = await getDatabase();
   let query = `
     SELECT 
@@ -1597,7 +1763,11 @@ export const getTransactionsForExport = async (yearMonth = 'all') => {
     LEFT JOIN wallets w2 ON t.to_wallet_id = w2.id
   `;
 
-  if (yearMonth && yearMonth !== 'all') {
+  if (startDate && endDate) {
+    const escStart = startDate.replace(/'/g, "''");
+    const escEnd = endDate.replace(/'/g, "''");
+    query += ` WHERE substr(t.date, 1, 10) >= '${escStart}' AND substr(t.date, 1, 10) <= '${escEnd}' `;
+  } else if (yearMonth && yearMonth !== 'all') {
     const escapedYM = yearMonth.replace(/'/g, "''");
     query += ` WHERE t.date LIKE '${escapedYM}%' `;
   }
@@ -1605,6 +1775,110 @@ export const getTransactionsForExport = async (yearMonth = 'all') => {
   query += ` ORDER BY t.date DESC;`;
 
   return await db.getAllAsync(query);
+};
+
+/**
+ * Menghitung cepat jumlah transaksi untuk preview ekspor laporan (real-time).
+ * @param {string} [yearMonth='all'] - Filter bulan 'YYYY-MM' atau 'all'
+ * @param {string|null} [startDate=null] - Format 'YYYY-MM-DD'
+ * @param {string|null} [endDate=null] - Format 'YYYY-MM-DD'
+ * @returns {Promise<number>}
+ */
+export const getTransactionCountForExport = async (
+  yearMonth = 'all',
+  startDate = null,
+  endDate = null
+) => {
+  const db = await getDatabase();
+  let query = `SELECT COUNT(*) AS total FROM transactions t`;
+
+  if (startDate && endDate) {
+    const escStart = startDate.replace(/'/g, "''");
+    const escEnd = endDate.replace(/'/g, "''");
+    query += ` WHERE substr(t.date, 1, 10) >= '${escStart}' AND substr(t.date, 1, 10) <= '${escEnd}'`;
+  } else if (yearMonth && yearMonth !== 'all') {
+    const escapedYM = yearMonth.replace(/'/g, "''");
+    query += ` WHERE t.date LIKE '${escapedYM}%'`;
+  }
+
+  const res = await db.getFirstAsync(query);
+  return Number(res?.total) || 0;
+};
+
+/* ==========================================================================
+   FUNGSI PERSISTENSI APP SETTINGS (PENGATURAN APLIKASI PERMANEN)
+   ========================================================================== */
+
+/**
+ * Menyimpan nilai pengaturan ke tabel app_settings (otomatis serialisasi JSON jika bukan string)
+ * @param {string} key - Kunci pengaturan (misal: 'preferences', 'authUser', 'syncConfig')
+ * @param {any} value - Nilai yang disimpan
+ * @returns {Promise<void>}
+ */
+export const saveAppSetting = async (key, value) => {
+  try {
+    const db = await getDatabase();
+    const strVal = typeof value === 'string' ? value : JSON.stringify(value);
+    await db.runAsync(
+      `INSERT INTO app_settings (key, value) VALUES (?, ?)
+       ON CONFLICT(key) DO UPDATE SET value = excluded.value;`,
+      [key, strVal]
+    );
+  } catch (err) {
+    console.warn('[saveAppSetting] Gagal menyimpan pengaturan:', key, err);
+  }
+};
+
+/**
+ * Mengambil nilai pengaturan tertentu dari tabel app_settings
+ * @param {string} key - Kunci pengaturan
+ * @param {any} [defaultValue=null] - Nilai default jika tidak ditemukan
+ * @returns {Promise<any>}
+ */
+export const getAppSetting = async (key, defaultValue = null) => {
+  try {
+    const db = await getDatabase();
+    const row = await db.getFirstAsync(
+      'SELECT value FROM app_settings WHERE key = ?;',
+      [key]
+    );
+    if (!row || row.value === undefined || row.value === null) {
+      return defaultValue;
+    }
+    try {
+      return JSON.parse(row.value);
+    } catch {
+      return row.value;
+    }
+  } catch (err) {
+    console.warn('[getAppSetting] Gagal mengambil pengaturan:', key, err);
+    return defaultValue;
+  }
+};
+
+/**
+ * Membaca semua pengaturan aplikasi dari tabel app_settings
+ * @returns {Promise<Object>} Map key-value pengaturan
+ */
+export const loadAllSettings = async () => {
+  try {
+    const db = await getDatabase();
+    const rows = await db.getAllAsync('SELECT key, value FROM app_settings;');
+    const settingsMap = {};
+    if (Array.isArray(rows)) {
+      rows.forEach((row) => {
+        try {
+          settingsMap[row.key] = JSON.parse(row.value);
+        } catch {
+          settingsMap[row.key] = row.value;
+        }
+      });
+    }
+    return settingsMap;
+  } catch (err) {
+    console.warn('[loadAllSettings] Gagal memuat semua pengaturan:', err);
+    return {};
+  }
 };
 
 export const dumpDatabase = async () => {

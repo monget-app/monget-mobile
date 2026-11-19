@@ -46,6 +46,7 @@ export const SyncSettingsModal = ({ visible, onClose }) => {
     lastSyncTime,
     isSyncing,
     pendingSyncCount,
+    pendingSyncStatus,
     riwayatTransaksi,
     loginUser,
     logoutUser,
@@ -55,13 +56,20 @@ export const SyncSettingsModal = ({ visible, onClose }) => {
 
   const [isLoggingIn, setIsLoggingIn] = useState(false);
 
-  // Hitung jumlah mutasi yang belum tersinkron
+  // Hitung jumlah mutasi gabungan yang belum tersinkron (Opsi B: Perubahan Data)
   const unsyncedCount =
-    typeof pendingSyncCount === 'number' && pendingSyncCount > 0
+    typeof pendingSyncCount === 'number' && pendingSyncCount >= 0
       ? pendingSyncCount
-      : Array.isArray(riwayatTransaksi)
-      ? riwayatTransaksi.filter((t) => t.sync_status === 0).length
-      : 0;
+      : pendingSyncStatus?.total ??
+        (Array.isArray(riwayatTransaksi)
+          ? riwayatTransaksi.filter((t) => t.sync_status === 0 || t.is_synced === 0).length
+          : 0);
+
+  const statusLabel = pendingSyncStatus?.labelText || (
+    unsyncedCount > 0
+      ? `${unsyncedCount} Perubahan Belum Disinkron`
+      : 'Semua Data Aman Tersimpan'
+  );
 
   const handleQuickLogin = async () => {
     try {
@@ -154,12 +162,13 @@ export const SyncSettingsModal = ({ visible, onClose }) => {
                         Status Cloud
                       </Text>
                       <Text className="font-outfit-bold text-[14px] font-bold text-slate-900 mt-0.5">
-                        {!isLoggedIn
-                          ? 'Pengguna Lokal (Offline)'
-                          : unsyncedCount > 0
-                          ? `${unsyncedCount} Transaksi Belum Disinkron`
-                          : 'Semua Data Aman Tersimpan'}
+                        {!isLoggedIn ? 'Pengguna Lokal (Offline)' : statusLabel}
                       </Text>
+                      {isLoggedIn && unsyncedCount > 0 && !pendingSyncStatus?.isOnlyTransactions && (
+                        <Text className="text-[10.5px] font-outfit text-amber-600 mt-0.5">
+                          Termasuk perubahan dompet & kategori
+                        </Text>
+                      )}
                       {isLoggedIn && Boolean(lastSyncTime) && (
                         <Text className="text-[10px] font-outfit text-slate-400 mt-0.5">
                           Terakhir dicadangkan: {lastSyncTime}

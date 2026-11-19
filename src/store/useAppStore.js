@@ -14,8 +14,10 @@ import {
   getMonthlyBudgets,
   updateTransaction as dbUpdateTransaction,
   deleteTransaction as dbDeleteTransaction,
-  syncAllTransactions,
-  getPendingSyncCount,
+  syncAllData,
+  getPendingSyncStatus,
+  saveAppSetting,
+  loadAllSettings,
 } from '../database';
 
 /**
@@ -46,6 +48,14 @@ export const useAppStore = create((set, get) => ({
   isLoadingHome: false,
   isDataReady: false,
 
+  // State Pengaturan Aplikasi & Privasi (Persisten di SQLite app_settings)
+  preferences: {
+    hideBalanceOnLaunch: false, // Default: saldo terlihat
+    nightReminder: true,        // Default: pengingat 20:00 WIB aktif
+  },
+  isBalanceHidden: false, // State aktif sensor saldo (tombol mata 👁️ di Beranda)
+  isSettingsHydrated: false,
+
   // State Autentikasi & Sinkronisasi Cloud
   isLoggedIn: false,
   user: null, // { id: 'usr_local_pro', name: 'Si Paling Hemat', email: 'palinghemat@monget.app' }
@@ -53,6 +63,62 @@ export const useAppStore = create((set, get) => ({
   lastSyncTime: null,
   isSyncing: false,
   pendingSyncCount: 0,
+  pendingSyncStatus: null, // { total, unsyncedWallets, unsyncedCategories, unsyncedTransactions, isOnlyTransactions, labelText }
+
+  /**
+   * Memuat semua pengaturan aplikasi dari tabel app_settings di SQLite saat aplikasi start
+   */
+  hydrateSettingsFromDB: async () => {
+    try {
+      const saved = await loadAllSettings();
+      const defaultPrefs = { hideBalanceOnLaunch: false, nightReminder: true };
+      const prefs = saved.preferences
+        ? { ...defaultPrefs, ...saved.preferences }
+        : defaultPrefs;
+
+      const isLoggedIn = Boolean(saved.isLoggedIn);
+      const user = saved.user || null;
+      const syncFrequency = saved.syncFrequency || 'auto';
+      const lastSyncTime = saved.lastSyncTime || null;
+
+      set({
+        preferences: prefs,
+        // Jika "Sembunyikan Saldo Saat Dibuka" aktif, langsung sensor saldo Beranda saat start!
+        isBalanceHidden: Boolean(prefs.hideBalanceOnLaunch),
+        isLoggedIn,
+        user,
+        syncFrequency,
+        lastSyncTime,
+        isSettingsHydrated: true,
+      });
+    } catch (err) {
+      console.warn('[hydrateSettingsFromDB] Gagal memuat pengaturan:', err);
+      set({ isSettingsHydrated: true });
+    }
+  },
+
+  /**
+   * Mengubah status toggle preferensi & menyimpannya permanen ke SQLite
+   */
+  togglePreference: async (key) => {
+    const currentPrefs = get().preferences;
+    const updatedPrefs = { ...currentPrefs, [key]: !currentPrefs[key] };
+
+    set({ preferences: updatedPrefs });
+    await saveAppSetting('preferences', updatedPrefs);
+
+    // Jika yang diubah adalah hideBalanceOnLaunch, langsung terapkan ke state sensor saldo saat ini
+    if (key === 'hideBalanceOnLaunch') {
+      set({ isBalanceHidden: updatedPrefs.hideBalanceOnLaunch });
+    }
+  },
+
+  /**
+   * Mengubah visibilitas sensor saldo secara manual (saat ikon mata 👁️ ditekan di Beranda)
+   */
+  toggleBalanceVisibility: () => {
+    set((state) => ({ isBalanceHidden: !state.isBalanceHidden }));
+  },
 
   loginUser: async (userData = null) => {
     const user = userData || {
@@ -64,27 +130,34 @@ export const useAppStore = create((set, get) => ({
       isLoggedIn: true,
       user,
     });
+    await saveAppSetting('isLoggedIn', true);
+    await saveAppSetting('user', user);
     await get().triggerSync();
   },
 
-  logoutUser: () => {
+  logoutUser: async () => {
     set({
       isLoggedIn: false,
       user: null,
     });
+    await saveAppSetting('isLoggedIn', false);
+    await saveAppSetting('user', null);
   },
 
-  setSyncFrequency: (freq) => {
+  setSyncFrequency: async (freq) => {
     set({ syncFrequency: freq });
+    await saveAppSetting('syncFrequency', freq);
   },
 
-  triggerSync: async () => {
+  triggerSync: async (syncApiHandler = null) => {
     try {
       set({ isSyncing: true });
-      await syncAllTransactions();
+      // Mengirimkan perubahan data berurutan: wallets -> categories -> transactions
+      await syncAllData(syncApiHandler);
       const nowFormatted =
         new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB';
       set({ lastSyncTime: nowFormatted });
+      await saveAppSetting('lastSyncTime', nowFormatted);
       await get().refreshHomeData();
       return true;
     } catch (err) {
@@ -297,6 +370,9 @@ export const useAppStore = create((set, get) => ({
 
     try {
       set({ isLoadingHome: true });
+      if (!get().isSettingsHydrated) {
+        await get().hydrateSettingsFromDB();
+      }
       // Eksekusi berurutan (sequential) untuk mencegah tabrakan prepared statement di SQLite Web Worker
       const data = await getHomeData();
       const walletList = await getWalletsWithBalance();
@@ -304,7 +380,8 @@ export const useAppStore = create((set, get) => ({
       const budgetList = await getMonthlyBudgets();
       const currentYM = get().analyticsData?.yearMonth || null;
       const analyticsRes = await getAnalyticsData(currentYM);
-      const pendingCount = await getPendingSyncCount();
+      const syncStatus = await getPendingSyncStatus();
+      const pendingCount = syncStatus?.total || 0;
 
       if (data) {
         const balance = Number(data.totalBalance) || 0;
@@ -320,6 +397,7 @@ export const useAppStore = create((set, get) => ({
           daftarBudget: Array.isArray(budgetList) ? budgetList : [],
           analyticsData: analyticsRes || get().analyticsData,
           pendingSyncCount: pendingCount,
+          pendingSyncStatus: syncStatus,
           totalBalance: balance,
           recentTransactions: txList,
           isDataReady: true,
@@ -331,6 +409,7 @@ export const useAppStore = create((set, get) => ({
           daftarBudget: Array.isArray(budgetList) ? budgetList : [],
           analyticsData: analyticsRes || get().analyticsData,
           pendingSyncCount: pendingCount,
+          pendingSyncStatus: syncStatus,
           isDataReady: true,
         });
       }

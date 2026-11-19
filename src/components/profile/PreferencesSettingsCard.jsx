@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, Switch } from 'react-native';
+import React from 'react';
+import { View, Text, Switch } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useAppStore } from '../../store';
 
-export const PreferencesSettingsCard = ({ onCurrencyPress }) => {
-  const [isBiometricEnabled, setIsBiometricEnabled] = useState(true);
-  const [isReminderEnabled, setIsReminderEnabled] = useState(true);
+export const PreferencesSettingsCard = () => {
+  const { preferences, togglePreference } = useAppStore();
 
   return (
     <View className="mb-5">
@@ -15,26 +15,26 @@ export const PreferencesSettingsCard = ({ onCurrencyPress }) => {
 
       {/* Card Wrapper */}
       <View className="bg-white rounded-[24px] px-4 py-1.5 border border-slate-100 shadow-sm">
-        {/* Item 1: Kunci Biometrik & PIN */}
+        {/* Item 1: Sembunyikan Saldo Saat Dibuka */}
         <View className="flex-row items-center justify-between py-3.5 border-b border-slate-100">
           <View className="flex-row items-center flex-1 mr-2">
-            <View className="w-11 h-11 rounded-2xl bg-blue-50/80 items-center justify-center mr-3">
-              <Ionicons name="finger-print-outline" size={21} color="#475569" />
+            <View className="w-11 h-11 rounded-2xl bg-emerald-50/80 items-center justify-center mr-3">
+              <Ionicons name="eye-off-outline" size={21} color="#006A4E" />
             </View>
             <View className="flex-1">
               <Text className="font-outfit-bold text-[14px] font-bold text-slate-900">
-                Kunci Biometrik & PIN
+                Sembunyikan Saldo Saat Dibuka
               </Text>
               <Text className="text-xs font-outfit text-slate-400 mt-0.5">
-                Buka catatan tanpa intipan
+                Sensor nominal saldo utama dari intipan sekitar
               </Text>
             </View>
           </View>
 
           {/* Toggle Switch */}
           <Switch
-            value={isBiometricEnabled}
-            onValueChange={setIsBiometricEnabled}
+            value={Boolean(preferences?.hideBalanceOnLaunch)}
+            onValueChange={() => togglePreference('hideBalanceOnLaunch')}
             trackColor={{ false: '#E2E8F0', true: '#006A4E' }}
             thumbColor="#FFFFFF"
           />
@@ -43,8 +43,8 @@ export const PreferencesSettingsCard = ({ onCurrencyPress }) => {
         {/* Item 2: Pengingat Malam Hari */}
         <View className="flex-row items-center justify-between py-3.5 border-b border-slate-100">
           <View className="flex-row items-center flex-1 mr-2">
-            <View className="w-11 h-11 rounded-2xl bg-blue-50/80 items-center justify-center mr-3">
-              <Ionicons name="alarm-outline" size={21} color="#475569" />
+            <View className="w-11 h-11 rounded-2xl bg-emerald-50/80 items-center justify-center mr-3">
+              <Ionicons name="moon-outline" size={21} color="#006A4E" />
             </View>
             <View className="flex-1">
               <Text className="font-outfit-bold text-[14px] font-bold text-slate-900">
@@ -58,22 +58,18 @@ export const PreferencesSettingsCard = ({ onCurrencyPress }) => {
 
           {/* Toggle Switch */}
           <Switch
-            value={isReminderEnabled}
-            onValueChange={setIsReminderEnabled}
+            value={Boolean(preferences?.nightReminder)}
+            onValueChange={() => togglePreference('nightReminder')}
             trackColor={{ false: '#E2E8F0', true: '#006A4E' }}
             thumbColor="#FFFFFF"
           />
         </View>
 
         {/* Item 3: Mata Uang Utama */}
-        <TouchableOpacity
-          activeOpacity={0.7}
-          onPress={onCurrencyPress}
-          className="flex-row items-center justify-between py-3.5"
-        >
+        <View className="flex-row items-center justify-between py-3.5">
           <View className="flex-row items-center flex-1 mr-2">
-            <View className="w-11 h-11 rounded-2xl bg-blue-50/80 items-center justify-center mr-3">
-              <Ionicons name="repeat-outline" size={21} color="#475569" />
+            <View className="w-11 h-11 rounded-2xl bg-emerald-50/80 items-center justify-center mr-3">
+              <Ionicons name="cash-outline" size={21} color="#006A4E" />
             </View>
             <View className="flex-1">
               <Text className="font-outfit-bold text-[14px] font-bold text-slate-900">
@@ -85,15 +81,16 @@ export const PreferencesSettingsCard = ({ onCurrencyPress }) => {
             </View>
           </View>
 
-          {/* Currency Indicator */}
-          <View className="flex-row items-center">
-            <Text className="font-outfit-bold text-[13px] font-bold text-[#006A4E] mr-1">
+          {/* Static Currency Badge */}
+          <View className="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-100">
+            <Text className="font-outfit-bold text-[13px] font-bold text-[#006A4E]">
               Rp
             </Text>
-            <Ionicons name="chevron-forward" size={14} color="#006A4E" />
           </View>
-        </TouchableOpacity>
+        </View>
       </View>
     </View>
   );
 };
+
+export default PreferencesSettingsCard;

@@ -35,9 +35,10 @@ export default function HomeScreen() {
     refreshHomeData,
     setEditingTransaction,
     deleteTransaction,
+    isBalanceHidden,
+    toggleBalanceVisibility,
   } = useAppStore();
 
-  const [isBalanceHidden, setIsBalanceHidden] = useState(false);
   const [selectedWallet, setSelectedWallet] = useState('semua');
   const [currentTab, setCurrentTab] = useState('beranda');
   const [isTransactionModalVisible, setIsTransactionModalVisible] = useState(false);
@@ -69,7 +70,7 @@ export default function HomeScreen() {
 
   // Handlers
   const handleToggleBalance = () => {
-    setIsBalanceHidden((prev) => !prev);
+    toggleBalanceVisibility();
   };
 
   const handleNotificationPress = () => {

@@ -23,6 +23,7 @@ export const ProfileView = ({
     syncFrequency,
     lastSyncTime,
     pendingSyncCount,
+    pendingSyncStatus,
     riwayatTransaksi,
   } = useAppStore();
 
@@ -32,11 +33,12 @@ export const ProfileView = ({
   const [isExportModalVisible, setIsExportModalVisible] = useState(false);
 
   const unsyncedCount =
-    typeof pendingSyncCount === 'number' && pendingSyncCount > 0
+    typeof pendingSyncCount === 'number' && pendingSyncCount >= 0
       ? pendingSyncCount
-      : Array.isArray(riwayatTransaksi)
-      ? riwayatTransaksi.filter((t) => t.sync_status === 0).length
-      : 0;
+      : pendingSyncStatus?.total ??
+        (Array.isArray(riwayatTransaksi)
+          ? riwayatTransaksi.filter((t) => t.sync_status === 0 || t.is_synced === 0).length
+          : 0);
 
   const handleOpenSync = () => {
     if (onCloudPress) {
@@ -74,18 +76,6 @@ export const ProfileView = ({
     }
   };
 
-  const handleCurrencyPress = () => {
-    Alert.alert(
-      'Mata Uang Utama',
-      'Pilih mata uang pencatatan transaksi:',
-      [
-        { text: 'Indonesian Rupiah (IDR - Rp)' },
-        { text: 'US Dollar (USD - $)' },
-        { text: 'Batal', style: 'cancel' },
-      ]
-    );
-  };
-
   const handleFeedbackPress = () => {
     Alert.alert(
       'Kirim Masukan Sat-set',
@@ -121,6 +111,7 @@ export const ProfileView = ({
           isLoggedIn={isLoggedIn}
           syncFrequency={syncFrequency}
           unsyncedCount={unsyncedCount}
+          pendingSyncStatus={pendingSyncStatus}
           lastSyncTime={lastSyncTime}
           onLoginSyncPress={handleOpenSync}
         />
@@ -129,7 +120,7 @@ export const ProfileView = ({
         <FinancialSettingsCard onItemPress={handleFinancialItemPress} />
 
         {/* 4. Section: Preferensi & Privasi */}
-        <PreferencesSettingsCard onCurrencyPress={handleCurrencyPress} />
+        <PreferencesSettingsCard />
 
         {/* 5. Feedback Community Card */}
         <FeedbackCommunityCard onFeedbackPress={handleFeedbackPress} />

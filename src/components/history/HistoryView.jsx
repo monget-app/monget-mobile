@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { View, Text, ScrollView, Alert } from 'react-native';
+import { View, Text, ScrollView, Alert, TouchableOpacity } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { HistoryHeader } from './HistoryHeader';
 import { PeriodSelectorCard } from './PeriodSelectorCard';
 import { MonthlySummaryBanner } from './MonthlySummaryBanner';
@@ -193,17 +194,27 @@ export const HistoryView = ({
     };
   }, [baseFilteredTransactions]);
 
-  // 5. Tentukan judul label kartu ringkasan secara dinamis & akrab (Opsi 1)
+  // 5. Tentukan judul label kartu ringkasan secara dinamis & rapi
   const bannerLabel = useMemo(() => {
     const trimmedQuery = searchQuery.trim();
+    const periodUpper = (selectedPeriod || 'Bulan Ini').toUpperCase();
 
     // Skenario 1: Pencarian Kata Kunci Aktif
     if (trimmedQuery) {
-      return `"${trimmedQuery.toUpperCase()}" BULAN INI`;
+      const searchTitle = `"${trimmedQuery.toUpperCase()}" BULAN INI`;
+      return searchTitle.length > 25
+        ? `HASIL PENCARIAN • ${periodUpper}`
+        : searchTitle;
     }
 
-    // Skenario 2: Filter Dompet dan/atau Kategori Aktif
-    if (selectedWalletId || selectedCategoryId) {
+    // Skenario 2: Filter Dompet dan/atau Kategori / Urutan Aktif
+    if (selectedWalletId || selectedCategoryId || sortBy !== 'newest') {
+      // Jika memfilter dompet DAN kategori sekaligus, langsung ringkas agar tidak kepanjangan
+      // (detail nama filter sudah tampil jelas di bar "Disaring" tepat di atas kartu)
+      if (selectedWalletId && selectedCategoryId) {
+        return `HASIL FILTER • ${periodUpper}`;
+      }
+
       const activeWallet = wallets.find((w) => w.id === selectedWalletId);
       const activeCat = categories.find((c) => c.id === selectedCategoryId);
 
@@ -212,18 +223,24 @@ export const HistoryView = ({
         if (catName.toLowerCase().includes('penyesuaian saldo')) {
           catName =
             activeCat.type === 'income'
-              ? 'Penyesuaian Saldo (+ Masuk)'
-              : 'Penyesuaian Saldo (- Keluar)';
+              ? 'Penyesuaian (+)'
+              : 'Penyesuaian (-)';
         }
-        if (activeWallet) {
-          return `${catName.toUpperCase()} DI ${activeWallet.name.toUpperCase()} BULAN INI`;
-        }
-        return `KATEGORI ${catName.toUpperCase()} BULAN INI`;
+        const fullTitle = `KATEGORI ${catName.toUpperCase()} BULAN INI`;
+        return fullTitle.length > 25
+          ? `HASIL FILTER • ${periodUpper}`
+          : fullTitle;
       }
+
       if (activeWallet) {
-        return `DOMPET ${activeWallet.name.toUpperCase()} BULAN INI`;
+        const prefix = activeFilter === 'transfer' ? 'TRANSFER' : 'DOMPET';
+        const fullTitle = `${prefix} ${activeWallet.name.toUpperCase()} BULAN INI`;
+        return fullTitle.length > 25
+          ? `HASIL FILTER • ${periodUpper}`
+          : fullTitle;
       }
-      return 'FILTER AKTIF BULAN INI';
+
+      return `HASIL FILTER • ${periodUpper}`;
     }
 
     // Skenario 3: Filter Tab Pill Aktif
@@ -246,6 +263,8 @@ export const HistoryView = ({
     searchQuery,
     selectedWalletId,
     selectedCategoryId,
+    sortBy,
+    selectedPeriod,
     wallets,
     categories,
     activeFilter,
@@ -312,10 +331,77 @@ export const HistoryView = ({
     setIsFilterModalVisible(true);
   };
 
+  // Label daftar filter aktif untuk bar penanda di bawah Periode/Search Card
+  const activeFilterLabels = useMemo(() => {
+    const parts = [];
+    if (selectedWalletId) {
+      const w = wallets.find((item) => item.id === selectedWalletId);
+      parts.push(w ? w.name : 'Dompet');
+    }
+    if (selectedCategoryId) {
+      const c = categories.find((item) => item.id === selectedCategoryId);
+      if (c) {
+        if (c.name.toLowerCase().includes('penyesuaian saldo')) {
+          parts.push(
+            c.type === 'income'
+              ? 'Penyesuaian Saldo (+ Masuk)'
+              : 'Penyesuaian Saldo (- Keluar)'
+          );
+        } else {
+          parts.push(c.name);
+        }
+      } else {
+        parts.push('Kategori');
+      }
+    }
+    if (sortBy === 'oldest') parts.push('Terlama');
+    else if (sortBy === 'highest') parts.push('Nominal Terbesar');
+    else if (sortBy === 'lowest') parts.push('Nominal Terkecil');
+
+    return parts;
+  }, [selectedWalletId, selectedCategoryId, sortBy, wallets, categories]);
+
   const handleApplyFilter = ({ walletId, categoryId, sortBy: newSortBy }) => {
     setSelectedWalletId(walletId);
     setSelectedCategoryId(categoryId);
     setSortBy(newSortBy);
+
+    // Otomatis sinkronkan pill tab di layar utama agar tidak tabrakan dengan kategori yang dipilih
+    if (categoryId) {
+      const selectedCat = categories.find((c) => c.id === categoryId);
+      if (selectedCat) {
+        if (selectedCat.type === 'expense') {
+          // Jika tab saat ini adalah pemasukan atau transfer, sesuaikan ke pengeluaran
+          if (activeFilter === 'pemasukan' || activeFilter === 'transfer') {
+            setActiveFilter('pengeluaran');
+          }
+        } else if (selectedCat.type === 'income') {
+          // Jika tab saat ini adalah pengeluaran atau transfer, sesuaikan ke pemasukan
+          if (activeFilter === 'pengeluaran' || activeFilter === 'transfer') {
+            setActiveFilter('pemasukan');
+          }
+        }
+      }
+    }
+  };
+
+  const handleSelectTabFilter = (newTab) => {
+    setActiveFilter(newTab);
+
+    // Jika tab berpindah ke tipe yang bertentangan dengan kategori filter yang sedang aktif,
+    // hapus filter kategori otomatis agar mutasi transaksi tidak kosong (0 transaksi)
+    if (selectedCategoryId) {
+      const activeCat = categories.find((c) => c.id === selectedCategoryId);
+      if (activeCat) {
+        if (newTab === 'pengeluaran' && activeCat.type !== 'expense') {
+          setSelectedCategoryId(null);
+        } else if (newTab === 'pemasukan' && activeCat.type !== 'income') {
+          setSelectedCategoryId(null);
+        } else if (newTab === 'transfer') {
+          setSelectedCategoryId(null);
+        }
+      }
+    }
   };
 
   const handleResetFilter = () => {
@@ -367,6 +453,31 @@ export const HistoryView = ({
           hasActiveFilters={hasActiveFilters}
         />
 
+        {/* 2b. Bar Penanda Filter Aktif (Tetap tampak di mode normal maupun mode Search) */}
+        {hasActiveFilters && (
+          <View className="flex-row items-center justify-between bg-emerald-50/90 border border-emerald-200/80 rounded-2xl px-3.5 py-2.5 mb-3 shadow-2xs">
+            <View className="flex-row items-center flex-1 mr-2">
+              <View className="w-6 h-6 rounded-full bg-[#006A4E]/10 items-center justify-center mr-2">
+                <Ionicons name="funnel" size={12} color="#006A4E" />
+              </View>
+              <Text className="text-[12px] font-outfit text-slate-700 flex-1" numberOfLines={1}>
+                <Text className="font-outfit-bold font-bold text-[#006A4E]">Disaring: </Text>
+                {activeFilterLabels.join(' • ')}
+              </Text>
+            </View>
+            <TouchableOpacity
+              activeOpacity={0.7}
+              onPress={handleResetFilter}
+              className="flex-row items-center bg-white px-2.5 py-1 rounded-lg border border-emerald-200 shadow-2xs active:bg-slate-50"
+            >
+              <Text className="text-[11px] font-outfit-bold font-bold text-slate-700 mr-1">
+                Reset
+              </Text>
+              <Ionicons name="close-circle" size={13} color="#64748B" />
+            </TouchableOpacity>
+          </View>
+        )}
+
         {/* 3. Monthly Summary Banner (Dinamis & Menggunakan nama natural "Keuangan Bulan Ini") */}
         <MonthlySummaryBanner
           netCashFlow={dynamicNetCashFlow}
@@ -379,7 +490,7 @@ export const HistoryView = ({
         {/* 4. Filter Tabs dengan badge counter */}
         <HistoryFilterTabs
           activeFilter={activeFilter}
-          onSelectFilter={setActiveFilter}
+          onSelectFilter={handleSelectTabFilter}
           counts={tabCounts}
         />
 

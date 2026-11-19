@@ -10,6 +10,7 @@ export const ProfileHeroCard = ({
   isLoggedIn = false,
   syncFrequency = 'auto',
   unsyncedCount = 0,
+  pendingSyncStatus = null,
   lastSyncTime = null,
   onLoginSyncPress,
 }) => {
@@ -163,7 +164,7 @@ export const ProfileHeroCard = ({
                   className="text-[10px] font-outfit text-emerald-200/90 mt-0.5"
                 >
                   {unsyncedCount > 0
-                    ? `${unsyncedCount} transaksi belum tersinkron`
+                    ? (pendingSyncStatus?.labelText?.toLowerCase() || `${unsyncedCount} perubahan belum tersinkron`)
                     : `Terakhir: ${lastSyncTime || 'Hari ini'}`}
                 </Text>
               </View>

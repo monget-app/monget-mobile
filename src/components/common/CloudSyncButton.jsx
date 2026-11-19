@@ -12,14 +12,15 @@ import { useAppStore } from '../../store';
  * - Sedang proses sync: ActivityIndicator
  */
 export const CloudSyncButton = ({ onPress }) => {
-  const { isLoggedIn, pendingSyncCount, riwayatTransaksi, isSyncing } = useAppStore();
+  const { isLoggedIn, pendingSyncCount, pendingSyncStatus, riwayatTransaksi, isSyncing } = useAppStore();
 
   const unsyncedCount =
-    typeof pendingSyncCount === 'number' && pendingSyncCount > 0
+    typeof pendingSyncCount === 'number' && pendingSyncCount >= 0
       ? pendingSyncCount
-      : Array.isArray(riwayatTransaksi)
-      ? riwayatTransaksi.filter((t) => t.sync_status === 0).length
-      : 0;
+      : pendingSyncStatus?.total ??
+        (Array.isArray(riwayatTransaksi)
+          ? riwayatTransaksi.filter((t) => t.sync_status === 0 || t.is_synced === 0).length
+          : 0);
 
   let iconName = 'cloud-offline-outline';
   let iconColor = '#94A3B8'; // Slate 400 saat belum login / offline

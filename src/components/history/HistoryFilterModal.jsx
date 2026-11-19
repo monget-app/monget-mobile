@@ -31,15 +31,48 @@ const FilterSheetContent = ({
   onApply,
   onReset,
 }) => {
+  // Sesuaikan kategori yang tampil dengan tab riwayat yang sedang aktif:
+  // - Tab Transfer: Mutasi transfer antar-dompet tidak memiliki kategori pengeluaran/pemasukan
+  // - Tab Pengeluaran: Sembunyikan kategori Pemasukan
+  // - Tab Pemasukan: Sembunyikan kategori Pengeluaran
+  const isTransferTab = activeTabType === 'transfer';
+  const showExpenses = !isTransferTab && activeTabType !== 'pemasukan';
+  const showIncomes = !isTransferTab && activeTabType !== 'pengeluaran';
+
+  // Pastikan draft category valid terhadap opsi yang tampil di tab saat ini
+  const isInitialCatVisible =
+    !isTransferTab &&
+    (!initialCategoryId ||
+      categories.some(
+        (c) =>
+          c.id === initialCategoryId &&
+          ((c.type === 'expense' && showExpenses) ||
+            (c.type === 'income' && showIncomes))
+      ));
+
   const [draftWalletId, setDraftWalletId] = useState(initialWalletId);
-  const [draftCategoryId, setDraftCategoryId] = useState(initialCategoryId);
+  const [draftCategoryId, setDraftCategoryId] = useState(
+    isInitialCatVisible ? initialCategoryId : null
+  );
   const [draftSortBy, setDraftSortBy] = useState(initialSortBy);
 
   const handleApply = () => {
+    // Validasi apakah kategori draft masih relevan dengan tab aktif
+    const isCatVisible =
+      !isTransferTab &&
+      (!draftCategoryId ||
+        categories.some(
+          (c) =>
+            c.id === draftCategoryId &&
+            ((c.type === 'expense' && showExpenses) ||
+              (c.type === 'income' && showIncomes))
+        ));
+    const finalCategoryId = isCatVisible ? draftCategoryId : null;
+
     if (onApply) {
       onApply({
         walletId: draftWalletId,
-        categoryId: draftCategoryId,
+        categoryId: finalCategoryId,
         sortBy: draftSortBy,
       });
     }
@@ -83,10 +116,6 @@ const FilterSheetContent = ({
   const expenseCategories = categories.filter((c) => c.type === 'expense');
   const incomeCategories = categories.filter((c) => c.type === 'income');
 
-  // Sesuaikan kategori yang tampil dengan tab riwayat yang sedang aktif
-  const showExpenses = activeTabType !== 'pemasukan';
-  const showIncomes = activeTabType !== 'pengeluaran';
-
   return (
     <View className="bg-white rounded-t-[32px] px-5 pt-3 pb-8 shadow-2xl max-h-[85%]">
       {/* Drag Handle Indicator */}
@@ -116,7 +145,7 @@ const FilterSheetContent = ({
         {/* 1. Filter Dompet */}
         <View className="mb-5">
           <Text className="text-[12px] font-outfit-bold font-bold text-slate-500 uppercase tracking-wider mb-2.5">
-            Dompet / Sumber Dana
+            {isTransferTab ? 'Dompet Asal / Terkait' : 'Dompet / Sumber Dana'}
           </Text>
           <View className="flex-row flex-wrap gap-2">
             <TouchableOpacity
@@ -167,125 +196,159 @@ const FilterSheetContent = ({
           </View>
         </View>
 
-        {/* 2. Filter Kategori (Dikelompokkan Pengeluaran vs Pemasukan dengan Pembeda Jelas) */}
-        <View className="mb-5">
-          <Text className="text-[12px] font-outfit-bold font-bold text-slate-500 uppercase tracking-wider mb-2.5">
-            Kategori Transaksi
-          </Text>
+        {/* 2. Filter Kategori (Jika tab Transfer aktif, tampilkan info mutasi antar-dompet) */}
+        {isTransferTab ? (
+          <View className="mb-5 bg-slate-50 border border-slate-200/80 rounded-2xl p-4 flex-row items-center">
+            <View className="w-9 h-9 rounded-full bg-blue-50 border border-blue-200/60 items-center justify-center mr-3">
+              <Ionicons name="swap-horizontal" size={18} color="#2563EB" />
+            </View>
+            <View className="flex-1">
+              <Text className="text-[13px] font-outfit-bold font-bold text-slate-800">
+                Mutasi Transfer Antar-Dompet
+              </Text>
+              <Text className="text-[11px] font-outfit text-slate-500 mt-0.5 leading-relaxed">
+                Transaksi transfer tidak menggunakan kategori pengeluaran maupun pemasukan. Anda dapat memfilter dompet asal/tujuan di atas dan urutan nominal di bawah.
+              </Text>
+            </View>
+          </View>
+        ) : (
+          <View className="mb-5">
+            <View className="flex-row items-center justify-between mb-2.5">
+              <Text className="text-[12px] font-outfit-bold font-bold text-slate-500 uppercase tracking-wider">
+                Kategori Transaksi
+              </Text>
+              {activeTabType === 'pengeluaran' && (
+                <View className="bg-rose-50 px-2 py-0.5 rounded-md border border-rose-100 flex-row items-center">
+                  <View className="w-1.5 h-1.5 rounded-full bg-rose-500 mr-1" />
+                  <Text className="text-[10px] font-outfit-medium text-rose-700">
+                    Tab: Pengeluaran
+                  </Text>
+                </View>
+              )}
+              {activeTabType === 'pemasukan' && (
+                <View className="bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-100 flex-row items-center">
+                  <View className="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1" />
+                  <Text className="text-[10px] font-outfit-medium text-[#006A4E]">
+                    Tab: Pemasukan
+                  </Text>
+                </View>
+              )}
+            </View>
 
-          {/* Opsi Semua Kategori */}
-          <View className="flex-row flex-wrap gap-2 mb-3">
-            <TouchableOpacity
-              activeOpacity={0.7}
-              onPress={() => setDraftCategoryId(null)}
-              className={`px-3.5 py-2 rounded-xl border ${
-                draftCategoryId === null
-                  ? 'bg-[#006A4E] border-[#006A4E]'
-                  : 'bg-slate-50 border-slate-200/80 active:bg-slate-100'
-              }`}
-            >
-              <Text
-                className={`text-[12px] font-outfit-medium ${
+            {/* Opsi Semua Kategori */}
+            <View className="flex-row flex-wrap gap-2 mb-3">
+              <TouchableOpacity
+                activeOpacity={0.7}
+                onPress={() => setDraftCategoryId(null)}
+                className={`px-3.5 py-2 rounded-xl border ${
                   draftCategoryId === null
-                    ? 'text-white font-semibold'
-                    : 'text-slate-700'
+                    ? 'bg-[#006A4E] border-[#006A4E]'
+                    : 'bg-slate-50 border-slate-200/80 active:bg-slate-100'
                 }`}
               >
-                Semua Kategori
-              </Text>
-            </TouchableOpacity>
+                <Text
+                  className={`text-[12px] font-outfit-medium ${
+                    draftCategoryId === null
+                      ? 'text-white font-semibold'
+                      : 'text-slate-700'
+                  }`}
+                >
+                  Semua Kategori
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            {/* Sub-Group: Kategori Pengeluaran */}
+            {showExpenses && expenseCategories.length > 0 && (
+              <View className="mb-3">
+                <View className="flex-row items-center mb-2">
+                  <View className="w-2 h-2 rounded-full bg-rose-500 mr-1.5" />
+                  <Text className="text-[11px] font-outfit-bold font-bold text-slate-400 uppercase tracking-wider">
+                    Pengeluaran
+                  </Text>
+                </View>
+                <View className="flex-row flex-wrap gap-2">
+                  {expenseCategories.map((c) => {
+                    const isSelected = draftCategoryId === c.id;
+                    const label = getCategoryLabel(c);
+                    return (
+                      <TouchableOpacity
+                        key={c.id}
+                        activeOpacity={0.7}
+                        onPress={() => setDraftCategoryId(c.id)}
+                        className={`px-3 py-1.5 rounded-xl border flex-row items-center ${
+                          isSelected
+                            ? 'bg-[#006A4E] border-[#006A4E]'
+                            : 'bg-slate-50 border-slate-200/80 active:bg-slate-100'
+                        }`}
+                      >
+                        <View
+                          className={`w-1.5 h-1.5 rounded-full mr-1.5 ${
+                            isSelected ? 'bg-white' : 'bg-rose-400'
+                          }`}
+                        />
+                        <Text
+                          className={`text-[12px] font-outfit-medium ${
+                            isSelected
+                              ? 'text-white font-semibold'
+                              : 'text-slate-700'
+                          }`}
+                        >
+                          {label}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </View>
+            )}
+
+            {/* Sub-Group: Kategori Pemasukan */}
+            {showIncomes && incomeCategories.length > 0 && (
+              <View className="mb-2">
+                <View className="flex-row items-center mb-2">
+                  <View className="w-2 h-2 rounded-full bg-emerald-500 mr-1.5" />
+                  <Text className="text-[11px] font-outfit-bold font-bold text-slate-400 uppercase tracking-wider">
+                    Pemasukan
+                  </Text>
+                </View>
+                <View className="flex-row flex-wrap gap-2">
+                  {incomeCategories.map((c) => {
+                    const isSelected = draftCategoryId === c.id;
+                    const label = getCategoryLabel(c);
+                    return (
+                      <TouchableOpacity
+                        key={c.id}
+                        activeOpacity={0.7}
+                        onPress={() => setDraftCategoryId(c.id)}
+                        className={`px-3 py-1.5 rounded-xl border flex-row items-center ${
+                          isSelected
+                            ? 'bg-[#006A4E] border-[#006A4E]'
+                            : 'bg-slate-50 border-slate-200/80 active:bg-slate-100'
+                        }`}
+                      >
+                        <View
+                          className={`w-1.5 h-1.5 rounded-full mr-1.5 ${
+                            isSelected ? 'bg-white' : 'bg-emerald-500'
+                          }`}
+                        />
+                        <Text
+                          className={`text-[12px] font-outfit-medium ${
+                            isSelected
+                              ? 'text-white font-semibold'
+                              : 'text-slate-700'
+                          }`}
+                        >
+                          {label}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </View>
+            )}
           </View>
-
-          {/* Sub-Group: Kategori Pengeluaran */}
-          {showExpenses && expenseCategories.length > 0 && (
-            <View className="mb-3">
-              <View className="flex-row items-center mb-2">
-                <View className="w-2 h-2 rounded-full bg-rose-500 mr-1.5" />
-                <Text className="text-[11px] font-outfit-bold font-bold text-slate-400 uppercase tracking-wider">
-                  Pengeluaran
-                </Text>
-              </View>
-              <View className="flex-row flex-wrap gap-2">
-                {expenseCategories.map((c) => {
-                  const isSelected = draftCategoryId === c.id;
-                  const label = getCategoryLabel(c);
-                  return (
-                    <TouchableOpacity
-                      key={c.id}
-                      activeOpacity={0.7}
-                      onPress={() => setDraftCategoryId(c.id)}
-                      className={`px-3 py-1.5 rounded-xl border flex-row items-center ${
-                        isSelected
-                          ? 'bg-[#006A4E] border-[#006A4E]'
-                          : 'bg-slate-50 border-slate-200/80 active:bg-slate-100'
-                      }`}
-                    >
-                      <View
-                        className={`w-1.5 h-1.5 rounded-full mr-1.5 ${
-                          isSelected ? 'bg-white' : 'bg-rose-400'
-                        }`}
-                      />
-                      <Text
-                        className={`text-[12px] font-outfit-medium ${
-                          isSelected
-                            ? 'text-white font-semibold'
-                            : 'text-slate-700'
-                        }`}
-                      >
-                        {label}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            </View>
-          )}
-
-          {/* Sub-Group: Kategori Pemasukan */}
-          {showIncomes && incomeCategories.length > 0 && (
-            <View className="mb-2">
-              <View className="flex-row items-center mb-2">
-                <View className="w-2 h-2 rounded-full bg-emerald-500 mr-1.5" />
-                <Text className="text-[11px] font-outfit-bold font-bold text-slate-400 uppercase tracking-wider">
-                  Pemasukan
-                </Text>
-              </View>
-              <View className="flex-row flex-wrap gap-2">
-                {incomeCategories.map((c) => {
-                  const isSelected = draftCategoryId === c.id;
-                  const label = getCategoryLabel(c);
-                  return (
-                    <TouchableOpacity
-                      key={c.id}
-                      activeOpacity={0.7}
-                      onPress={() => setDraftCategoryId(c.id)}
-                      className={`px-3 py-1.5 rounded-xl border flex-row items-center ${
-                        isSelected
-                          ? 'bg-[#006A4E] border-[#006A4E]'
-                          : 'bg-slate-50 border-slate-200/80 active:bg-slate-100'
-                      }`}
-                    >
-                      <View
-                        className={`w-1.5 h-1.5 rounded-full mr-1.5 ${
-                          isSelected ? 'bg-white' : 'bg-emerald-500'
-                        }`}
-                      />
-                      <Text
-                        className={`text-[12px] font-outfit-medium ${
-                          isSelected
-                            ? 'text-white font-semibold'
-                            : 'text-slate-700'
-                        }`}
-                      >
-                        {label}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            </View>
-          )}
-        </View>
+        )}
 
         {/* 3. Urutkan (Sort By) */}
         <View className="mb-2">

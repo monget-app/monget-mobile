@@ -94,7 +94,7 @@ export const PeriodSelectorCard = ({
           onPress={onFilterPress}
           className={`w-10 h-10 rounded-full border items-center justify-center ml-2.5 relative ${
             hasActiveFilters
-              ? 'bg-[#E8F5E9] border-[#006A4E]/30'
+              ? 'bg-[#E8F5E9] border-[#006A4E]/40'
               : 'bg-slate-50 border-slate-100 active:bg-slate-100'
           }`}
         >
@@ -104,7 +104,7 @@ export const PeriodSelectorCard = ({
             color={hasActiveFilters ? '#006A4E' : '#1E293B'}
           />
           {hasActiveFilters && (
-            <View className="w-2.5 h-2.5 rounded-full bg-[#006A4E] absolute -top-0.5 -right-0.5 border-2 border-white" />
+            <View className="w-3 h-3 rounded-full bg-[#006A4E] absolute -top-0.5 -right-0.5 border-2 border-white" />
           )}
         </TouchableOpacity>
       </View>
