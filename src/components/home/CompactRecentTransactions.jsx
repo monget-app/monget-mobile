@@ -10,6 +10,8 @@ import { formatRupiah } from '../../utils';
 export const CompactRecentTransactions = ({
   transactions = [],
   maxItems = 3,
+  filterWalletName = null,
+  onResetFilter,
   onViewAll,
   onItemPress,
 }) => {
@@ -19,9 +21,24 @@ export const CompactRecentTransactions = ({
     <View className="mt-4">
       {/* Header Ringkas */}
       <View className="flex-row items-center justify-between mb-2">
-        <Text className="font-outfit-bold text-[17px] font-bold text-slate-900">
-          Transaksi Terakhir
-        </Text>
+        <View className="flex-row items-center flex-1 mr-2">
+          <Text className="font-outfit-bold text-[17px] font-bold text-slate-900 mr-2">
+            Transaksi Terakhir
+          </Text>
+          {filterWalletName && (
+            <TouchableOpacity
+              activeOpacity={0.7}
+              onPress={onResetFilter}
+              className="bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-full flex-row items-center"
+            >
+              <Text className="text-[11px] font-outfit-bold font-bold text-[#006A4E] mr-1">
+                {filterWalletName}
+              </Text>
+              <Ionicons name="close-circle" size={12} color="#006A4E" />
+            </TouchableOpacity>
+          )}
+        </View>
+
         {transactions.length > 0 && onViewAll && (
           <TouchableOpacity
             activeOpacity={0.7}
@@ -31,7 +48,7 @@ export const CompactRecentTransactions = ({
             <Text className="font-outfit-semibold text-[13px] text-[#059669] mr-0.5">
               Lihat Semua
             </Text>
-            <Ionicons name="chevron-forward" size={14} color="#059669" />
+            <Ionicons name="chevron-forward" size={13} color="#059669" style={{ marginTop: 1.5 }} />
           </TouchableOpacity>
         )}
       </View>
@@ -104,7 +121,9 @@ export const CompactRecentTransactions = ({
       ) : (
         <View className="bg-white rounded-2xl py-3.5 px-4 border border-dashed border-slate-200 items-center justify-center">
           <Text className="text-[12px] font-outfit text-slate-400">
-            Belum ada transaksi. Tekan tombol (+) untuk mencatat!
+            {filterWalletName
+              ? `Belum ada transaksi di dompet ${filterWalletName}.`
+              : 'Belum ada transaksi. Tekan tombol (+) untuk mencatat!'}
           </Text>
         </View>
       )}

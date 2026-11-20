@@ -53,6 +53,7 @@ export const ExportReportModal = ({ visible, onClose }) => {
   // Custom date range state
   const [customStart, setCustomStart] = useState(firstDayOfMonthISO);
   const [customEnd, setCustomEnd] = useState(todayISO);
+  const [activePreset, setActivePreset] = useState(null); // null | 7 | 30 | 90
 
   // Date picker calendar modal state
   const [activePicker, setActivePicker] = useState(null); // null | 'start' | 'end'
@@ -70,30 +71,36 @@ export const ExportReportModal = ({ visible, onClose }) => {
     month: 'long',
     year: 'numeric',
   });
+  const currentMonthShort = now.toLocaleDateString('id-ID', { month: 'short' });
+  const prevMonthShort = prevDate.toLocaleDateString('id-ID', { month: 'short' });
 
   const periodOptions = useMemo(
     () => [
       {
         id: 'current',
         ym: currentYM,
-        label: `Bulan Ini (${currentMonthLabel})`,
+        label: `Bulan Ini (${currentMonthShort})`,
+        fullLabel: `Bulan Ini (${currentMonthLabel})`,
       },
       {
         id: 'previous',
         ym: prevYM,
-        label: `Bulan Lalu (${prevMonthLabel})`,
+        label: `Bulan Lalu (${prevMonthShort})`,
+        fullLabel: `Bulan Lalu (${prevMonthLabel})`,
       },
       {
         id: 'custom',
         label: 'Pilih Tanggal',
+        fullLabel: 'Pilih Tanggal',
       },
       {
         id: 'all',
         ym: 'all',
         label: 'Semua Riwayat',
+        fullLabel: 'Semua Riwayat',
       },
     ],
-    [currentYM, prevYM, currentMonthLabel, prevMonthLabel]
+    [currentYM, prevYM, currentMonthShort, prevMonthShort, currentMonthLabel, prevMonthLabel]
   );
 
   // Hitung cepat jumlah transaksi (real-time preview) saat modal terbuka / periode berganti
@@ -158,6 +165,7 @@ export const ExportReportModal = ({ visible, onClose }) => {
     start.setDate(end.getDate() - (days - 1));
     setCustomStart(formatDateISO(start));
     setCustomEnd(formatDateISO(end));
+    setActivePreset(days);
   };
 
   const handleOpenPicker = (type) => {
@@ -168,6 +176,7 @@ export const ExportReportModal = ({ visible, onClose }) => {
   };
 
   const handleSelectDate = (dayNum) => {
+    setActivePreset(null); // Otomatis netral saat tanggal diubah manual
     const year = calendarDate.getFullYear();
     const month = calendarDate.getMonth();
     const selected = formatDateISO(new Date(year, month, dayNum));
@@ -217,7 +226,7 @@ export const ExportReportModal = ({ visible, onClose }) => {
           yearMonth: activeOption?.ym || 'all',
           startDate: null,
           endDate: null,
-          periodLabel: activeOption?.label || 'Laporan Transaksi',
+          periodLabel: activeOption?.fullLabel || activeOption?.label || 'Laporan Transaksi',
         });
       }
 
@@ -250,14 +259,17 @@ export const ExportReportModal = ({ visible, onClose }) => {
         <TouchableWithoutFeedback onPress={onClose}>
           <View className="flex-1 bg-slate-900/50 justify-end">
             <TouchableWithoutFeedback>
-              <View className="bg-white rounded-t-[32px] px-5 pt-3 pb-8 shadow-2xl max-h-[92%]">
+              <View
+                style={{ maxHeight: '90%' }}
+                className="bg-white rounded-t-[32px] px-5 pt-3 pb-8 shadow-2xl flex-col"
+              >
                 {/* Drag Handle Bar */}
                 <View className="w-12 h-1.5 bg-slate-200 rounded-full self-center mb-3" />
 
                 {/* Header Modal */}
                 <View className="flex-row items-center justify-between pb-1">
                   <Text className="text-[18px] font-outfit-bold font-bold text-slate-900">
-                    Unduh Laporan
+                    Ekspor Laporan
                   </Text>
                   <TouchableOpacity
                     onPress={onClose}
@@ -269,56 +281,42 @@ export const ExportReportModal = ({ visible, onClose }) => {
                 </View>
 
                 <Text className="text-[12px] font-outfit text-slate-400 mb-4 leading-relaxed">
-                  Pilih rentang waktu dan format file laporan transaksi Anda.
+                  Pilih rentang waktu dan format file laporan transaksimu.
                 </Text>
 
-                <ScrollView showsVerticalScrollIndicator={false} className="mb-2">
-                  {/* 1. Pilih Rentang Waktu (Chip Pilihan) */}
-                  <View className="flex-row items-center justify-between mb-2.5">
-                    <Text className="text-[11px] font-outfit-bold font-bold text-slate-400 uppercase tracking-wider">
-                      PILIH RENTANG WAKTU
-                    </Text>
-                    {/* Badge pil jumlah data */}
-                    {!isCountLoading && txCount > 0 && (
-                      <View className="px-2 py-0.5 rounded-full bg-emerald-100/80 border border-emerald-200/60">
-                        <Text className="text-[10px] font-outfit-bold text-[#006A4E]">
-                          {txCount} Data
-                        </Text>
-                      </View>
-                    )}
-                    {isCountLoading && (
-                      <ActivityIndicator size={10} color="#94A3B8" />
-                    )}
-                  </View>
+                <ScrollView
+                  showsVerticalScrollIndicator={false}
+                  style={{ flexShrink: 1 }}
+                  className="mb-2"
+                >
+                  {/* 1. Pilih Rentang Waktu (Chip Pilihan Grid 2x2 Simetris) */}
+                  <Text className="text-[11px] font-outfit-bold font-bold text-slate-400 uppercase tracking-wider mb-2.5">
+                    PILIH RENTANG WAKTU
+                  </Text>
 
-                  <View className="flex-row flex-wrap gap-2 mb-3">
+                  <View className="flex-row flex-wrap justify-between gap-y-2.5 mb-3">
                     {periodOptions.map((opt) => {
                       const isSelected = selectedPeriod === opt.id;
                       return (
                         <TouchableOpacity
                           key={opt.id}
                           activeOpacity={0.7}
-                          onPress={() => setSelectedPeriod(opt.id)}
-                          className={`px-3.5 py-2.5 rounded-2xl border flex-row items-center ${
+                          onPress={() => {
+                            setSelectedPeriod(opt.id);
+                            if (opt.id !== 'custom') {
+                              setActivePreset(null);
+                            }
+                          }}
+                          className={`w-[48.5%] py-2.5 px-3 rounded-2xl border items-center justify-center ${
                             isSelected
-                              ? 'bg-emerald-50/80 border-[#006A4E]'
-                              : 'bg-slate-50 border-slate-200 active:bg-slate-100'
+                              ? 'bg-[#006A4E] border-[#006A4E]'
+                              : 'bg-slate-50 border-slate-200/90 active:bg-slate-100'
                           }`}
                         >
-                          <View
-                            className={`w-3.5 h-3.5 rounded-full border items-center justify-center mr-2 ${
-                              isSelected
-                                ? 'border-[#006A4E] bg-[#006A4E]'
-                                : 'border-slate-300 bg-white'
-                            }`}
-                          >
-                            {isSelected && (
-                              <View className="w-1.5 h-1.5 rounded-full bg-white" />
-                            )}
-                          </View>
                           <Text
+                            numberOfLines={1}
                             className={`text-[12px] font-outfit-bold font-bold ${
-                              isSelected ? 'text-[#006A4E]' : 'text-slate-700'
+                              isSelected ? 'text-white' : 'text-slate-700'
                             }`}
                           >
                             {opt.label}
@@ -331,32 +329,35 @@ export const ExportReportModal = ({ visible, onClose }) => {
                   {/* Kustom Tanggal: Jika dipilih, tampilkan kartu tanggal & preset */}
                   {selectedPeriod === 'custom' && (
                     <View className="bg-slate-50 border border-slate-200/90 rounded-2xl p-3.5 mb-4">
-                      {/* Presets cepat */}
+                      {/* Presets cepat dengan state aktif */}
                       <View className="flex-row items-center gap-x-2 mb-3">
-                        <TouchableOpacity
-                          onPress={() => applyPreset(7)}
-                          className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 active:bg-slate-100"
-                        >
-                          <Text className="text-[10.5px] font-outfit-bold text-slate-600">
-                            7 Hari Terakhir
-                          </Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity
-                          onPress={() => applyPreset(30)}
-                          className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 active:bg-slate-100"
-                        >
-                          <Text className="text-[10.5px] font-outfit-bold text-slate-600">
-                            30 Hari Terakhir
-                          </Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity
-                          onPress={() => applyPreset(90)}
-                          className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 active:bg-slate-100"
-                        >
-                          <Text className="text-[10.5px] font-outfit-bold text-slate-600">
-                            3 Bulan
-                          </Text>
-                        </TouchableOpacity>
+                        {[
+                          { days: 7, label: '7 Hari Terakhir' },
+                          { days: 30, label: '30 Hari Terakhir' },
+                          { days: 90, label: '3 Bulan' },
+                        ].map((p) => {
+                          const isPresetActive = activePreset === p.days;
+                          return (
+                            <TouchableOpacity
+                              key={p.days}
+                              activeOpacity={0.7}
+                              onPress={() => applyPreset(p.days)}
+                              className={`px-2.5 py-1 rounded-lg border ${
+                                isPresetActive
+                                  ? 'bg-emerald-50 border-[#006A4E]'
+                                  : 'bg-white border-slate-200 active:bg-slate-100'
+                              }`}
+                            >
+                              <Text
+                                className={`text-[10.5px] font-outfit-bold font-bold ${
+                                  isPresetActive ? 'text-[#006A4E]' : 'text-slate-600'
+                                }`}
+                              >
+                                {p.label}
+                              </Text>
+                            </TouchableOpacity>
+                          );
+                        })}
                       </View>
 
                       {/* Baris Tanggal Mulai & Tanggal Akhir */}
@@ -477,7 +478,7 @@ export const ExportReportModal = ({ visible, onClose }) => {
 
                 {/* Preview Ringkas: Indikator jumlah data di atas tombol */}
                 {!isCountLoading && txCount > 0 && (
-                  <View className="bg-[#ECFDF5] border border-emerald-200/70 rounded-xl px-3 py-2 mb-2.5 flex-row items-center">
+                  <View className="bg-[#ECFDF5] border border-emerald-200/70 rounded-xl px-3.5 py-2.5 mb-2.5 flex-row items-center">
                     <Ionicons
                       name="document-text-outline"
                       size={15}
@@ -490,7 +491,7 @@ export const ExportReportModal = ({ visible, onClose }) => {
                   </View>
                 )}
                 {!isCountLoading && txCount === 0 && (
-                  <View className="bg-amber-50 border border-amber-200/70 rounded-xl px-3 py-2 mb-2.5 flex-row items-center">
+                  <View className="bg-amber-50 border border-amber-200/70 rounded-xl px-3.5 py-2.5 mb-2.5 flex-row items-center">
                     <Ionicons
                       name="warning-outline"
                       size={15}
@@ -498,29 +499,19 @@ export const ExportReportModal = ({ visible, onClose }) => {
                       style={{ marginRight: 7 }}
                     />
                     <Text className="text-[11.5px] font-outfit-bold text-amber-800">
-                      Tidak ada transaksi pada periode ini
+                      Belum ada transaksi pada periode yang dipilih
                     </Text>
                   </View>
                 )}
 
-                {/* Bottom Actions */}
-                <View className="pt-2 border-t border-slate-100 flex-row items-center gap-x-3">
-                  <TouchableOpacity
-                    activeOpacity={0.7}
-                    onPress={onClose}
-                    className="w-24 py-3 rounded-2xl items-center justify-center border border-slate-200 bg-slate-50 active:bg-slate-100"
-                  >
-                    <Text className="text-[13px] font-outfit-bold font-bold text-slate-600">
-                      Batal
-                    </Text>
-                  </TouchableOpacity>
-
+                {/* Bottom Actions: Full-width button tanpa tombol Batal redundan */}
+                <View className="pt-2 border-t border-slate-100">
                   <TouchableOpacity
                     activeOpacity={0.85}
                     onPress={handleExport}
                     disabled={isExporting || (txCount === 0 && !isCountLoading)}
-                    style={txCount === 0 && !isCountLoading ? { opacity: 0.5 } : undefined}
-                    className="flex-1 py-3 rounded-2xl items-center justify-center bg-[#006A4E] shadow-xs active:opacity-90 flex-row"
+                    style={txCount === 0 && !isCountLoading ? { opacity: 0.45 } : undefined}
+                    className="w-full py-3.5 rounded-2xl items-center justify-center bg-[#006A4E] shadow-xs active:opacity-90 flex-row"
                   >
                     {isExporting ? (
                       <>
@@ -529,7 +520,7 @@ export const ExportReportModal = ({ visible, onClose }) => {
                           color="#FFFFFF"
                           style={{ marginRight: 8 }}
                         />
-                        <Text className="text-[13px] font-outfit-bold font-bold text-white">
+                        <Text className="text-[13.5px] font-outfit-bold font-bold text-white">
                           Menyiapkan Dokumen...
                         </Text>
                       </>
@@ -541,7 +532,7 @@ export const ExportReportModal = ({ visible, onClose }) => {
                           color="#FFFFFF"
                           style={{ marginRight: 6 }}
                         />
-                        <Text className="text-[13px] font-outfit-bold font-bold text-white">
+                        <Text className="text-[13.5px] font-outfit-bold font-bold text-white">
                           Unduh Laporan
                         </Text>
                       </>

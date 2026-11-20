@@ -109,6 +109,7 @@ export const ProfileView = ({
           streak="14 Hari"
           budgetDiscipline="92%"
           isLoggedIn={isLoggedIn}
+          email={user?.email}
           syncFrequency={syncFrequency}
           unsyncedCount={unsyncedCount}
           pendingSyncStatus={pendingSyncStatus}

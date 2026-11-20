@@ -1,18 +1,21 @@
 import React from 'react';
-import { View, Text } from 'react-native';
+import { View, Text, TouchableOpacity } from 'react-native';
 
 export const TargetGoalCard = ({
   title = 'DP Rumah Tangerang',
   percentage = 15,
   collectedAmount = 'Rp 15.000.000',
   targetAmount = 'Rp 100.000.000',
+  onPress,
   className = '',
 }) => {
   const normalizedProgress = Math.min(100, Math.max(0, percentage));
 
   return (
-    <View
-      className={`bg-white rounded-[20px] p-4 border border-slate-200/90 shadow-sm mb-3 ${className}`}
+    <TouchableOpacity
+      activeOpacity={0.8}
+      onPress={onPress}
+      className={`bg-white rounded-[20px] p-4 border border-slate-200/90 shadow-sm mb-3 active:bg-slate-50 ${className}`}
     >
       {/* Top Header Row */}
       <View className="flex-row items-center justify-between mb-2">
@@ -25,7 +28,7 @@ export const TargetGoalCard = ({
 
         {/* Percentage Badge */}
         <View className="bg-emerald-50 px-2.5 py-0.5 rounded-lg items-center justify-center">
-          <Text className="font-outfit-semibold text-emerald-600 font-semibold text-[12px]">
+          <Text className="font-outfit-semibold text-[#006A4E] font-semibold text-[12px]">
             {percentage}%
           </Text>
         </View>
@@ -34,7 +37,7 @@ export const TargetGoalCard = ({
       {/* Progress Bar Track */}
       <View className="w-full h-2 rounded-full bg-slate-100 overflow-hidden my-1">
         <View
-          className="h-full rounded-full bg-emerald-600"
+          className="h-full rounded-full bg-[#006A4E]"
           style={{ width: `${normalizedProgress}%` }}
         />
       </View>
@@ -48,6 +51,6 @@ export const TargetGoalCard = ({
           Target {targetAmount}
         </Text>
       </View>
-    </View>
+    </TouchableOpacity>
   );
 };

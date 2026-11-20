@@ -40,6 +40,7 @@ export const WalletCardsSection = ({
   wallets = [],
   selectedId = 'semua',
   onSelectWallet,
+  onLongPressWallet,
   onManagePress,
   onAddWalletPress,
   isBalanceHidden = false,
@@ -47,40 +48,24 @@ export const WalletCardsSection = ({
 }) => {
   return (
     <View className={`my-3 ${className}`}>
-      {/* 1. Header Bar: 'Dompet Anda' + Tombol Teks 'Kelola' */}
+      {/* 1. Header Bar: 'Dompetmu' + Tombol Teks 'Kelola' */}
       <View className="flex-row items-center justify-between mb-2 px-0.5">
         <Text className="font-outfit-bold text-[18px] font-bold text-slate-900 tracking-tight">
-          Dompet Anda
+          Dompetmu
         </Text>
 
-        <View className="flex-row items-center">
-          {/* Tombol reset filter 'Semua' jika sedang memfilter dompet tertentu */}
-          {selectedId !== 'semua' && (
-            <TouchableOpacity
-              activeOpacity={0.7}
-              onPress={() => onSelectWallet && onSelectWallet('semua')}
-              hitSlop={8}
-              className="mr-3 bg-slate-100 px-2 py-0.5 rounded-full"
-            >
-              <Text className="text-[11px] font-outfit-medium text-slate-600">
-                Semua
-              </Text>
-            </TouchableOpacity>
-          )}
-
-          {/* Tombol teks 'Kelola' di ujung kanan (berdampingan horizontal dengan icon chevron) */}
-          <TouchableOpacity
-            activeOpacity={0.7}
-            onPress={onManagePress}
-            hitSlop={8}
-            className="flex-row items-center py-1 pl-2"
-          >
-            <Text className="font-outfit-semibold text-[13px] text-[#059669] mr-0.5">
-              Kelola
-            </Text>
-            <Ionicons name="chevron-forward" size={14} color="#059669" />
-          </TouchableOpacity>
-        </View>
+        {/* Tombol teks 'Kelola' di ujung kanan (berdampingan horizontal dengan icon chevron) */}
+        <TouchableOpacity
+          activeOpacity={0.7}
+          onPress={onManagePress}
+          hitSlop={8}
+          className="flex-row items-center py-1 pl-2"
+        >
+          <Text className="font-outfit-semibold text-[13px] text-[#059669] mr-0.5">
+            Kelola
+          </Text>
+          <Ionicons name="chevron-forward" size={13} color="#059669" style={{ marginTop: 1.5 }} />
+        </TouchableOpacity>
       </View>
 
       {/* 2. Gaya Horizontal Scroll (Kartu): Kotak-kotak swipe ke samping */}
@@ -103,10 +88,19 @@ export const WalletCardsSection = ({
                   onSelectWallet(isSelected ? 'semua' : wallet.id);
                 }
               }}
+              onLongPress={() => {
+                if (onLongPressWallet) {
+                  onLongPressWallet(wallet);
+                } else if (onManagePress) {
+                  onManagePress();
+                }
+              }}
+              delayLongPress={400}
               style={{
                 backgroundColor: theme.bg,
                 borderColor: isSelected ? '#10B981' : 'transparent',
                 borderWidth: 2,
+                opacity: selectedId !== 'semua' && !isSelected ? 0.7 : 1,
               }}
               className={`w-[140px] h-[80px] rounded-2xl p-3.5 justify-between mr-2.5 shadow-sm ${
                 isSelected ? 'shadow-md ring-2 ring-emerald-400/30' : ''
@@ -115,16 +109,16 @@ export const WalletCardsSection = ({
               {/* Nama Dompet */}
               <Text
                 numberOfLines={1}
-                style={{ color: theme.titleColor }}
+                style={{ color: isSelected ? '#A7F3D0' : '#CBD5E1' }}
                 className="text-[12px] font-outfit-medium font-medium tracking-tight"
               >
                 {wallet.name}
               </Text>
 
-              {/* Rincian Saldo Dompet */}
+              {/* Rincian Saldo Dompet: Saat aktif hijau mint, saat tidak aktif putih bersih seragam */}
               <Text
                 numberOfLines={1}
-                style={{ color: theme.amountColor }}
+                style={{ color: isSelected ? '#34D399' : '#FFFFFF' }}
                 className="text-[15px] font-outfit-bold font-bold"
               >
                 {isBalanceHidden

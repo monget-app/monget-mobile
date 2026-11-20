@@ -111,7 +111,7 @@ export default function NotificationScreen() {
         setIsSyncModalOpen(true);
       }, 250);
     } else if (notif.type === 'summary') {
-      // Arahkan ke tab Profil untuk melihat atau unduh laporan
+      // Arahkan ke tab Profil untuk melihat atau ekspor laporan
       handleGoBack();
       setTimeout(() => {
         setGlobalActiveTab('profil');
@@ -149,21 +149,21 @@ export default function NotificationScreen() {
           activeOpacity={0.7}
           onPress={handleMarkAllRead}
           disabled={unreadCount === 0}
-          className={`py-1.5 px-3 rounded-xl border flex-row items-center ${
+          className={`py-1.5 px-3.5 rounded-full border flex-row items-center ${
             unreadCount > 0
               ? 'bg-emerald-50 active:bg-emerald-100 border-emerald-200/70'
-              : 'bg-slate-50 border-slate-200/60 opacity-40'
+              : 'bg-slate-50 border-slate-200/60 opacity-60'
           }`}
         >
           <Ionicons
-            name="checkmark-done"
+            name="checkmark"
             size={14}
             color={unreadCount > 0 ? '#006A4E' : '#94A3B8'}
             style={{ marginRight: 4 }}
           />
           <Text
-            className={`text-[11.5px] font-outfit-bold font-bold ${
-              unreadCount > 0 ? 'text-[#006A4E]' : 'text-slate-400'
+            className={`text-[11.5px] font-outfit-medium ${
+              unreadCount > 0 ? 'text-[#006A4E] font-bold' : 'text-slate-400'
             }`}
           >
             Tandai Dibaca
@@ -172,18 +172,19 @@ export default function NotificationScreen() {
       </View>
 
       {/* 2. Filter Tabs dengan Badge Konsisten */}
-      <View className="flex-row items-center px-5 pt-3 pb-2.5 gap-x-2 bg-white border-b border-slate-100/80">
+      <View className="flex-row items-center px-5 pt-3 pb-3 gap-x-2 bg-white border-b border-slate-100/60">
         <TouchableOpacity
+          activeOpacity={0.7}
           onPress={() => setActiveTab('all')}
-          className={`px-3 py-1.5 rounded-full border flex-row items-center ${
+          className={`px-4 py-2 rounded-full border flex-row items-center ${
             activeTab === 'all'
               ? 'bg-[#006A4E] border-[#006A4E]'
               : 'bg-white border-slate-200/90'
           }`}
         >
           <Text
-            className={`text-[12px] font-outfit-medium ${
-              activeTab === 'all' ? 'text-white font-semibold' : 'text-slate-700'
+            className={`text-[12.5px] font-outfit-medium ${
+              activeTab === 'all' ? 'text-white font-bold' : 'text-slate-700'
             }`}
           >
             Semua
@@ -206,16 +207,17 @@ export default function NotificationScreen() {
         </TouchableOpacity>
 
         <TouchableOpacity
+          activeOpacity={0.7}
           onPress={() => setActiveTab('budget')}
-          className={`px-3 py-1.5 rounded-full border flex-row items-center ${
+          className={`px-4 py-2 rounded-full border flex-row items-center ${
             activeTab === 'budget'
               ? 'bg-[#006A4E] border-[#006A4E]'
               : 'bg-white border-slate-200/90'
           }`}
         >
           <Text
-            className={`text-[12px] font-outfit-medium ${
-              activeTab === 'budget' ? 'text-white font-semibold' : 'text-slate-700'
+            className={`text-[12.5px] font-outfit-medium ${
+              activeTab === 'budget' ? 'text-white font-bold' : 'text-slate-700'
             }`}
           >
             Jatah Bulanan
@@ -238,16 +240,17 @@ export default function NotificationScreen() {
         </TouchableOpacity>
 
         <TouchableOpacity
+          activeOpacity={0.7}
           onPress={() => setActiveTab('sync')}
-          className={`px-3 py-1.5 rounded-full border flex-row items-center ${
+          className={`px-4 py-2 rounded-full border flex-row items-center ${
             activeTab === 'sync'
               ? 'bg-[#006A4E] border-[#006A4E]'
               : 'bg-white border-slate-200/90'
           }`}
         >
           <Text
-            className={`text-[12px] font-outfit-medium ${
-              activeTab === 'sync' ? 'text-white font-semibold' : 'text-slate-700'
+            className={`text-[12.5px] font-outfit-medium ${
+              activeTab === 'sync' ? 'text-white font-bold' : 'text-slate-700'
             }`}
           >
             Sinkronisasi
@@ -270,10 +273,15 @@ export default function NotificationScreen() {
         </TouchableOpacity>
       </View>
 
-      {/* 3. Daftar Notifikasi atau Kartu Status Terkendali Aman (Empty State Positif) */}
+      {/* 3. Daftar Notifikasi atau Empty State Sesuai Desain */}
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 14, paddingBottom: 32 }}
+        contentContainerStyle={{
+          flexGrow: 1,
+          paddingHorizontal: 20,
+          paddingTop: 14,
+          paddingBottom: 32,
+        }}
         refreshControl={
           <RefreshControl
             refreshing={isRefreshing}
@@ -284,24 +292,25 @@ export default function NotificationScreen() {
         }
       >
         {filteredNotifications.length === 0 ? (
-          <View className="bg-white rounded-[24px] p-5 border border-slate-200/80 shadow-xs">
-            <View className="flex-row items-start">
-              <View className="w-11 h-11 rounded-2xl bg-emerald-100 items-center justify-center mr-3.5 mt-0.5">
-                <Ionicons name="shield-checkmark" size={22} color="#006A4E" />
+          <View className="flex-1 items-center justify-center -mt-16 px-4">
+            {/* Lingkaran Ikon Lonceng Dicoret dengan Sparkles Aksen Mint */}
+            <View className="relative items-center justify-center mb-5">
+              <View className="w-20 h-20 rounded-full bg-slate-100/90 items-center justify-center">
+                <Ionicons name="notifications-off-outline" size={32} color="#64748B" />
               </View>
-
-              <View className="flex-1">
-                <Text className="text-[10.5px] font-outfit-bold font-bold text-slate-400 uppercase tracking-wider mb-1">
-                  MONGET CARE
-                </Text>
-                <Text className="text-[15px] font-outfit-bold font-bold text-slate-900 mb-1.5">
-                  Keuangan Terkendali Aman
-                </Text>
-                <Text className="text-[12.5px] font-outfit text-slate-600 leading-relaxed">
-                  Belum ada peringatan jatah ataupun kendala sinkronisasi. Pertahankan kebiasaan catat sat-set setiap hari!
-                </Text>
-              </View>
+              {/* Dot aksen dekoratif */}
+              <View className="w-2 h-2 rounded-full bg-[#A7F3D0] absolute top-1 -right-1" />
+              <View className="w-1.5 h-1.5 rounded-full bg-[#A7F3D0] absolute bottom-2 -left-2" />
             </View>
+
+            {/* Judul Empty State */}
+            <Text className="text-[16px] font-outfit-bold font-bold text-slate-900 mb-2 text-center">
+              Belum ada notifikasi
+            </Text>
+
+            {/* Deskripsi Empty State */}
+            <Text className="text-[13px] font-outfit text-slate-500 text-center leading-relaxed max-w-[270px]">
+            </Text>
           </View>
         ) : (
           <View className="gap-y-3">

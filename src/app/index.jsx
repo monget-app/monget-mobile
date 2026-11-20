@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, ScrollView, Text, TouchableOpacity } from 'react-native';
+import { View, ScrollView, Text, TouchableOpacity, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -62,14 +62,9 @@ export default function HomeScreen() {
 
   const [selectedDetailTx, setSelectedDetailTx] = useState(null);
 
-  // Saldo dinamis: Total seluruh dompet jika 'semua', atau saldo dompet spesifik
+  // Pola A (Paling Aman): Kartu saldo utama selalu menampilkan total seluruh dompet
   const activeWalletObj = wallets.find((w) => w.id === selectedWallet);
-  const displayedBalance =
-    selectedWallet === 'semua'
-      ? saldoUtama
-      : activeWalletObj
-      ? activeWalletObj.balance
-      : 0;
+  const displayedBalance = saldoUtama;
 
   // Transaksi dinamis berdasarkan dompet yang difilter
   const displayedTransactions =
@@ -128,7 +123,7 @@ export default function HomeScreen() {
           contentContainerStyle={{
             paddingHorizontal: 20,
             paddingTop: 12,
-            paddingBottom: 36,
+            paddingBottom: 96,
           }}
         >
           {/* Main Balance Card (State saldoUtama / saldo dompet dari Zustand) */}
@@ -144,6 +139,7 @@ export default function HomeScreen() {
             wallets={wallets}
             selectedId={selectedWallet}
             onSelectWallet={setSelectedWallet}
+            onLongPressWallet={() => setIsManageWalletsVisible(true)}
             onManagePress={() => setIsManageWalletsVisible(true)}
             onAddWalletPress={() => setIsAddWalletVisible(true)}
             isBalanceHidden={isBalanceHidden}
@@ -153,6 +149,8 @@ export default function HomeScreen() {
           <CompactRecentTransactions
             transactions={displayedTransactions}
             maxItems={3}
+            filterWalletName={selectedWallet !== 'semua' ? activeWalletObj?.name : null}
+            onResetFilter={() => setSelectedWallet('semua')}
             onViewAll={() => setCurrentTab('riwayat')}
             onItemPress={(tx) => setSelectedDetailTx(tx)}
           />
@@ -168,10 +166,10 @@ export default function HomeScreen() {
                 activeOpacity={0.7}
                 className="flex-row items-center py-1 px-2 -mr-2"
               >
-                <Text className="text-[13px] font-outfit-semibold font-semibold text-emerald-600 mr-0.5">
+                <Text className="text-[13px] font-outfit-semibold font-semibold text-[#059669] mr-0.5">
                   Atur
                 </Text>
-                <Ionicons name="chevron-forward" size={14} color="#059669" />
+                <Ionicons name="chevron-forward" size={13} color="#059669" style={{ marginTop: 1.5 }} />
               </TouchableOpacity>
             </View>
 
@@ -208,9 +206,26 @@ export default function HomeScreen() {
 
           {/* Section: Target Masa Depan */}
           <View className="mt-4">
-            <Text className="font-outfit-bold text-[18px] font-bold text-slate-900 mb-3">
-              Target Masa Depan
-            </Text>
+            <View className="flex-row items-center justify-between mb-3">
+              <Text className="font-outfit-bold text-[18px] font-bold text-slate-900">
+                Target Masa Depan
+              </Text>
+              <TouchableOpacity
+                onPress={() =>
+                  Alert.alert(
+                    'Target Masa Depan',
+                    'Fitur kelola target masa depan akan segera hadir untuk membantumu menabung lebih terarah!'
+                  )
+                }
+                activeOpacity={0.7}
+                className="flex-row items-center py-1 px-2 -mr-2"
+              >
+                <Text className="text-[13px] font-outfit-semibold font-semibold text-[#059669] mr-0.5">
+                  Atur
+                </Text>
+                <Ionicons name="chevron-forward" size={13} color="#059669" style={{ marginTop: 1.5 }} />
+              </TouchableOpacity>
+            </View>
 
             {DEFAULT_GOAL_ITEMS.map((goal) => (
               <TargetGoalCard
@@ -219,6 +234,14 @@ export default function HomeScreen() {
                 percentage={goal.percentage}
                 collectedAmount={formatRupiah(goal.collectedAmount)}
                 targetAmount={formatRupiah(goal.targetAmount)}
+                onPress={() =>
+                  Alert.alert(
+                    goal.title,
+                    `Terkumpul ${formatRupiah(goal.collectedAmount)} dari target ${formatRupiah(
+                      goal.targetAmount
+                    )} (${goal.percentage}%). Alokasikan tabungan dengan mudah segera!`
+                  )
+                }
               />
             ))}
           </View>

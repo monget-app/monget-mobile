@@ -8,6 +8,7 @@ export const ProfileHeroCard = ({
   streak = '14 Hari',
   budgetDiscipline = '92%',
   isLoggedIn = false,
+  email = 'sipalinghemat@gmail.com',
   syncFrequency = 'auto',
   unsyncedCount = 0,
   pendingSyncStatus = null,
@@ -21,10 +22,6 @@ export const ProfileHeroCard = ({
     manual: 'Manual',
   };
 
-  const statusLabel = isLoggedIn
-    ? 'Akun Cloud Terhubung'
-    : 'Pengguna Lokal (Offline)';
-
   return (
     <View className="bg-[#006A4E] rounded-[32px] p-5 shadow-lg shadow-emerald-950/25 mb-5 relative overflow-hidden">
       {/* Background Subtle Accent Circle */}
@@ -37,7 +34,7 @@ export const ProfileHeroCard = ({
           <Ionicons name="happy-outline" size={30} color="#FFFFFF" />
         </View>
 
-        {/* Name, PRO Badge, and Online/Offline Status */}
+        {/* Name, PRO Badge, and Online/Offline Status / Email */}
         <View className="flex-1">
           <View className="flex-row items-center">
             <Text
@@ -55,14 +52,18 @@ export const ProfileHeroCard = ({
           </View>
 
           <View className="flex-row items-center mt-0.5">
-            <View
-              className={`w-2 h-2 rounded-full mr-1.5 ${
-                isLoggedIn ? 'bg-[#34D399]' : 'bg-[#00BC5C]'
-              }`}
-            />
-            <Text className="text-xs font-outfit text-emerald-100/90">
-              {statusLabel}
-            </Text>
+            {isLoggedIn ? (
+              <Text className="text-xs font-outfit text-emerald-100/90">
+                {email || 'sipalinghemat@gmail.com'}
+              </Text>
+            ) : (
+              <>
+                <View className="w-2 h-2 rounded-full mr-1.5 bg-[#00BC5C]" />
+                <Text className="text-xs font-outfit text-emerald-100/90">
+                  Pengguna Lokal (Offline)
+                </Text>
+              </>
+            )}
           </View>
         </View>
       </View>
@@ -118,14 +119,14 @@ export const ProfileHeroCard = ({
                   ellipsizeMode="tail"
                   className="font-outfit-bold text-[12px] font-bold text-white"
                 >
-                  Data belum dicadang
+                  Backup belum aktif
                 </Text>
                 <Text
                   numberOfLines={1}
                   ellipsizeMode="tail"
                   className="text-[10px] font-outfit text-emerald-200/80 mt-0.5"
                 >
-                  Amankan catatan sat-set Anda
+                  Simpan catatanmu ke cloud
                 </Text>
               </View>
             </View>
@@ -133,10 +134,10 @@ export const ProfileHeroCard = ({
             <TouchableOpacity
               activeOpacity={0.85}
               onPress={onLoginSyncPress}
-              className="bg-white rounded-full px-4 py-2 shadow-xs active:bg-slate-100"
+              className="bg-white rounded-full px-4 py-1.5 shadow-xs active:bg-slate-100"
             >
               <Text className="text-[#006A4E] font-outfit-bold text-[12px] font-bold">
-                Login & Sync
+                Backup
               </Text>
             </TouchableOpacity>
           </>
@@ -178,7 +179,7 @@ export const ProfileHeroCard = ({
               <Text className="text-[#006A4E] font-outfit-bold text-[11px] font-bold mr-1">
                 Atur Sync
               </Text>
-              <Ionicons name="chevron-forward" size={12} color="#006A4E" />
+              <Ionicons name="chevron-forward" size={12} color="#006A4E" style={{ marginTop: 1 }} />
             </TouchableOpacity>
           </>
         )}

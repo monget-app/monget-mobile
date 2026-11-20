@@ -58,7 +58,7 @@ export const useAppStore = create((set, get) => ({
 
   // State Autentikasi & Sinkronisasi Cloud
   isLoggedIn: false,
-  user: null, // { id: 'usr_local_pro', name: 'Si Paling Hemat', email: 'palinghemat@monget.app' }
+  user: null, // { id: 'usr_local_pro', name: 'Si Paling Hemat', email: 'sipalinghemat@gmail.com' }
   syncFrequency: 'auto', // 'auto' | 'daily' | 'weekly' | 'manual'
   lastSyncTime: null,
   isSyncing: false,
@@ -139,7 +139,7 @@ export const useAppStore = create((set, get) => ({
     const user = userData || {
       id: 'usr_local_pro',
       name: 'Si Paling Hemat',
-      email: 'palinghemat@monget.app',
+      email: 'sipalinghemat@gmail.com',
     };
     set({
       isLoggedIn: true,
