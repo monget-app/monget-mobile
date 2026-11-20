@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { View, ScrollView, Text, Alert, TouchableOpacity } from 'react-native';
+import { View, ScrollView, Text, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
 // Component Barrel Imports
@@ -26,6 +27,7 @@ import { formatRupiah } from '../utils';
 import { useAppStore } from '../store';
 
 export default function HomeScreen() {
+  const router = useRouter();
   // Ambil state (saldoUtama, riwayatTransaksi, wallets, daftarBudget) dan action (refreshHomeData) dari Zustand Store
   const {
     saldoUtama,
@@ -37,15 +39,27 @@ export default function HomeScreen() {
     deleteTransaction,
     isBalanceHidden,
     toggleBalanceVisibility,
+    activeTab: globalActiveTab,
+    setActiveTab: setGlobalActiveTab,
+    isManageCategoriesModalOpen,
+    setIsManageCategoriesModalOpen,
+    isSyncModalOpen,
+    setIsSyncModalOpen,
   } = useAppStore();
 
   const [selectedWallet, setSelectedWallet] = useState('semua');
-  const [currentTab, setCurrentTab] = useState('beranda');
+  const currentTab = globalActiveTab || 'beranda';
+  const setCurrentTab = (tab) => setGlobalActiveTab(tab);
+
   const [isTransactionModalVisible, setIsTransactionModalVisible] = useState(false);
   const [isManageWalletsVisible, setIsManageWalletsVisible] = useState(false);
-  const [isManageCategoriesVisible, setIsManageCategoriesVisible] = useState(false);
+  const isManageCategoriesVisible = isManageCategoriesModalOpen;
+  const setIsManageCategoriesVisible = (open) => setIsManageCategoriesModalOpen(open);
+
   const [isAddWalletVisible, setIsAddWalletVisible] = useState(false);
-  const [isSyncSettingsVisible, setIsSyncSettingsVisible] = useState(false);
+  const isSyncSettingsVisible = isSyncModalOpen;
+  const setIsSyncSettingsVisible = (open) => setIsSyncModalOpen(open);
+
   const [selectedDetailTx, setSelectedDetailTx] = useState(null);
 
   // Saldo dinamis: Total seluruh dompet jika 'semua', atau saldo dompet spesifik
@@ -74,11 +88,7 @@ export default function HomeScreen() {
   };
 
   const handleNotificationPress = () => {
-    Alert.alert(
-      'Notifikasi MonGet',
-      'Tidak ada peringatan kritis baru saat ini. Keuanganmu terpantau aman!',
-      [{ text: 'Oke' }]
-    );
+    router.push('/notifications');
   };
 
   const handleCloudSync = () => {

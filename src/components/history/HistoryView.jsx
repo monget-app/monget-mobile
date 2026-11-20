@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { View, Text, ScrollView, Alert, TouchableOpacity } from 'react-native';
+import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { HistoryHeader } from './HistoryHeader';
 import { PeriodSelectorCard } from './PeriodSelectorCard';
@@ -418,8 +419,9 @@ export const HistoryView = ({
     );
   };
 
+  const router = useRouter();
   const handleNotification = () => {
-    Alert.alert('Notifikasi', 'Tidak ada peringatan baru pada riwayat transaksi.');
+    router.push('/notifications');
   };
 
   return (

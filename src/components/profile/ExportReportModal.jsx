@@ -402,15 +402,15 @@ export const ExportReportModal = ({ visible, onClose }) => {
 
                   {/* Catatan jika memilih Semua Riwayat & PDF */}
                   {selectedPeriod === 'all' && selectedFormat === 'pdf' && (
-                    <View className="bg-amber-50 border border-amber-200/80 rounded-xl p-2.5 mb-3 flex-row items-start">
+                    <View className="bg-amber-50 border border-amber-200/80 rounded-xl p-2.5 mb-3 flex-row items-center">
                       <Ionicons
                         name="information-circle"
-                        size={16}
+                        size={15}
                         color="#D97706"
-                        style={{ marginTop: 1, marginRight: 6 }}
+                        style={{ marginRight: 7 }}
                       />
-                      <Text className="text-[11px] font-outfit text-amber-800 flex-1 leading-relaxed">
-                        Jika catatan transaksi sangat banyak, format Spreadsheet (.CSV) disarankan agar proses unduh lebih instan dan tidak membebani memori.
+                      <Text className="text-[11px] font-outfit text-amber-800 flex-1 leading-snug">
+                        Untuk seluruh riwayat, format <Text className="font-outfit-bold font-bold">CSV</Text> lebih disarankan agar unduhan lebih cepat dan ringan.
                       </Text>
                     </View>
                   )}

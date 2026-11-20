@@ -1,7 +1,7 @@
 import React from 'react';
-import { View, Text, TouchableOpacity } from 'react-native';
+import { View, Text } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { CloudSyncButton } from '../common/CloudSyncButton';
+import { CloudSyncButton, NotificationBellButton } from '../common';
 
 export const HistoryHeader = ({
   onCloudPress,
@@ -25,13 +25,7 @@ export const HistoryHeader = ({
         <CloudSyncButton onPress={onCloudPress} />
 
         {/* Notification Bell */}
-        <TouchableOpacity
-          activeOpacity={0.7}
-          onPress={onNotificationPress}
-          className="w-10 h-10 rounded-full bg-slate-50 items-center justify-center border border-slate-100 relative"
-        >
-          <Ionicons name="notifications-outline" size={21} color="#0F172A" />
-        </TouchableOpacity>
+        <NotificationBellButton onPress={onNotificationPress} />
       </View>
     </View>
   );

@@ -65,6 +65,17 @@ export const useAppStore = create((set, get) => ({
   pendingSyncCount: 0,
   pendingSyncStatus: null, // { total, unsyncedWallets, unsyncedCategories, unsyncedTransactions, isOnlyTransactions, labelText }
 
+  // State Notifikasi (Daftar ID notifikasi yang sudah dibaca)
+  readNotificationIds: [],
+
+  // Global Navigation & Modal Triggers (untuk deep-linking antar layar / notifikasi)
+  activeTab: 'beranda',
+  isManageCategoriesModalOpen: false,
+  isSyncModalOpen: false,
+  setActiveTab: (tab) => set({ activeTab: tab }),
+  setIsManageCategoriesModalOpen: (isOpen) => set({ isManageCategoriesModalOpen: isOpen }),
+  setIsSyncModalOpen: (isOpen) => set({ isSyncModalOpen: isOpen }),
+
   /**
    * Memuat semua pengaturan aplikasi dari tabel app_settings di SQLite saat aplikasi start
    */
@@ -80,6 +91,9 @@ export const useAppStore = create((set, get) => ({
       const user = saved.user || null;
       const syncFrequency = saved.syncFrequency || 'auto';
       const lastSyncTime = saved.lastSyncTime || null;
+      const readNotifs = Array.isArray(saved.readNotificationIds)
+        ? saved.readNotificationIds
+        : [];
 
       set({
         preferences: prefs,
@@ -89,6 +103,7 @@ export const useAppStore = create((set, get) => ({
         user,
         syncFrequency,
         lastSyncTime,
+        readNotificationIds: readNotifs,
         isSettingsHydrated: true,
       });
     } catch (err) {
@@ -172,6 +187,28 @@ export const useAppStore = create((set, get) => ({
     if (get().isLoggedIn && get().syncFrequency === 'auto') {
       get().triggerSync();
     }
+  },
+
+  /**
+   * Menandai satu notifikasi telah dibaca
+   */
+  markNotificationAsRead: async (notifId) => {
+    const current = get().readNotificationIds || [];
+    if (!current.includes(notifId)) {
+      const updated = [...current, notifId];
+      set({ readNotificationIds: updated });
+      await saveAppSetting('readNotificationIds', updated);
+    }
+  },
+
+  /**
+   * Menandai semua notifikasi telah dibaca
+   */
+  markAllNotificationsAsRead: async (notifIds) => {
+    const current = get().readNotificationIds || [];
+    const uniqueIds = Array.from(new Set([...current, ...notifIds]));
+    set({ readNotificationIds: uniqueIds });
+    await saveAppSetting('readNotificationIds', uniqueIds);
   },
 
   /**
