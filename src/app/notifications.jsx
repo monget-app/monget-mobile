@@ -220,7 +220,7 @@ export default function NotificationScreen() {
               activeTab === 'budget' ? 'text-white font-bold' : 'text-slate-700'
             }`}
           >
-            Jatah Bulanan
+            Budget Bulanan
           </Text>
           {budgetCount > 0 && (
             <View
@@ -366,7 +366,7 @@ export default function NotificationScreen() {
                       <View className="flex-row items-center pt-1 border-t border-slate-100">
                         <Text className="text-[11px] font-outfit-bold font-bold text-[#006A4E] mr-1">
                           {item.type === 'budget'
-                            ? 'Buka Kategori & Jatah'
+                            ? 'Buka Kategori & Budget'
                             : item.type === 'sync'
                             ? 'Buka Pengaturan Sync'
                             : 'Lihat Laporan'}

@@ -292,7 +292,7 @@ export const useAppStore = create((set, get) => ({
   },
 
   /**
-   * Menambahkan kategori baru ke database SQLite beserta jatah bulanan (monthly_budget).
+   * Menambahkan kategori baru ke database SQLite beserta budget bulanan (monthly_budget).
    * Mendukung tipe 'expense' (Pengeluaran) atau 'income' (Pemasukan).
    */
   addCategory: async (name, type = 'expense', monthlyBudget = 0) => {
@@ -308,7 +308,7 @@ export const useAppStore = create((set, get) => ({
   },
 
   /**
-   * Memperbarui nama, tipe, dan/atau jatah bulanan (monthly_budget) kategori di SQLite.
+   * Memperbarui nama, tipe, dan/atau budget bulanan (monthly_budget) kategori di SQLite.
    */
   editCategory: async (id, newName, newType = null, monthlyBudget = null) => {
     try {

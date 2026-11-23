@@ -1,14 +1,15 @@
 import React from 'react';
-import { View, Text } from 'react-native';
+import { View, Text, TouchableOpacity } from 'react-native';
 import { formatRupiah } from '../../utils';
 
 /**
- * Komponen Kartu Jatah Bulan Ini (BudgetItemCard)
+ * Komponen Kartu Budget Bulan Ini (BudgetItemCard)
  * Menampilkan progress penggunaan anggaran per kategori secara live dari SQLite:
  * - Kiri atas: Nama Kategori
  * - Kanan atas: Sisa kuota (atau 'Lewat Rp X' dengan teks merah jika boncos)
  * - Tengah: Progress bar dengan warna adaptif (Hijau < 75%, Kuning 75-99%, Merah >= 100%)
- * - Bawah: Detail nominal terpakai vs total limit jatah
+ * - Bawah: Detail nominal terpakai vs total limit budget
+ * - Interaksi: Dapat diklik (onPress) untuk membuka bottom sheet rincian budget kategori
  */
 export const BudgetItemCard = (props) => {
   const budget = props.budget || props;
@@ -23,13 +24,16 @@ export const BudgetItemCard = (props) => {
 
   const isBalanceHidden = props.isBalanceHidden ?? budget.isBalanceHidden ?? false;
   const className = props.className || '';
+  const onPress = props.onPress;
 
   const isOverBudget = remaining < 0;
   const clampedProgress = Math.min(100, Math.max(0, usageRatio));
 
   return (
-    <View
-      className={`bg-white rounded-[22px] p-4 border border-slate-100 shadow-sm mb-3 ${className}`}
+    <TouchableOpacity
+      activeOpacity={0.75}
+      onPress={() => onPress && onPress(budget)}
+      className={`bg-white rounded-[22px] p-4 border border-slate-100 shadow-sm mb-3 active:bg-slate-50/80 ${className}`}
     >
       {/* 1. Baris Atas: Nama Kategori & Sisa / Lewat Anggaran */}
       <View className="flex-row items-center justify-between">
@@ -74,7 +78,7 @@ export const BudgetItemCard = (props) => {
           dari {isBalanceHidden ? '••••' : formatRupiah(budgetLimit)} ({usageRatio}%)
         </Text>
       </View>
-    </View>
+    </TouchableOpacity>
   );
 };
 

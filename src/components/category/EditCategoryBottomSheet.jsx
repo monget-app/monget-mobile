@@ -159,7 +159,7 @@ const EditCategoryContent = ({ category, onClose, onSuccess }) => {
               Ubah Kategori
             </Text>
             <Text style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>
-              Sesuaikan nama, tipe, dan jatah bulanan kategori ini.
+              Sesuaikan nama, tipe, dan budget bulanan kategori ini.
             </Text>
           </View>
 
@@ -344,7 +344,7 @@ const EditCategoryContent = ({ category, onClose, onSuccess }) => {
             </View>
           </View>
 
-          {/* 3. Field: Jatah Bulanan / Budget (Khusus Pengeluaran) */}
+          {/* 3. Field: Budget Bulanan / Budget (Khusus Pengeluaran) */}
           {editedType === 'expense' && (
             <View style={{ marginBottom: 12 }}>
               <View
@@ -362,7 +362,7 @@ const EditCategoryContent = ({ category, onClose, onSuccess }) => {
                     color: '#334155',
                   }}
                 >
-                  Jatah Bulanan / Budget (Opsional)
+                  Budget Bulanan / Budget (Opsional)
                 </Text>
                 <Text style={{ fontSize: 11, color: '#94A3B8' }}>
                   Kosongkan jika tanpa limit

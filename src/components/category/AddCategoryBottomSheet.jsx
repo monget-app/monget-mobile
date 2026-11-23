@@ -352,7 +352,7 @@ const AddCategoryContent = ({ defaultType, onClose, onSuccess }) => {
             </View>
           </View>
 
-          {/* 3. Field: Jatah Bulanan / Budget (Khusus Pengeluaran) */}
+          {/* 3. Field: Budget Bulanan / Budget (Khusus Pengeluaran) */}
           {categoryType === 'expense' && (
             <View style={{ marginBottom: 12 }}>
               <View
@@ -370,7 +370,7 @@ const AddCategoryContent = ({ defaultType, onClose, onSuccess }) => {
                     color: '#334155',
                   }}
                 >
-                  Jatah Bulanan / Budget (Opsional)
+                  Budget Bulanan / Budget (Opsional)
                 </Text>
                 <Text style={{ fontSize: 11, color: '#94A3B8' }}>
                   Kosongkan jika tanpa limit

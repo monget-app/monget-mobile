@@ -5,7 +5,7 @@ import { formatRupiah } from '../../utils';
 
 /**
  * Komponen ringkas (compact) untuk menampilkan 2-3 transaksi terbaru di Beranda.
- * Dirancang hemat ruang vertikal agar jatah bulanan & target masa depan tetap terlihat.
+ * Dirancang hemat ruang vertikal agar budget bulanan & target masa depan tetap terlihat.
  */
 export const CompactRecentTransactions = ({
   transactions = [],

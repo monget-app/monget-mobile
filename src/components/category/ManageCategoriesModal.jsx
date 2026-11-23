@@ -214,7 +214,7 @@ export const ManageCategoriesModal = ({ visible, onClose }) => {
               lineHeight: 18,
             }}
           >
-            Atur kategori transaksi serta tentukan batas jatah bulanan (budget) untuk menjaga pengeluaranmu tetap aman.
+            Atur kategori transaksi serta tentukan batas budget bulanan (budget) untuk menjaga pengeluaranmu tetap aman.
           </Text>
 
           {/* Segmented Filter Tab: Pengeluaran vs Pemasukan */}
@@ -492,8 +492,8 @@ export const ManageCategoriesModal = ({ visible, onClose }) => {
                     {`${item.transaction_count || 0} transaksi`}
                     {item.type === 'expense'
                       ? item.monthly_budget > 0
-                        ? ` • Jatah: Rp ${formatRupiah(item.monthly_budget, false)}/bln`
-                        : ' • Tanpa batas jatah'
+                        ? ` • Budget: Rp ${formatRupiah(item.monthly_budget, false)}/bln`
+                        : ' • Tanpa batas budget'
                       : ''}
                   </Text>
                 </View>

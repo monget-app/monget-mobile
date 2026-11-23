@@ -9,13 +9,17 @@ import {
   BalanceCard,
   WalletCardsSection,
   BudgetItemCard,
+  BudgetDetailBottomSheet,
   TargetGoalCard,
   CompactRecentTransactions,
 } from '../components/home';
 import { BottomTabBar, AppHeader } from '../components/navigation';
 import { AddTransactionModal, TransactionDetailModal } from '../components/transaction';
 import { ManageWalletsModal, AddWalletBottomSheet } from '../components/wallet';
-import { ManageCategoriesModal } from '../components/category';
+import {
+  ManageCategoriesModal,
+  EditCategoryBottomSheet,
+} from '../components/category';
 import { HistoryView } from '../components/history';
 import { AnalyticsView } from '../components/analytics';
 import { ProfileView } from '../components/profile';
@@ -33,6 +37,7 @@ export default function HomeScreen() {
     saldoUtama,
     riwayatTransaksi,
     wallets,
+    categories,
     daftarBudget,
     refreshHomeData,
     setEditingTransaction,
@@ -61,6 +66,9 @@ export default function HomeScreen() {
   const setIsSyncSettingsVisible = (open) => setIsSyncModalOpen(open);
 
   const [selectedDetailTx, setSelectedDetailTx] = useState(null);
+  const [selectedBudgetDetail, setSelectedBudgetDetail] = useState(null);
+  const [editingCategoryForBudget, setEditingCategoryForBudget] = useState(null);
+  const [preselectedCategoryId, setPreselectedCategoryId] = useState(null);
 
   // Pola A (Paling Aman): Kartu saldo utama selalu menampilkan total seluruh dompet
   const activeWalletObj = wallets.find((w) => w.id === selectedWallet);
@@ -91,6 +99,8 @@ export default function HomeScreen() {
   };
 
   const handleFabPress = () => {
+    setEditingTransaction(null);
+    setPreselectedCategoryId(null);
     setIsTransactionModalVisible(true);
   };
 
@@ -155,11 +165,11 @@ export default function HomeScreen() {
             onItemPress={(tx) => setSelectedDetailTx(tx)}
           />
 
-          {/* Section: Jatah Bulan Ini */}
+          {/* Section: Budget Bulan Ini */}
           <View className="mt-4">
             <View className="flex-row items-center justify-between mb-3">
               <Text className="font-outfit-bold text-[18px] font-bold text-slate-900">
-                Jatah Bulan Ini
+                Budget Bulan Ini
               </Text>
               <TouchableOpacity
                 onPress={() => setIsManageCategoriesVisible(true)}
@@ -179,13 +189,14 @@ export default function HomeScreen() {
                   key={budget.id}
                   budget={budget}
                   isBalanceHidden={isBalanceHidden}
+                  onPress={(b) => setSelectedBudgetDetail(b)}
                 />
               ))
             ) : (
               <View className="bg-white rounded-[22px] p-5 border border-slate-100 shadow-sm items-center justify-center">
                 <Ionicons name="pie-chart-outline" size={32} color="#94A3B8" />
                 <Text className="text-[14px] font-outfit-semibold font-semibold text-slate-700 mt-2">
-                  Belum Ada Jatah Kategori
+                  Belum Ada Budget Kategori
                 </Text>
                 <Text className="text-[12px] font-outfit text-slate-500 text-center mt-1 mb-3">
                   Tentukan limit budget pengeluaran bulananmu agar pengeluaran tetap terkontrol.
@@ -197,7 +208,7 @@ export default function HomeScreen() {
                 >
                   <Ionicons name="add-circle" size={16} color="#059669" style={{ marginRight: 6 }} />
                   <Text className="text-[12px] font-outfit-bold font-bold text-emerald-700">
-                    Atur Jatah Kategori
+                    Atur Budget Kategori
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -277,8 +288,12 @@ export default function HomeScreen() {
       {/* 7. Bottom Sheet Numpad: Add & Edit Transaction */}
       <AddTransactionModal
         visible={isTransactionModalVisible}
-        onClose={() => setIsTransactionModalVisible(false)}
+        onClose={() => {
+          setIsTransactionModalVisible(false);
+          setPreselectedCategoryId(null);
+        }}
         onSubmit={handleTransactionSubmit}
+        preselectedCategoryId={preselectedCategoryId}
       />
 
       {/* 8. Modal Kelola Dompet */}
@@ -293,7 +308,7 @@ export default function HomeScreen() {
         onClose={() => setIsAddWalletVisible(false)}
       />
 
-      {/* 10. Modal Kelola Kategori (Atur Jatah Bulan Ini) */}
+      {/* 10. Modal Kelola Kategori (Atur Budget Bulan Ini) */}
       <ManageCategoriesModal
         visible={isManageCategoriesVisible}
         onClose={() => {
@@ -326,6 +341,48 @@ export default function HomeScreen() {
       <SyncSettingsModal
         visible={isSyncSettingsVisible}
         onClose={() => setIsSyncSettingsVisible(false)}
+      />
+
+      {/* 13. Bottom Sheet Detail Rincian Budget Kategori */}
+      <BudgetDetailBottomSheet
+        visible={!!selectedBudgetDetail}
+        budget={selectedBudgetDetail}
+        onClose={() => setSelectedBudgetDetail(null)}
+        onEdit={(b) => {
+          const cat = (categories || []).find((c) => c.id === b.id) || {
+            id: b.id,
+            name: b.name,
+            type: 'expense',
+            monthly_budget: b.budgetLimit,
+          };
+          setSelectedBudgetDetail(null);
+          setEditingCategoryForBudget(cat);
+        }}
+        onAddExpense={(b) => {
+          setSelectedBudgetDetail(null);
+          setEditingTransaction(null);
+          setPreselectedCategoryId(b.id);
+          setIsTransactionModalVisible(true);
+        }}
+        onViewAll={() => {
+          setSelectedBudgetDetail(null);
+          setCurrentTab('riwayat');
+        }}
+        onSelectTransaction={(tx) => {
+          setSelectedBudgetDetail(null);
+          setSelectedDetailTx(tx);
+        }}
+      />
+
+      {/* 14. Bottom Sheet Edit Kategori Langsung dari Budget Detail */}
+      <EditCategoryBottomSheet
+        visible={!!editingCategoryForBudget}
+        category={editingCategoryForBudget}
+        onClose={() => setEditingCategoryForBudget(null)}
+        onSuccess={() => {
+          setEditingCategoryForBudget(null);
+          refreshHomeData();
+        }}
       />
     </SafeAreaView>
   );

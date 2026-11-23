@@ -14,7 +14,7 @@ export const FinancialSettingsCard = ({ onItemPress }) => {
       id: 'kategori',
       icon: 'folder-open-outline',
       title: 'Kategori & Budget',
-      subtitle: 'Atur kategori & batas jatah bulanan',
+      subtitle: 'Atur kategori & batas budget bulanan',
     },
     {
       id: 'investasi',

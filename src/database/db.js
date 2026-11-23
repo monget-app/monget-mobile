@@ -156,7 +156,7 @@ export const seedInitialData = async (db) => {
         }
       }
 
-      // Pastikan kategori default memiliki jatah bulanan awal jika belum diatur sama sekali
+      // Pastikan kategori default memiliki budget bulanan awal jika belum diatur sama sekali
       try {
         const budgetCount = await db.getFirstAsync(
           'SELECT COUNT(*) as count FROM categories WHERE monthly_budget > 0 AND is_active = 1;'
@@ -917,7 +917,7 @@ export const getActiveCategories = async (type = null) => {
 };
 
 /**
- * Mengambil daftar kategori aktif beserta jumlah transaksi yang terkait dan limit jatah bulanan.
+ * Mengambil daftar kategori aktif beserta jumlah transaksi yang terkait dan limit budget bulanan.
  * @param {'expense'|'income'|null} [type=null] - Filter tipe kategori (opsional)
  * @returns {Promise<Array<{ id: string, name: string, type: string, monthly_budget: number, transaction_count: number }>>}
  */
@@ -950,13 +950,13 @@ export const getCategoriesWithCount = async (type = null) => {
 };
 
 /**
- * Menambahkan kategori baru ke dalam database SQLite beserta jatah bulanan (budget).
+ * Menambahkan kategori baru ke dalam database SQLite beserta budget bulanan (budget).
  * Jika kategori dengan nama dan tipe yang sama pernah di-soft-delete (is_active = 0),
  * kategori tersebut akan diaktifkan kembali (is_active = 1).
  *
  * @param {string} name - Nama kategori baru
  * @param {'expense'|'income'} [type='expense'] - Tipe kategori
- * @param {number} [monthlyBudget=0] - Limit jatah bulanan dalam Rupiah (khusus expense)
+ * @param {number} [monthlyBudget=0] - Limit budget bulanan dalam Rupiah (khusus expense)
  * @returns {Promise<Object>} Data kategori yang baru dibuat/diaktifkan
  */
 export const insertCategory = async (name, type = 'expense', monthlyBudget = 0) => {
@@ -984,7 +984,7 @@ export const insertCategory = async (name, type = 'expense', monthlyBudget = 0) 
         `Kategori "${cleanName}" (${normalizedType === 'income' ? 'Pemasukan' : 'Pengeluaran'}) sudah ada.`
       );
     }
-    // Jika pernah di-soft-delete, aktifkan kembali dan perbarui jatah bulanan
+    // Jika pernah di-soft-delete, aktifkan kembali dan perbarui budget bulanan
     categoryId = existingCategory.id;
     await db.execAsync(
       `UPDATE categories SET is_active = 1, monthly_budget = ${budget}, is_synced = 0, created_at = '${now}' WHERE id = '${categoryId}';`
@@ -1007,13 +1007,13 @@ export const insertCategory = async (name, type = 'expense', monthlyBudget = 0) 
 };
 
 /**
- * Memperbarui nama, tipe, dan/atau jatah bulanan (monthly_budget) kategori.
+ * Memperbarui nama, tipe, dan/atau budget bulanan (monthly_budget) kategori.
  * Memastikan tidak ada duplikasi nama kategori aktif pada tipe yang sama.
  *
  * @param {string} id - ID kategori yang akan diubah
  * @param {string} newName - Nama baru kategori
  * @param {'expense'|'income'|null} [newType=null] - Tipe baru kategori (opsional)
- * @param {number|null} [monthlyBudget=null] - Jatah bulanan baru (opsional)
+ * @param {number|null} [monthlyBudget=null] - Budget bulanan baru (opsional)
  * @returns {Promise<Object>}
  */
 export const updateCategory = async (id, newName, newType = null, monthlyBudget = null) => {
@@ -1078,7 +1078,7 @@ export const updateCategory = async (id, newName, newType = null, monthlyBudget 
 };
 
 /**
- * Mengambil daftar jatah bulanan (monthly_budget > 0) untuk kartu "Jatah Bulan Ini" di Beranda:
+ * Mengambil daftar budget bulanan (monthly_budget > 0) untuk kartu "Budget Bulan Ini" di Beranda:
  * Menghitung akumulasi pengeluaran bulan berjalan, sisa anggaran, persentase rasio penggunaan,
  * serta menentukan indikator warna progress bar dinamis:
  * - Hijau (< 75%): Aman
@@ -1138,6 +1138,48 @@ export const getMonthlyBudgets = async (yearMonth = null) => {
       barColor,
     };
   });
+};
+
+/**
+ * Mengambil daftar transaksi pengeluaran untuk kategori tertentu pada bulan tertentu (default bulan ini)
+ * @param {string} categoryId - ID kategori
+ * @param {string|null} [yearMonth=null] - Bulan filter 'YYYY-MM'
+ * @param {number} [limit=20] - Batas jumlah transaksi yang diambil
+ * @returns {Promise<Array>}
+ */
+export const getCategoryMonthlyTransactions = async (
+  categoryId,
+  yearMonth = null,
+  limit = 20
+) => {
+  if (!categoryId) return [];
+  const db = await getDatabase();
+  const ym = yearMonth || new Date().toISOString().slice(0, 7);
+
+  const rows = await db.getAllAsync(
+    `SELECT 
+       t.id,
+       t.type,
+       t.amount,
+       t.note,
+       t.date,
+       t.sync_status,
+       t.wallet_id,
+       t.category_id,
+       w.name AS wallet_name,
+       c.name AS category_name
+     FROM transactions t
+     LEFT JOIN wallets w ON t.wallet_id = w.id
+     LEFT JOIN categories c ON t.category_id = c.id
+     WHERE t.type = 'expense'
+       AND t.category_id = ?
+       AND (strftime('%Y-%m', t.date) = ? OR t.date LIKE ? || '%')
+     ORDER BY t.date DESC
+     LIMIT ?;`,
+    [categoryId, ym, ym, limit]
+  );
+
+  return rows || [];
 };
 
 /* ==========================================================================
@@ -1503,7 +1545,20 @@ export const getAnalyticsData = async (yearMonth = null) => {
     [ym, ym]
   );
 
-  const CHART_COLORS = ['#059669', '#0D9488', '#D97706', '#64748B']; // Emerald, Teal, Amber, Slate (untuk 'Lainnya')
+  // Palet warna kontras tinggi: dirancang khusus agar irisan yang bersebelahan (adjacent)
+  // memiliki rona (hue) dan temperatur warna yang sangat kontras (Emerald -> Amber -> Indigo -> Rose -> dst.)
+  // sehingga mudah dibedakan secara visual sekilas mata.
+  const HIGH_CONTRAST_COLORS = [
+    '#059669', // 1. Emerald Green (Warna Utama MonGet)
+    '#D97706', // 2. Warm Amber (Sangat kontras dengan hijau di sebelahnya)
+    '#4F46E5', // 3. Royal Indigo (Sangat kontras dengan amber & hijau)
+    '#E11D48', // 4. Rose Red (Sangat kontras dengan indigo & cyan)
+    '#0891B2', // 5. Ocean Cyan
+    '#7C3AED', // 6. Deep Violet
+    '#EA580C', // 7. Burnt Orange
+    '#0D9488', // 8. Persian Teal
+  ];
+  const COLOR_OTHERS = '#64748B'; // Slate Gray untuk kategori gabungan 'Lainnya'
 
   // 3. Format seluruh kategori untuk List Rincian di bawah
   const categoryList = rows.map((item, index) => {
@@ -1511,8 +1566,8 @@ export const getAnalyticsData = async (yearMonth = null) => {
     const percentage =
       totalExpense > 0 ? Math.round((amount / totalExpense) * 100) : 0;
 
-    // Top 3 dapat warna utama, sisanya (urutan 4 ke bawah) dapat warna Slate (#64748B)
-    const color = index < 3 ? CHART_COLORS[index] : CHART_COLORS[3];
+    // Kategori berurutan mendapatkan warna kontras dari palet
+    const color = HIGH_CONTRAST_COLORS[index % HIGH_CONTRAST_COLORS.length];
 
     return {
       id: item.id,
@@ -1545,7 +1600,7 @@ export const getAnalyticsData = async (yearMonth = null) => {
         transactionCount: othersTxCount,
         totalAmount: othersAmount,
         percentage: othersPercentage,
-        color: CHART_COLORS[3], // Slate Gray
+        color: COLOR_OTHERS, // Slate Gray
       },
     ];
   }

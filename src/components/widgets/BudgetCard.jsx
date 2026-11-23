@@ -6,7 +6,7 @@ import { Badge } from '../ui/Badge';
 import { ProgressBar } from '../ui/ProgressBar';
 
 export const BudgetCard = ({
-  title = 'Jatah Bulan Ini',
+  title = 'Budget Bulan Ini',
   badgeLabel = 'Aktif',
   totalAmount = 'Rp 3.500.000',
   spentAmount = 'Rp 2.730.000',

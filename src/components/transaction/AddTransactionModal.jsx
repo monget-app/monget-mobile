@@ -26,7 +26,11 @@ import { useAppStore } from '../../store';
 /**
  * Konten Form Transaksi (Mount baru setiap kali mode / editingTransaction berubah)
  */
-const AddTransactionContent = ({ onClose, onSubmit }) => {
+const AddTransactionContent = ({
+  onClose,
+  onSubmit,
+  preselectedCategoryId = null,
+}) => {
   // Zustand store
   const {
     wallets,
@@ -75,9 +79,10 @@ const AddTransactionContent = ({ onClose, onSubmit }) => {
     DEFAULT_TRANSFER_WALLETS[1];
   const [toWallet, setToWallet] = useState(initialToWallet);
 
+  const targetCatId = editingTransaction?.category_id || preselectedCategoryId;
   const initialCategory =
-    editingTransaction?.category_id && categories && categories.length > 0
-      ? categories.find((c) => c.id === editingTransaction.category_id)
+    targetCatId && categories && categories.length > 0
+      ? categories.find((c) => c.id === targetCatId)
       : null;
   const [selectedCategory, setSelectedCategory] = useState(
     initialCategory ? { id: initialCategory.id, label: initialCategory.name } : null
@@ -795,6 +800,7 @@ export const AddTransactionModal = ({
   visible = false,
   onClose,
   onSubmit,
+  preselectedCategoryId = null,
 }) => {
   const { editingTransaction, setEditingTransaction } = useAppStore();
 
@@ -813,9 +819,14 @@ export const AddTransactionModal = ({
       onRequestClose={handleClose}
     >
       <AddTransactionContent
-        key={editingTransaction ? `edit-${editingTransaction.id}` : 'create'}
+        key={
+          editingTransaction
+            ? `edit-${editingTransaction.id}`
+            : `create-${preselectedCategoryId || 'default'}`
+        }
         onClose={handleClose}
         onSubmit={onSubmit}
+        preselectedCategoryId={preselectedCategoryId}
       />
     </Modal>
   );

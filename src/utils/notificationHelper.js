@@ -20,7 +20,7 @@ export const computeNotifications = ({
   const currentYM = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
   const dayOfMonth = now.getDate();
 
-  // 1. Notifikasi Jatah Bulanan (Budget)
+  // 1. Notifikasi Budget Bulanan (Budget)
   if (Array.isArray(daftarBudget)) {
     daftarBudget.forEach((b) => {
       const budgetLimit = Number(b.budgetLimit) || 0;
@@ -32,9 +32,9 @@ export const computeNotifications = ({
           id: `budget_exceeded_${b.id}_${currentYM}`,
           type: 'budget',
           level: 'danger', // Merah / Boncos
-          title: `Jatah ${b.name} Melebihi Batas!`,
-          message: `Pengeluaran ${b.name} sudah mencapai ${formatRupiah(spentAmount)} dari jatah ${formatRupiah(budgetLimit)} (${Math.round(ratio)}%).`,
-          category: 'Jatah Bulanan',
+          title: `Budget ${b.name} Melebihi Batas!`,
+          message: `Pengeluaran ${b.name} sudah mencapai ${formatRupiah(spentAmount)} dari budget ${formatRupiah(budgetLimit)} (${Math.round(ratio)}%).`,
+          category: 'Budget Bulanan',
           date: 'Hari ini',
           timestamp: Date.now() - 1000 * 60 * 15, // 15 menit lalu
           icon: 'alert-circle',
@@ -46,9 +46,9 @@ export const computeNotifications = ({
           id: `budget_warning_${b.id}_${currentYM}`,
           type: 'budget',
           level: 'warning', // Kuning / Waspada
-          title: `Jatah ${b.name} Hampir Habis`,
-          message: `Kamu sudah memakai ${Math.round(ratio)}% dari jatah ${b.name}. Sisa jatah: ${formatRupiah(budgetLimit - spentAmount)}.`,
-          category: 'Jatah Bulanan',
+          title: `Budget ${b.name} Hampir Habis`,
+          message: `Kamu sudah memakai ${Math.round(ratio)}% dari budget ${b.name}. Sisa budget: ${formatRupiah(budgetLimit - spentAmount)}.`,
+          category: 'Budget Bulanan',
           date: 'Hari ini',
           timestamp: Date.now() - 1000 * 60 * 60 * 2, // 2 jam lalu
           icon: 'warning',

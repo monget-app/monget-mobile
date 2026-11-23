@@ -106,7 +106,7 @@ export const ANALYTICS_CATEGORIES = [
     portion: '29%',
     percentage: 29,
     amount: 120000,
-    barColor: '#0D9488',
+    barColor: '#D97706',
   },
   {
     id: 'makan',
@@ -114,7 +114,7 @@ export const ANALYTICS_CATEGORIES = [
     portion: '11%',
     percentage: 11,
     amount: 45000,
-    barColor: '#D97706',
+    barColor: '#4F46E5',
   },
 ];
 
