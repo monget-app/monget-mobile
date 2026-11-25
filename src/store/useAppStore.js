@@ -18,6 +18,11 @@ import {
   getPendingSyncStatus,
   saveAppSetting,
   loadAllSettings,
+  getGoals,
+  insertGoal,
+  updateGoal,
+  deleteGoal,
+  mutateGoalFunds as dbMutateGoalFunds,
 } from '../database';
 
 /**
@@ -31,6 +36,7 @@ export const useAppStore = create((set, get) => ({
   wallets: [],
   categories: [],
   daftarBudget: [],
+  goals: [],
   editingTransaction: null, // Berisi object transaksi jika sedang mode Edit, atau null jika mode Tambah Baru
 
   // State teragregasi khusus layar Analitik (diambil dari SQLite)
@@ -415,6 +421,7 @@ export const useAppStore = create((set, get) => ({
       const walletList = await getWalletsWithBalance();
       const categoryList = await getCategoriesWithCount();
       const budgetList = await getMonthlyBudgets();
+      const goalList = await getGoals();
       const currentYM = get().analyticsData?.yearMonth || null;
       const analyticsRes = await getAnalyticsData(currentYM);
       const syncStatus = await getPendingSyncStatus();
@@ -432,6 +439,7 @@ export const useAppStore = create((set, get) => ({
           wallets: Array.isArray(walletList) ? walletList : [],
           categories: Array.isArray(categoryList) ? categoryList : [],
           daftarBudget: Array.isArray(budgetList) ? budgetList : [],
+          goals: Array.isArray(goalList) ? goalList : [],
           analyticsData: analyticsRes || get().analyticsData,
           pendingSyncCount: pendingCount,
           pendingSyncStatus: syncStatus,
@@ -444,6 +452,7 @@ export const useAppStore = create((set, get) => ({
           wallets: Array.isArray(walletList) ? walletList : [],
           categories: Array.isArray(categoryList) ? categoryList : [],
           daftarBudget: Array.isArray(budgetList) ? budgetList : [],
+          goals: Array.isArray(goalList) ? goalList : [],
           analyticsData: analyticsRes || get().analyticsData,
           pendingSyncCount: pendingCount,
           pendingSyncStatus: syncStatus,
@@ -456,6 +465,47 @@ export const useAppStore = create((set, get) => ({
     } finally {
       set({ isLoadingHome: false });
     }
+  },
+
+  /**
+   * Actions khusus untuk manajemen Target Masa Depan (Goals)
+   */
+  fetchGoals: async () => {
+    try {
+      const goalList = await getGoals();
+      set({ goals: Array.isArray(goalList) ? goalList : [] });
+      return goalList;
+    } catch (error) {
+      console.error('[useAppStore] Gagal memuat target:', error);
+      return [];
+    }
+  },
+
+  addGoal: async (payload) => {
+    const newGoal = await insertGoal(payload);
+    await get().fetchGoals();
+    return newGoal;
+  },
+
+  editGoal: async (id, payload) => {
+    await updateGoal(id, payload);
+    await get().fetchGoals();
+    return true;
+  },
+
+  removeGoal: async (id) => {
+    await deleteGoal(id);
+    await get().fetchGoals();
+    return true;
+  },
+
+  mutateGoalFunds: async (goalId, payload) => {
+    const res = await dbMutateGoalFunds(goalId, payload);
+    await get().refreshHomeData();
+    if (payload?.walletId) {
+      get().checkAutoSync();
+    }
+    return res;
   },
 }));
 

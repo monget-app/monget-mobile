@@ -28,7 +28,6 @@ export const FinancialSettingsCard = ({ onItemPress }) => {
       icon: 'flag-outline',
       title: 'Target Masa Depan',
       subtitle: 'Dana darurat, liburan, & gadget',
-      badge: 'Segera',
     },
     {
       id: 'ekspor',

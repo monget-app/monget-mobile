@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, ScrollView, Text, TouchableOpacity, Alert } from 'react-native';
+import { View, ScrollView, Text, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -26,19 +26,19 @@ import { ProfileView } from '../components/profile';
 import { SyncSettingsModal } from '../components/sync';
 
 // Constants & Utilities
-import { DEFAULT_GOAL_ITEMS } from '../constants';
 import { formatRupiah } from '../utils';
 import { useAppStore } from '../store';
 
 export default function HomeScreen() {
   const router = useRouter();
-  // Ambil state (saldoUtama, riwayatTransaksi, wallets, daftarBudget) dan action (refreshHomeData) dari Zustand Store
+  // Ambil state (saldoUtama, riwayatTransaksi, wallets, daftarBudget, goals) dan action dari Zustand Store
   const {
     saldoUtama,
     riwayatTransaksi,
     wallets,
     categories,
     daftarBudget,
+    goals,
     refreshHomeData,
     setEditingTransaction,
     deleteTransaction,
@@ -69,6 +69,7 @@ export default function HomeScreen() {
   const [selectedBudgetDetail, setSelectedBudgetDetail] = useState(null);
   const [editingCategoryForBudget, setEditingCategoryForBudget] = useState(null);
   const [preselectedCategoryId, setPreselectedCategoryId] = useState(null);
+  const [historyFilterParams, setHistoryFilterParams] = useState(null);
 
   // Pola A (Paling Aman): Kartu saldo utama selalu menampilkan total seluruh dompet
   const activeWalletObj = wallets.find((w) => w.id === selectedWallet);
@@ -222,12 +223,7 @@ export default function HomeScreen() {
                 Target Masa Depan
               </Text>
               <TouchableOpacity
-                onPress={() =>
-                  Alert.alert(
-                    'Target Masa Depan',
-                    'Fitur kelola target masa depan akan segera hadir untuk membantumu menabung lebih terarah!'
-                  )
-                }
+                onPress={() => router.push('/goals')}
                 activeOpacity={0.7}
                 className="flex-row items-center py-1 px-2 -mr-2"
               >
@@ -238,23 +234,42 @@ export default function HomeScreen() {
               </TouchableOpacity>
             </View>
 
-            {DEFAULT_GOAL_ITEMS.map((goal) => (
-              <TargetGoalCard
-                key={goal.id}
-                title={goal.title}
-                percentage={goal.percentage}
-                collectedAmount={formatRupiah(goal.collectedAmount)}
-                targetAmount={formatRupiah(goal.targetAmount)}
-                onPress={() =>
-                  Alert.alert(
-                    goal.title,
-                    `Terkumpul ${formatRupiah(goal.collectedAmount)} dari target ${formatRupiah(
-                      goal.targetAmount
-                    )} (${goal.percentage}%). Alokasikan tabungan dengan mudah segera!`
-                  )
-                }
-              />
-            ))}
+            {goals && goals.length > 0 ? (
+              goals.slice(0, 3).map((goal) => (
+                <TargetGoalCard
+                  key={goal.id}
+                  title={goal.name}
+                  percentage={goal.percentage}
+                  collectedAmount={
+                    isBalanceHidden ? 'Rp ••••••' : formatRupiah(goal.collectedAmount)
+                  }
+                  targetAmount={
+                    isBalanceHidden ? 'Rp ••••••' : formatRupiah(goal.targetAmount)
+                  }
+                  onPress={() => router.push('/goals')}
+                />
+              ))
+            ) : (
+              <View className="bg-white rounded-[22px] p-5 border border-slate-100 shadow-sm items-center justify-center">
+                <Ionicons name="flag-outline" size={30} color="#94A3B8" />
+                <Text className="text-[14px] font-outfit-semibold font-semibold text-slate-700 mt-2">
+                  Belum Ada Target Masa Depan
+                </Text>
+                <Text className="text-[12px] font-outfit text-slate-500 text-center mt-1 mb-3">
+                  Mulai catat impian finansialmu agar tabungan lebih terarah.
+                </Text>
+                <TouchableOpacity
+                  onPress={() => router.push('/goals')}
+                  activeOpacity={0.8}
+                  className="bg-emerald-50 border border-emerald-200/80 px-4 py-2 rounded-xl flex-row items-center"
+                >
+                  <Ionicons name="add-circle" size={16} color="#059669" style={{ marginRight: 6 }} />
+                  <Text className="text-[12px] font-outfit-bold font-bold text-emerald-700">
+                    Buat Target Masa Depan
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            )}
           </View>
         </ScrollView>
       )}
@@ -262,8 +277,15 @@ export default function HomeScreen() {
       {/* 3. Riwayat Screen Content (Terkoneksi langsung ke riwayatTransaksi via Zustand) */}
       {currentTab === 'riwayat' && (
         <HistoryView
+          key={
+            historyFilterParams
+              ? `filter-${historyFilterParams.categoryId}-${historyFilterParams.period}-${historyFilterParams.filter}`
+              : 'all-history'
+          }
           showHeader={false}
           onTransactionPress={(tx) => setSelectedDetailTx(tx)}
+          filterParams={historyFilterParams}
+          onClearFilterParams={() => setHistoryFilterParams(null)}
         />
       )}
 
@@ -364,8 +386,26 @@ export default function HomeScreen() {
           setPreselectedCategoryId(b.id);
           setIsTransactionModalVisible(true);
         }}
-        onViewAll={() => {
+        onViewAll={(b) => {
+          // 1. Tutup bottom sheet terlebih dahulu agar tidak nyangkut saat kembali ke Beranda
           setSelectedBudgetDetail(null);
+
+          // 2. Format nama bulan & tahun aktif (contoh: "November 2026")
+          const now = new Date();
+          const monthNames = [
+            'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+            'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+          ];
+          const periodStr = `${monthNames[now.getMonth()]} ${now.getFullYear()}`;
+
+          // 3. Kirim parameter filter otomatis ke tab Riwayat (kategori, tipe pengeluaran, periode)
+          setHistoryFilterParams({
+            categoryId: b?.id || null,
+            filter: 'pengeluaran',
+            period: periodStr,
+          });
+
+          // 4. Buka tab Riwayat
           setCurrentTab('riwayat');
         }}
         onSelectTransaction={(tx) => {

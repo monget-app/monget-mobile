@@ -11,6 +11,7 @@ export const SYSTEM_CATEGORY_NAMES = [
   'Penyesuaian Saldo',
   'Penutupan Dompet',
   'Transfer Penutupan',
+  'Tabungan Target',
 ];
 
 /**
@@ -171,6 +172,23 @@ export const seedInitialData = async (db) => {
         console.warn('[SQLite Seed] Gagal setup default monthly_budget:', bErr);
       }
     }
+
+    // 3. Cek & Seed Target Masa Depan (Goals) jika COUNT = 0
+    try {
+      const goalsCountRow = await db.getFirstAsync(
+        'SELECT COUNT(*) as count FROM goals;'
+      );
+      if (!goalsCountRow || Number(goalsCountRow.count) === 0) {
+        await db.execAsync(`
+          INSERT INTO goals (id, name, target_amount, collected_amount, target_year, is_active, is_synced, created_at) VALUES
+          ('${generateUUID()}', 'DP Rumah Tangerang', 100000000, 15000000, NULL, 1, 1, '2026-01-10T09:00:00.000Z'),
+          ('${generateUUID()}', 'Dana Nikah 2036', 100000000, 5000000, '2036', 1, 1, '2026-02-10T09:00:00.000Z');
+        `);
+        console.log('[SQLite Seed] Berhasil membuat target masa depan default');
+      }
+    } catch (gErr) {
+      console.warn('[SQLite Seed] Gagal setup default goals:', gErr);
+    }
   } catch (seedError) {
     console.error('[SQLite Seed] Terjadi kesalahan saat seeding data:', seedError);
     throw seedError;
@@ -259,12 +277,25 @@ export const initDatabase = async () => {
             value TEXT
           );
 
+          -- Tabel Goals (Target Masa Depan)
+          CREATE TABLE IF NOT EXISTS goals (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            target_amount INTEGER NOT NULL DEFAULT 0,
+            collected_amount INTEGER NOT NULL DEFAULT 0,
+            target_year TEXT,
+            is_active INTEGER DEFAULT 1,
+            is_synced INTEGER DEFAULT 0,
+            created_at TEXT NOT NULL
+          );
+
           -- Index performa query offline
           CREATE INDEX IF NOT EXISTS idx_transactions_wallet ON transactions (wallet_id);
           CREATE INDEX IF NOT EXISTS idx_transactions_category ON transactions (category_id);
           CREATE INDEX IF NOT EXISTS idx_transactions_date ON transactions (date);
           CREATE INDEX IF NOT EXISTS idx_wallets_active ON wallets (is_active);
           CREATE INDEX IF NOT EXISTS idx_categories_active ON categories (is_active);
+          CREATE INDEX IF NOT EXISTS idx_goals_active ON goals (is_active);
         `);
 
         // 2b. Migrasi skema: Pastikan kolom color_hex tersedia pada tabel wallets
@@ -309,12 +340,22 @@ export const initDatabase = async () => {
           // Kolom sudah ada di skema, abaikan
         }
 
-        // 2f. Migrasi skema: Pastikan tabel app_settings tersedia
+        // 2f. Migrasi skema: Pastikan tabel app_settings & goals tersedia
         try {
           await db.execAsync(`
             CREATE TABLE IF NOT EXISTS app_settings (
               key TEXT PRIMARY KEY,
               value TEXT
+            );
+            CREATE TABLE IF NOT EXISTS goals (
+              id TEXT PRIMARY KEY,
+              name TEXT NOT NULL,
+              target_amount INTEGER NOT NULL DEFAULT 0,
+              collected_amount INTEGER NOT NULL DEFAULT 0,
+              target_year TEXT,
+              is_active INTEGER DEFAULT 1,
+              is_synced INTEGER DEFAULT 0,
+              created_at TEXT NOT NULL
             );
           `);
         } catch {
@@ -1934,6 +1975,249 @@ export const loadAllSettings = async () => {
     console.warn('[loadAllSettings] Gagal memuat semua pengaturan:', err);
     return {};
   }
+};
+
+/* ==========================================================================
+   TARGET MASA DEPAN (GOALS CRUD & ALOKASI DANA)
+   ========================================================================== */
+
+/**
+ * Mengambil seluruh daftar target masa depan aktif dari SQLite
+ * @returns {Promise<Array>}
+ */
+export const getGoals = async () => {
+  const db = await getDatabase();
+  const rows = await db.getAllAsync(
+    'SELECT * FROM goals WHERE is_active = 1 ORDER BY created_at ASC;'
+  );
+
+  return (rows || []).map((row) => {
+    const targetAmount = Number(row.target_amount) || 0;
+    const collectedAmount = Number(row.collected_amount) || 0;
+    const remainingAmount = Math.max(0, targetAmount - collectedAmount);
+    const percentage =
+      targetAmount > 0
+        ? Math.min(100, Math.round((collectedAmount / targetAmount) * 100))
+        : 0;
+
+    return {
+      id: row.id,
+      name: row.name,
+      title: row.name,
+      targetAmount,
+      collectedAmount,
+      remainingAmount,
+      percentage,
+      targetYear: row.target_year || null,
+      isCompleted: targetAmount > 0 && collectedAmount >= targetAmount,
+      createdAt: row.created_at,
+    };
+  });
+};
+
+/**
+ * Membuat target masa depan baru
+ */
+export const insertGoal = async ({
+  name,
+  targetAmount,
+  collectedAmount = 0,
+  targetYear = null,
+}) => {
+  const cleanName = name ? String(name).trim() : '';
+  const targetVal = Math.max(0, parseInt(targetAmount, 10) || 0);
+  const collectedVal = Math.max(0, parseInt(collectedAmount, 10) || 0);
+  const cleanYear = targetYear ? String(targetYear).trim() : null;
+
+  if (!cleanName) {
+    throw new Error('Nama target tidak boleh kosong.');
+  }
+  if (targetVal <= 0) {
+    throw new Error('Nominal target harus lebih dari Rp 0.');
+  }
+
+  const db = await getDatabase();
+  const id = generateUUID();
+  const now = new Date().toISOString();
+
+  await db.runAsync(
+    `INSERT INTO goals (id, name, target_amount, collected_amount, target_year, is_active, is_synced, created_at)
+     VALUES (?, ?, ?, ?, ?, 1, 0, ?);`,
+    [id, cleanName, targetVal, collectedVal, cleanYear, now]
+  );
+
+  return {
+    id,
+    name: cleanName,
+    title: cleanName,
+    targetAmount: targetVal,
+    collectedAmount: collectedVal,
+    remainingAmount: Math.max(0, targetVal - collectedVal),
+    percentage: Math.min(100, Math.round((collectedVal / targetVal) * 100)),
+    targetYear: cleanYear,
+    isCompleted: collectedVal >= targetVal,
+    createdAt: now,
+  };
+};
+
+/**
+ * Memperbarui informasi target masa depan
+ */
+export const updateGoal = async (
+  id,
+  { name, targetAmount, collectedAmount, targetYear = null }
+) => {
+  const cleanName = name ? String(name).trim() : '';
+  const targetVal = Math.max(0, parseInt(targetAmount, 10) || 0);
+  const collectedVal = Math.max(0, parseInt(collectedAmount, 10) || 0);
+  const cleanYear = targetYear ? String(targetYear).trim() : null;
+
+  if (!cleanName) {
+    throw new Error('Nama target tidak boleh kosong.');
+  }
+  if (targetVal <= 0) {
+    throw new Error('Nominal target harus lebih dari Rp 0.');
+  }
+
+  const db = await getDatabase();
+  await db.runAsync(
+    `UPDATE goals
+     SET name = ?, target_amount = ?, collected_amount = ?, target_year = ?, is_synced = 0
+     WHERE id = ?;`,
+    [cleanName, targetVal, collectedVal, cleanYear, id]
+  );
+
+  return true;
+};
+
+/**
+ * Menghapus target masa depan secara aman (soft delete)
+ */
+export const deleteGoal = async (id) => {
+  const db = await getDatabase();
+  await db.runAsync('UPDATE goals SET is_active = 0, is_synced = 0 WHERE id = ?;', [
+    id,
+  ]);
+  return true;
+};
+
+/**
+ * Menambah (deposit) atau menarik (withdraw) dana pada target masa depan.
+ * Mendukung pencatatan langsung di target saja (walletId = null) atau memotong/menambah
+ * saldo dompet harian secara atomik di SQLite.
+ */
+export const mutateGoalFunds = async (
+  goalId,
+  { type = 'deposit', amount = 0, walletId = null }
+) => {
+  const db = await getDatabase();
+  const numericAmount = Math.abs(parseInt(amount, 10)) || 0;
+
+  if (numericAmount <= 0) {
+    throw new Error('Nominal dana harus lebih dari Rp 0.');
+  }
+
+  const goalRow = await db.getFirstAsync(
+    'SELECT * FROM goals WHERE id = ? AND is_active = 1;',
+    [goalId]
+  );
+  if (!goalRow) {
+    throw new Error('Target masa depan tidak ditemukan.');
+  }
+
+  const currentCollected = Number(goalRow.collected_amount) || 0;
+  if (type === 'withdraw' && numericAmount > currentCollected) {
+    throw new Error('Nominal penarikan melebihi dana yang sudah terkumpul.');
+  }
+
+  const newCollected =
+    type === 'withdraw'
+      ? Math.max(0, currentCollected - numericAmount)
+      : currentCollected + numericAmount;
+
+  const now = new Date().toISOString();
+
+  // Jika menggunakan dompet harian, verifikasi saldo dompet & siapkan kategori sistem
+  let systemCatId = null;
+  if (walletId) {
+    const walletRow = await db.getFirstAsync(
+      `SELECT w.id, w.name,
+         COALESCE(SUM(CASE WHEN t.type = 'income' THEN t.amount ELSE -t.amount END), 0) AS calc_bal
+       FROM wallets w
+       LEFT JOIN transactions t ON w.id = t.wallet_id
+       WHERE w.id = ? AND w.is_active = 1
+       GROUP BY w.id, w.name;`,
+      [walletId]
+    );
+    if (!walletRow) {
+      throw new Error('Dompet yang dipilih tidak ditemukan.');
+    }
+
+    if (type === 'deposit') {
+      const walletBal = Number(walletRow.calc_bal) || 0;
+      if (walletBal < numericAmount) {
+        throw new Error(`Saldo dompet ${walletRow.name} tidak mencukupi.`);
+      }
+    }
+
+    const txType = type === 'deposit' ? 'expense' : 'income';
+    const catName = 'Tabungan Target';
+    const existingCat = await db.getFirstAsync(
+      'SELECT id FROM categories WHERE name = ? AND type = ? AND is_active = 1 LIMIT 1;',
+      [catName, txType]
+    );
+    if (existingCat && existingCat.id) {
+      systemCatId = existingCat.id;
+    } else {
+      systemCatId = generateUUID();
+      await db.runAsync(
+        `INSERT INTO categories (id, name, type, is_active, is_synced, created_at)
+         VALUES (?, ?, ?, 1, 0, ?);`,
+        [systemCatId, catName, txType, now]
+      );
+    }
+  }
+
+  await db.withTransactionAsync(async () => {
+    // 1. Update jumlah terkumpul pada target
+    await db.runAsync(
+      'UPDATE goals SET collected_amount = ?, is_synced = 0 WHERE id = ?;',
+      [newCollected, goalId]
+    );
+
+    // 2. Jika terhubung dengan dompet, catat mutasi & update saldo dompet
+    if (walletId) {
+      const txId = generateUUID();
+      const txType = type === 'deposit' ? 'expense' : 'income';
+      const note =
+        type === 'deposit'
+          ? `Alokasi target: ${goalRow.name}`
+          : `Penarikan target: ${goalRow.name}`;
+
+      await db.runAsync(
+        `INSERT INTO transactions (id, wallet_id, category_id, type, amount, note, date, sync_status, is_synced)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0);`,
+        [txId, walletId, systemCatId, txType, numericAmount, note, now]
+      );
+
+      if (type === 'deposit') {
+        await db.runAsync(
+          'UPDATE wallets SET balance = balance - ? WHERE id = ?;',
+          [numericAmount, walletId]
+        );
+      } else {
+        await db.runAsync(
+          'UPDATE wallets SET balance = balance + ? WHERE id = ?;',
+          [numericAmount, walletId]
+        );
+      }
+    }
+  });
+
+  return {
+    goalId,
+    collectedAmount: newCollected,
+  };
 };
 
 export const dumpDatabase = async () => {

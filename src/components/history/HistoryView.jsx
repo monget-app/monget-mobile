@@ -13,12 +13,58 @@ import { DEFAULT_TRANSACTIONS } from '../../constants';
 import { formatRupiah } from '../../utils';
 import { useAppStore } from '../../store';
 
+/**
+ * Helper untuk mengekstrak format 'YYYY-MM' dari nama periode (contoh: "November 2026" -> "2026-11")
+ */
+const getYearMonthFromPeriod = (periodStr) => {
+  if (!periodStr || periodStr === 'Semua Periode' || periodStr === 'Bulan Ini') return null;
+  const parts = periodStr.split(' ');
+  if (parts.length >= 2) {
+    const monthName = parts[0].toLowerCase();
+    const year = parts[1];
+    const monthMap = {
+      januari: '01',
+      februari: '02',
+      maret: '03',
+      april: '04',
+      mei: '05',
+      juni: '06',
+      juli: '07',
+      agustus: '08',
+      september: '09',
+      oktober: '10',
+      november: '11',
+      desember: '12',
+    };
+    const m = monthMap[monthName];
+    if (m && year) {
+      return `${year}-${m}`;
+    }
+  }
+  return null;
+};
+
+/**
+ * Helper untuk format label periode singkat pada chip filter (contoh: "November 2026" -> "Nov 2026")
+ */
+const formatShortPeriod = (periodStr) => {
+  if (!periodStr || periodStr === 'Semua Periode') return 'Semua';
+  const parts = periodStr.split(' ');
+  if (parts.length >= 2) {
+    const shortMonth = parts[0].slice(0, 3);
+    return `${shortMonth} ${parts[1]}`;
+  }
+  return periodStr;
+};
+
 export const HistoryView = ({
   showHeader = false,
   transactions: propTransactions,
   onCloudPress,
   onNotificationPress,
   onTransactionPress,
+  filterParams = null,
+  onClearFilterParams = null,
 }) => {
   // Ambil data dan action dari Zustand store
   const {
@@ -28,15 +74,23 @@ export const HistoryView = ({
     categories = [],
   } = useAppStore();
 
-  const [selectedPeriod, setSelectedPeriod] = useState('Oktober 2026');
-  const [activeFilter, setActiveFilter] = useState('semua');
+  const [selectedPeriod, setSelectedPeriod] = useState(
+    filterParams?.period || 'Semua Periode'
+  );
+  const [activeFilter, setActiveFilter] = useState(
+    filterParams?.filter || 'semua'
+  );
 
   // Search & Filter state
   const [isSearching, setIsSearching] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [isFilterModalVisible, setIsFilterModalVisible] = useState(false);
-  const [selectedWalletId, setSelectedWalletId] = useState(null);
-  const [selectedCategoryId, setSelectedCategoryId] = useState(null);
+  const [selectedWalletId, setSelectedWalletId] = useState(
+    filterParams?.walletId || null
+  );
+  const [selectedCategoryId, setSelectedCategoryId] = useState(
+    filterParams?.categoryId || null
+  );
   const [sortBy, setSortBy] = useState('newest');
 
   // Pemicu via useEffect saat layar Riwayat pertama kali terbuka
@@ -87,14 +141,29 @@ export const HistoryView = ({
     return propTransactions || DEFAULT_TRANSACTIONS;
   }, [riwayatTransaksi, propTransactions]);
 
+  // Status apakah filter chip aktif
+  const hasActiveChips = Boolean(
+    selectedWalletId ||
+    selectedCategoryId ||
+    activeFilter !== 'semua' ||
+    (selectedPeriod && selectedPeriod !== 'Semua Periode')
+  );
+
   // Status apakah filter lanjutan modal aktif
   const hasActiveFilters = Boolean(
     selectedWalletId || selectedCategoryId || sortBy !== 'newest'
   );
 
-  // 1. Saring transaksi berdasarkan Dompet, Kategori, dan Search Query (sebelum tab pill tipe)
+  // 1. Saring transaksi berdasarkan Dompet, Kategori, Periode, dan Search Query
   const baseFilteredTransactions = useMemo(() => {
+    const ymPrefix = getYearMonthFromPeriod(selectedPeriod);
+
     return sourceTransactions.filter((item) => {
+      // Filter Periode (Bulan & Tahun)
+      if (ymPrefix && item.date && !item.date.startsWith(ymPrefix)) {
+        return false;
+      }
+
       // Filter Dompet
       if (selectedWalletId) {
         const raw = item.rawTx;
@@ -142,7 +211,7 @@ export const HistoryView = ({
 
       return true;
     });
-  }, [sourceTransactions, selectedWalletId, selectedCategoryId, searchQuery]);
+  }, [sourceTransactions, selectedPeriod, selectedWalletId, selectedCategoryId, searchQuery]);
 
   // 2. Filter Tab Tipe diterapkan di atas baseFilteredTransactions beserta pengurutan (Sorting)
   const filteredTransactions = useMemo(() => {
@@ -312,9 +381,11 @@ export const HistoryView = ({
 
   const handlePeriodPress = () => {
     Alert.alert('Pilih Periode', 'Pilih bulan transaksi:', [
-      { text: 'Agustus 2026', onPress: () => setSelectedPeriod('Agustus 2026') },
-      { text: 'September 2026', onPress: () => setSelectedPeriod('September 2026') },
+      { text: 'November 2026', onPress: () => setSelectedPeriod('November 2026') },
       { text: 'Oktober 2026', onPress: () => setSelectedPeriod('Oktober 2026') },
+      { text: 'September 2026', onPress: () => setSelectedPeriod('September 2026') },
+      { text: 'Agustus 2026', onPress: () => setSelectedPeriod('Agustus 2026') },
+      { text: 'Semua Periode', onPress: () => setSelectedPeriod('Semua Periode') },
       { text: 'Batal', style: 'cancel' },
     ]);
   };
@@ -331,36 +402,6 @@ export const HistoryView = ({
   const handleFilterPress = () => {
     setIsFilterModalVisible(true);
   };
-
-  // Label daftar filter aktif untuk bar penanda di bawah Periode/Search Card
-  const activeFilterLabels = useMemo(() => {
-    const parts = [];
-    if (selectedWalletId) {
-      const w = wallets.find((item) => item.id === selectedWalletId);
-      parts.push(w ? w.name : 'Dompet');
-    }
-    if (selectedCategoryId) {
-      const c = categories.find((item) => item.id === selectedCategoryId);
-      if (c) {
-        if (c.name.toLowerCase().includes('penyesuaian saldo')) {
-          parts.push(
-            c.type === 'income'
-              ? 'Penyesuaian Saldo (+ Masuk)'
-              : 'Penyesuaian Saldo (- Keluar)'
-          );
-        } else {
-          parts.push(c.name);
-        }
-      } else {
-        parts.push('Kategori');
-      }
-    }
-    if (sortBy === 'oldest') parts.push('Terlama');
-    else if (sortBy === 'highest') parts.push('Nominal Terbesar');
-    else if (sortBy === 'lowest') parts.push('Nominal Terkecil');
-
-    return parts;
-  }, [selectedWalletId, selectedCategoryId, sortBy, wallets, categories]);
 
   const handleApplyFilter = ({ walletId, categoryId, sortBy: newSortBy }) => {
     setSelectedWalletId(walletId);
@@ -403,6 +444,36 @@ export const HistoryView = ({
         }
       }
     }
+  };
+
+  const handleClearCategoryFilter = () => {
+    setSelectedCategoryId(null);
+    if (onClearFilterParams) onClearFilterParams();
+  };
+
+  const handleClearPeriodFilter = () => {
+    setSelectedPeriod('Semua Periode');
+    if (onClearFilterParams) onClearFilterParams();
+  };
+
+  const handleClearTypeFilter = () => {
+    setActiveFilter('semua');
+    if (onClearFilterParams) onClearFilterParams();
+  };
+
+  const handleClearWalletFilter = () => {
+    setSelectedWalletId(null);
+    if (onClearFilterParams) onClearFilterParams();
+  };
+
+  const handleResetAllFilters = () => {
+    setSelectedWalletId(null);
+    setSelectedCategoryId(null);
+    setActiveFilter('semua');
+    setSelectedPeriod('Semua Periode');
+    setSortBy('newest');
+    setSearchQuery('');
+    if (onClearFilterParams) onClearFilterParams();
   };
 
   const handleResetFilter = () => {
@@ -455,28 +526,100 @@ export const HistoryView = ({
           hasActiveFilters={hasActiveFilters}
         />
 
-        {/* 2b. Bar Penanda Filter Aktif (Tetap tampak di mode normal maupun mode Search) */}
-        {hasActiveFilters && (
-          <View className="flex-row items-center justify-between bg-emerald-50/90 border border-emerald-200/80 rounded-2xl px-3.5 py-2.5 mb-3 shadow-2xs">
-            <View className="flex-row items-center flex-1 mr-2">
-              <View className="w-6 h-6 rounded-full bg-[#006A4E]/10 items-center justify-center mr-2">
-                <Ionicons name="funnel" size={12} color="#006A4E" />
+        {/* 2b. Bar Penanda Filter Aktif Interaktif (Chip kategori, periode, tipe, dan dompet) */}
+        {hasActiveChips && (
+          <View className="bg-emerald-50/70 border border-emerald-200/80 rounded-2xl px-3.5 py-2.5 mb-3 shadow-2xs">
+            <View className="flex-row items-center justify-between mb-1.5">
+              <View className="flex-row items-center">
+                <Ionicons name="funnel" size={12} color="#006A4E" style={{ marginRight: 5 }} />
+                <Text className="text-[11px] font-outfit-bold font-bold text-[#006A4E] uppercase tracking-wider">
+                  Filter Aktif
+                </Text>
               </View>
-              <Text className="text-[12px] font-outfit text-slate-700 flex-1" numberOfLines={1}>
-                <Text className="font-outfit-bold font-bold text-[#006A4E]">Disaring: </Text>
-                {activeFilterLabels.join(' • ')}
-              </Text>
+              <TouchableOpacity
+                activeOpacity={0.7}
+                onPress={handleResetAllFilters}
+                hitSlop={6}
+                className="flex-row items-center"
+              >
+                <Text className="text-[11px] font-outfit-bold font-bold text-slate-500 mr-0.5">
+                  Reset Semua
+                </Text>
+                <Ionicons name="close-circle" size={13} color="#64748B" />
+              </TouchableOpacity>
             </View>
-            <TouchableOpacity
-              activeOpacity={0.7}
-              onPress={handleResetFilter}
-              className="flex-row items-center bg-white px-2.5 py-1 rounded-lg border border-emerald-200 shadow-2xs active:bg-slate-50"
-            >
-              <Text className="text-[11px] font-outfit-bold font-bold text-slate-700 mr-1">
-                Reset
-              </Text>
-              <Ionicons name="close-circle" size={13} color="#64748B" />
-            </TouchableOpacity>
+
+            <View className="flex-row flex-wrap items-center">
+              {/* Chip Kategori (contoh: Makan ✕) */}
+              {selectedCategoryId && (
+                <View className="bg-white border border-emerald-200 px-2.5 py-1 rounded-full flex-row items-center mr-1.5 my-0.5 shadow-2xs">
+                  <Text className="text-[12px] font-outfit-bold font-bold text-[#006A4E] mr-1.5">
+                    {categories.find((c) => c.id === selectedCategoryId)?.name || 'Kategori'}
+                  </Text>
+                  <TouchableOpacity
+                    onPress={handleClearCategoryFilter}
+                    hitSlop={6}
+                    activeOpacity={0.7}
+                  >
+                    <Ionicons name="close-circle" size={14} color="#006A4E" />
+                  </TouchableOpacity>
+                </View>
+              )}
+
+              {/* Chip Periode (contoh: Nov 2026 ✕) */}
+              {selectedPeriod && selectedPeriod !== 'Semua Periode' && (
+                <View className="bg-white border border-emerald-200 px-2.5 py-1 rounded-full flex-row items-center mr-1.5 my-0.5 shadow-2xs">
+                  <Text className="text-[12px] font-outfit-bold font-bold text-[#006A4E] mr-1.5">
+                    {formatShortPeriod(selectedPeriod)}
+                  </Text>
+                  <TouchableOpacity
+                    onPress={handleClearPeriodFilter}
+                    hitSlop={6}
+                    activeOpacity={0.7}
+                  >
+                    <Ionicons name="close-circle" size={14} color="#006A4E" />
+                  </TouchableOpacity>
+                </View>
+              )}
+
+              {/* Chip Tipe Transaksi (contoh: Pengeluaran ✕) */}
+              {activeFilter !== 'semua' && (
+                <View className="bg-white border border-emerald-200 px-2.5 py-1 rounded-full flex-row items-center mr-1.5 my-0.5 shadow-2xs">
+                  <Text className="text-[12px] font-outfit-bold font-bold text-[#006A4E] mr-1.5">
+                    {activeFilter === 'pengeluaran'
+                      ? 'Pengeluaran'
+                      : activeFilter === 'pemasukan'
+                      ? 'Pemasukan'
+                      : activeFilter === 'transfer'
+                      ? 'Transfer'
+                      : 'Perlu Sinkron'}
+                  </Text>
+                  <TouchableOpacity
+                    onPress={handleClearTypeFilter}
+                    hitSlop={6}
+                    activeOpacity={0.7}
+                  >
+                    <Ionicons name="close-circle" size={14} color="#006A4E" />
+                  </TouchableOpacity>
+                </View>
+              )}
+
+              {/* Chip Dompet */}
+              {selectedWalletId && (
+                <View className="bg-white border border-emerald-200 px-2.5 py-1 rounded-full flex-row items-center mr-1.5 my-0.5 shadow-2xs">
+                  <Text className="text-[12px] font-outfit-bold font-bold text-[#006A4E] mr-1.5">
+                    {wallets.find((w) => w.id === selectedWalletId)?.name || 'Dompet'}
+                  </Text>
+                  <TouchableOpacity
+                    onPress={handleClearWalletFilter}
+                    hitSlop={6}
+                    activeOpacity={0.7}
+                  >
+                    <Ionicons name="close-circle" size={14} color="#006A4E" />
+                  </TouchableOpacity>
+                </View>
+              )}
+            </View>
           </View>
         )}
 

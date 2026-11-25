@@ -14,7 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppStore } from '../../store';
 import { formatRupiah } from '../../utils';
-import { WALLET_THEMES } from '../../database';
+import { BackButton } from '../ui';
 import { AddWalletBottomSheet } from './AddWalletBottomSheet';
 import { EditWalletBottomSheet } from './EditWalletBottomSheet';
 
@@ -183,14 +183,7 @@ export const ManageWalletsModal = ({ visible, onClose }) => {
           {/* 1. Header (Persis Gambar 2) */}
           <View className="flex-row items-center justify-between px-5 py-3.5 bg-white border-b border-slate-100">
             <View className="flex-row items-center flex-1">
-              <TouchableOpacity
-                activeOpacity={0.7}
-                onPress={onClose}
-                hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-                className="w-9 h-9 items-center justify-center -ml-1 rounded-full active:bg-slate-100"
-              >
-                <Ionicons name="arrow-back" size={22} color="#0F172A" />
-              </TouchableOpacity>
+              <BackButton onPress={onClose} />
               <Text className="font-outfit-bold text-[18px] font-bold text-slate-900 ml-3">
                 Kelola Dompet
               </Text>
@@ -257,20 +250,14 @@ export const ManageWalletsModal = ({ visible, onClose }) => {
                   key={wallet.id}
                   className="bg-white rounded-[20px] px-4 py-3.5 mx-5 mb-3 border border-slate-100 shadow-sm flex-row items-center justify-between"
                 >
-                  {/* Left Column: Warna, Nama & Saldo Akumulasi SQLite */}
-                  <View className="flex-1 mr-3 flex-row items-center">
-                    <View
-                      style={{ backgroundColor: wallet.color_hex || WALLET_THEMES[0] }}
-                      className="w-3.5 h-3.5 rounded-full mr-2.5 shadow-xs"
-                    />
-                    <View className="flex-1">
-                      <Text className="font-outfit-bold text-[15px] font-bold text-slate-900">
-                        {wallet.name}
-                      </Text>
-                      <Text className="font-inter text-[13px] text-slate-500 mt-0.5">
-                        {formatRupiah(wallet.balance)}
-                      </Text>
-                    </View>
+                  {/* Left Column: Nama & Saldo Akumulasi SQLite */}
+                  <View className="flex-1 mr-3">
+                    <Text className="font-outfit-bold text-[15px] font-bold text-slate-900">
+                      {wallet.name}
+                    </Text>
+                    <Text className="font-inter text-[13px] text-slate-500 mt-0.5">
+                      {formatRupiah(wallet.balance)}
+                    </Text>
                   </View>
 
                   {/* Right Column: Tombol Edit (Pencil) & Hapus (Trash) */}

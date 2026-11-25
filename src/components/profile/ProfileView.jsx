@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ScrollView, Alert } from 'react-native';
+import { useRouter } from 'expo-router';
 import { ProfileHeader } from './ProfileHeader';
 import { ProfileHeroCard } from './ProfileHeroCard';
 import { FinancialSettingsCard } from './FinancialSettingsCard';
@@ -17,6 +18,7 @@ export const ProfileView = ({
   onCloudPress,
   onNotificationPress,
 }) => {
+  const router = useRouter();
   const {
     isLoggedIn,
     user,
@@ -63,10 +65,7 @@ export const ProfileView = ({
         );
         break;
       case 'target':
-        Alert.alert(
-          'Target Masa Depan (Segera Hadir)',
-          'Fitur tabungan impian untuk DP Rumah, Liburan, dan Dana Darurat akan hadir di versi mendatang.'
-        );
+        router.push('/goals');
         break;
       case 'ekspor':
         setIsExportModalVisible(true);

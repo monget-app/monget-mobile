@@ -11,6 +11,7 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppStore } from '../store';
 import { computeNotifications } from '../utils';
+import { BackButton } from '../components/ui';
 
 export default function NotificationScreen() {
   const router = useRouter();
@@ -124,14 +125,7 @@ export default function NotificationScreen() {
       {/* 1. Header Bar Konsisten (← Notifikasi) */}
       <View className="flex-row items-center justify-between px-5 py-3.5 bg-white border-b border-slate-100">
         <View className="flex-row items-center flex-1">
-          <TouchableOpacity
-            activeOpacity={0.7}
-            onPress={handleGoBack}
-            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-            className="w-9 h-9 items-center justify-center rounded-full bg-slate-100"
-          >
-            <Ionicons name="arrow-back" size={22} color="#0F172A" />
-          </TouchableOpacity>
+          <BackButton onPress={handleGoBack} />
           <Text className="text-[18px] font-outfit-bold font-bold text-slate-900 ml-3">
             Notifikasi
           </Text>

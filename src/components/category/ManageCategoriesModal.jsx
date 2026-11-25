@@ -14,6 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAppStore } from '../../store';
 import { formatRupiah } from '../../utils';
 import { SYSTEM_CATEGORY_NAMES } from '../../database';
+import { BackButton } from '../ui';
 import { AddCategoryBottomSheet } from './AddCategoryBottomSheet';
 import { EditCategoryBottomSheet } from './EditCategoryBottomSheet';
 
@@ -143,21 +144,7 @@ export const ManageCategoriesModal = ({ visible, onClose }) => {
           }}
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
-            <TouchableOpacity
-              activeOpacity={0.7}
-              onPress={onClose}
-              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-              style={{
-                width: 36,
-                height: 36,
-                alignItems: 'center',
-                justifyContent: 'center',
-                borderRadius: 18,
-                backgroundColor: '#F8FAFC',
-              }}
-            >
-              <Ionicons name="arrow-back" size={22} color="#0F172A" />
-            </TouchableOpacity>
+            <BackButton onPress={onClose} />
             <Text
               style={{
                 fontSize: 18,
@@ -214,7 +201,7 @@ export const ManageCategoriesModal = ({ visible, onClose }) => {
               lineHeight: 18,
             }}
           >
-            Atur kategori transaksi serta tentukan batas budget bulanan (budget) untuk menjaga pengeluaranmu tetap aman.
+            Atur kategori transaksi serta tentukan batas budget bulanan untuk menjaga pengeluaranmu tetap aman.
           </Text>
 
           {/* Segmented Filter Tab: Pengeluaran vs Pemasukan */}
