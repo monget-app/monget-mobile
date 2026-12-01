@@ -59,6 +59,11 @@ export const useAppStore = create((set, get) => ({
     hideBalanceOnLaunch: false, // Default: saldo terlihat
     nightReminder: true,        // Default: pengingat 20:00 WIB aktif
   },
+  // Setelan bersama untuk Target Masa Depan (Pay Yourself First: default ON & ingat dompet terakhir)
+  goalFundPref: {
+    useWallet: true,
+    lastWalletId: null,
+  },
   isBalanceHidden: false, // State aktif sensor saldo (tombol mata 👁️ di Beranda)
   isSettingsHydrated: false,
 
@@ -93,6 +98,12 @@ export const useAppStore = create((set, get) => ({
         ? { ...defaultPrefs, ...saved.preferences }
         : defaultPrefs;
 
+      const defaultGoalFundPref = { useWallet: true, lastWalletId: null };
+      const goalFundPref =
+        saved.goalFundPref && typeof saved.goalFundPref === 'object'
+          ? { ...defaultGoalFundPref, ...saved.goalFundPref }
+          : defaultGoalFundPref;
+
       const isLoggedIn = Boolean(saved.isLoggedIn);
       const user = saved.user || null;
       const syncFrequency = saved.syncFrequency || 'auto';
@@ -103,6 +114,7 @@ export const useAppStore = create((set, get) => ({
 
       set({
         preferences: prefs,
+        goalFundPref,
         // Jika "Sembunyikan Saldo Saat Dibuka" aktif, langsung sensor saldo Beranda saat start!
         isBalanceHidden: Boolean(prefs.hideBalanceOnLaunch),
         isLoggedIn,
@@ -115,6 +127,19 @@ export const useAppStore = create((set, get) => ({
     } catch (err) {
       console.warn('[hydrateSettingsFromDB] Gagal memuat pengaturan:', err);
       set({ isSettingsHydrated: true });
+    }
+  },
+
+  /**
+   * Memperbarui & menyimpan preferensi sumber/tujuan dompet pada Target Masa Depan ke SQLite
+   */
+  setGoalFundPref: async (partialPref) => {
+    const updated = { ...get().goalFundPref, ...partialPref };
+    set({ goalFundPref: updated });
+    try {
+      await saveAppSetting('goalFundPref', updated);
+    } catch (err) {
+      console.warn('[setGoalFundPref] Gagal menyimpan preferensi:', err);
     }
   },
 

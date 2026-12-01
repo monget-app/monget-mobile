@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppStore } from '../../store';
+import { formatRupiah } from '../../utils';
 
 const formatDisplayRupiah = (val) => {
   if (!val) return '';
@@ -39,6 +40,36 @@ const GoalFormContent = ({ goal = null, onClose, onSuccess }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
+  const currentCollected = Number(goal?.collectedAmount) || 0;
+  const targetNum = parseInt(targetAmount, 10) || 0;
+  const collectedNum = parseInt(collectedAmount, 10) || 0;
+
+  // Validasi real-time saat mengecilkan Nominal Target terhadap dana terkumpul saat ini
+  let targetValidationError = '';
+  let autoCompleteNotice = '';
+
+  if (isEdit && targetNum > 0) {
+    if (targetNum < currentCollected) {
+      targetValidationError = `Nominal target minimal ${formatRupiah(
+        currentCollected
+      )} (sesuai dana terkumpul). Catat Dana Keluar terlebih dahulu jika ingin menurunkannya lebih jauh.`;
+    } else if (
+      targetNum === currentCollected &&
+      currentCollected > 0 &&
+      !goal?.isCompleted
+    ) {
+      autoCompleteNotice =
+        'Dana terkumpul sudah memenuhi target ini. Setelah disimpan, goal otomatis dipindahkan ke tab Tercapai.';
+    }
+  } else if (!isEdit && targetNum > 0 && collectedNum > targetNum) {
+    targetValidationError = `Dana awal tidak boleh melebihi nominal target (${formatRupiah(
+      targetNum
+    )}).`;
+  }
+
+  const displayedError = errorMessage || targetValidationError;
+  const isSaveDisabled = isSubmitting || Boolean(targetValidationError);
+
   const handleNumericChange = (setter) => (val) => {
     setErrorMessage('');
     const cleanDigits = val.replace(/\D/g, '');
@@ -52,14 +83,13 @@ const GoalFormContent = ({ goal = null, onClose, onSuccess }) => {
   };
 
   const handleSave = async () => {
+    if (isSaveDisabled) return;
     setErrorMessage('');
     const cleanName = name.trim();
-    const targetNum = parseInt(targetAmount, 10) || 0;
-    const collectedNum = parseInt(collectedAmount, 10) || 0;
     const cleanYear = targetYear.trim();
 
     if (!cleanName) {
-      setErrorMessage('Silakan masukkan nama target masa depan.');
+      setErrorMessage('Silakan masukkan nama goal.');
       return;
     }
     if (targetNum <= 0) {
@@ -73,24 +103,26 @@ const GoalFormContent = ({ goal = null, onClose, onSuccess }) => {
 
     try {
       setIsSubmitting(true);
-      const payload = {
-        name: cleanName,
-        targetAmount: targetNum,
-        collectedAmount: collectedNum,
-        targetYear: cleanYear || null,
-      };
-
       if (isEdit) {
-        await editGoal(goal.id, payload);
+        await editGoal(goal.id, {
+          name: cleanName,
+          targetAmount: targetNum,
+          targetYear: cleanYear || null,
+        });
       } else {
-        await addGoal(payload);
+        await addGoal({
+          name: cleanName,
+          targetAmount: targetNum,
+          collectedAmount: collectedNum,
+          targetYear: cleanYear || null,
+        });
       }
 
       if (onSuccess) onSuccess();
       if (onClose) onClose();
     } catch (error) {
       console.error('[GoalFormBottomSheet Save Error]', error);
-      setErrorMessage(error?.message || 'Gagal menyimpan target masa depan.');
+      setErrorMessage(error?.message || 'Gagal menyimpan goal.');
     } finally {
       setIsSubmitting(false);
     }
@@ -104,15 +136,15 @@ const GoalFormContent = ({ goal = null, onClose, onSuccess }) => {
       if (onClose) onClose();
     } catch (error) {
       console.error('[GoalFormBottomSheet Delete Error]', error);
-      setErrorMessage(error?.message || 'Gagal menghapus target.');
+      setErrorMessage(error?.message || 'Gagal menghapus goal.');
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const handleDeletePress = () => {
-    const title = 'Hapus Target Masa Depan?';
-    const message = `Target "${goal?.name}" akan dihapus dari daftar target aktifmu.`;
+    const title = 'Hapus Goal Ini?';
+    const message = `Goal "${goal?.name}" akan dihapus. Penghapusan ini hanya menghapus catatannya dan tidak mengubah saldo dompet harianmu.`;
 
     if (Platform.OS === 'web') {
       if (window.confirm(`${title}\n\n${message}`)) {
@@ -147,12 +179,12 @@ const GoalFormContent = ({ goal = null, onClose, onSuccess }) => {
         <View className="flex-row items-center justify-between pb-3 mb-4 border-b border-slate-100">
           <View>
             <Text className="font-outfit-bold text-[19px] font-bold text-slate-900">
-              {isEdit ? 'Ubah Target Masa Depan' : 'Buat Target Baru'}
+              {isEdit ? 'Ubah Goal' : 'Tambah Goal Baru'}
             </Text>
             <Text className="font-outfit text-[12px] text-slate-400 mt-0.5">
               {isEdit
-                ? 'Perbarui target tabungan impianmu'
-                : 'Tentukan impian finansial dan mulai alokasi dana'}
+                ? 'Perbarui informasi sasaran tabunganmu'
+                : 'Tentukan sasaran tabungan dan mulai kumpulkan dananya'}
             </Text>
           </View>
           <TouchableOpacity
@@ -168,8 +200,8 @@ const GoalFormContent = ({ goal = null, onClose, onSuccess }) => {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          {/* Error Banner */}
-          {Boolean(errorMessage) && (
+          {/* Error / Validation Banner */}
+          {Boolean(displayedError) && (
             <View className="bg-rose-50 border border-rose-200 rounded-xl p-3 flex-row items-center mb-4">
               <Ionicons
                 name="alert-circle"
@@ -178,15 +210,30 @@ const GoalFormContent = ({ goal = null, onClose, onSuccess }) => {
                 style={{ marginRight: 8 }}
               />
               <Text className="text-[12.5px] font-outfit-medium text-rose-700 flex-1">
-                {errorMessage}
+                {displayedError}
               </Text>
             </View>
           )}
 
-          {/* 1. Nama Target */}
+          {/* Auto-Complete Notice jika target disamakan dengan dana terkumpul */}
+          {!displayedError && Boolean(autoCompleteNotice) && (
+            <View className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 flex-row items-center mb-4">
+              <Ionicons
+                name="checkmark-circle"
+                size={16}
+                color="#059669"
+                style={{ marginRight: 8 }}
+              />
+              <Text className="text-[12.5px] font-outfit-medium text-[#047857] flex-1">
+                {autoCompleteNotice}
+              </Text>
+            </View>
+          )}
+
+          {/* 1. Nama Goal */}
           <View className="mb-4">
             <Text className="text-[12.5px] font-outfit-semibold font-semibold text-slate-700 mb-1.5">
-              Nama Target
+              Nama Goal
             </Text>
             <TextInput
               value={name}
@@ -213,7 +260,9 @@ const GoalFormContent = ({ goal = null, onClose, onSuccess }) => {
             </Text>
             <View
               className={`flex-row items-center rounded-2xl px-4 border ${
-                focusedField === 'target'
+                targetValidationError
+                  ? 'border-rose-400 bg-rose-50/30'
+                  : focusedField === 'target'
                   ? 'border-[#059669] bg-white'
                   : 'border-slate-200 bg-slate-50'
               }`}
@@ -234,33 +283,35 @@ const GoalFormContent = ({ goal = null, onClose, onSuccess }) => {
             </View>
           </View>
 
-          {/* 3. Dana Terkumpul Awal / Saat Ini */}
-          <View className="mb-4">
-            <Text className="text-[12.5px] font-outfit-semibold font-semibold text-slate-700 mb-1.5">
-              {isEdit ? 'Dana Terkumpul Saat Ini (Rp)' : 'Dana Awal Terkumpul (Opsional)'}
-            </Text>
-            <View
-              className={`flex-row items-center rounded-2xl px-4 border ${
-                focusedField === 'collected'
-                  ? 'border-[#059669] bg-white'
-                  : 'border-slate-200 bg-slate-50'
-              }`}
-            >
-              <Text className="font-inter-bold text-[15px] font-bold text-slate-400 mr-2">
-                Rp
+          {/* 3. Dana Awal (Hanya saat mode Buat Baru; mode Ubah fokus ke info target saja) */}
+          {!isEdit && (
+            <View className="mb-4">
+              <Text className="text-[12.5px] font-outfit-semibold font-semibold text-slate-700 mb-1.5">
+                Dana Awal (Opsional)
               </Text>
-              <TextInput
-                value={formatDisplayRupiah(collectedAmount)}
-                onChangeText={handleNumericChange(setCollectedAmount)}
-                onFocus={() => setFocusedField('collected')}
-                onBlur={() => setFocusedField(null)}
-                keyboardType="numeric"
-                placeholder="0"
-                placeholderTextColor="#94A3B8"
-                className="flex-1 py-3.5 font-inter-bold text-[15px] font-bold text-slate-900"
-              />
+              <View
+                className={`flex-row items-center rounded-2xl px-4 border ${
+                  focusedField === 'collected'
+                    ? 'border-[#059669] bg-white'
+                    : 'border-slate-200 bg-slate-50'
+                }`}
+              >
+                <Text className="font-inter-bold text-[15px] font-bold text-slate-400 mr-2">
+                  Rp
+                </Text>
+                <TextInput
+                  value={formatDisplayRupiah(collectedAmount)}
+                  onChangeText={handleNumericChange(setCollectedAmount)}
+                  onFocus={() => setFocusedField('collected')}
+                  onBlur={() => setFocusedField(null)}
+                  keyboardType="numeric"
+                  placeholder="0"
+                  placeholderTextColor="#94A3B8"
+                  className="flex-1 py-3.5 font-inter-bold text-[15px] font-bold text-slate-900"
+                />
+              </View>
             </View>
-          </View>
+          )}
 
           {/* 4. Tahun Target (Opsional) */}
           <View className="mb-6">
@@ -289,19 +340,25 @@ const GoalFormContent = ({ goal = null, onClose, onSuccess }) => {
 
           {/* Primary Save Button */}
           <TouchableOpacity
-            activeOpacity={0.85}
-            disabled={isSubmitting}
+            activeOpacity={isSaveDisabled ? 1 : 0.85}
+            disabled={isSaveDisabled}
             onPress={handleSave}
             className={`rounded-2xl py-3.5 items-center justify-center flex-row shadow-sm ${
-              isSubmitting ? 'bg-emerald-400' : 'bg-[#059669] active:bg-emerald-700'
+              isSaveDisabled
+                ? 'bg-slate-200'
+                : 'bg-[#059669] active:bg-emerald-700'
             }`}
           >
-            <Text className="font-outfit-bold text-[15px] font-bold text-white">
+            <Text
+              className={`font-outfit-bold text-[15px] font-bold ${
+                isSaveDisabled ? 'text-slate-400' : 'text-white'
+              }`}
+            >
               {isSubmitting
                 ? 'Menyimpan...'
                 : isEdit
                 ? 'Simpan Perubahan'
-                : 'Simpan Target Baru'}
+                : 'Simpan Goal Baru'}
             </Text>
           </TouchableOpacity>
 
@@ -314,7 +371,7 @@ const GoalFormContent = ({ goal = null, onClose, onSuccess }) => {
               className="mt-3 py-3 rounded-2xl items-center justify-center bg-rose-50/70 border border-rose-100 active:bg-rose-100"
             >
               <Text className="font-outfit-bold text-[14px] font-bold text-rose-600">
-                Hapus Target Ini
+                Hapus Goal Ini
               </Text>
             </TouchableOpacity>
           )}

@@ -26,7 +26,7 @@ export const FinancialSettingsCard = ({ onItemPress }) => {
     {
       id: 'target',
       icon: 'flag-outline',
-      title: 'Target Masa Depan',
+      title: 'Goals',
       subtitle: 'Dana darurat, liburan, & gadget',
     },
     {

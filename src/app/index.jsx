@@ -20,6 +20,7 @@ import {
   ManageCategoriesModal,
   EditCategoryBottomSheet,
 } from '../components/category';
+import { GoalFundBottomSheet, GoalFormBottomSheet } from '../components/goals';
 import { HistoryView } from '../components/history';
 import { AnalyticsView } from '../components/analytics';
 import { ProfileView } from '../components/profile';
@@ -70,6 +71,8 @@ export default function HomeScreen() {
   const [editingCategoryForBudget, setEditingCategoryForBudget] = useState(null);
   const [preselectedCategoryId, setPreselectedCategoryId] = useState(null);
   const [historyFilterParams, setHistoryFilterParams] = useState(null);
+  const [selectedGoalForFund, setSelectedGoalForFund] = useState(null);
+  const [editingGoalFromHome, setEditingGoalFromHome] = useState(null);
 
   // Pola A (Paling Aman): Kartu saldo utama selalu menampilkan total seluruh dompet
   const activeWalletObj = wallets.find((w) => w.id === selectedWallet);
@@ -216,11 +219,11 @@ export default function HomeScreen() {
             )}
           </View>
 
-          {/* Section: Target Masa Depan */}
+          {/* Section: Goals */}
           <View className="mt-4">
             <View className="flex-row items-center justify-between mb-3">
               <Text className="font-outfit-bold text-[18px] font-bold text-slate-900">
-                Target Masa Depan
+                Goals
               </Text>
               <TouchableOpacity
                 onPress={() => router.push('/goals')}
@@ -246,17 +249,17 @@ export default function HomeScreen() {
                   targetAmount={
                     isBalanceHidden ? 'Rp ••••••' : formatRupiah(goal.targetAmount)
                   }
-                  onPress={() => router.push('/goals')}
+                  onPress={() => setSelectedGoalForFund(goal)}
                 />
               ))
             ) : (
               <View className="bg-white rounded-[22px] p-5 border border-slate-100 shadow-sm items-center justify-center">
                 <Ionicons name="flag-outline" size={30} color="#94A3B8" />
                 <Text className="text-[14px] font-outfit-semibold font-semibold text-slate-700 mt-2">
-                  Belum Ada Target Masa Depan
+                  Belum Ada Goals
                 </Text>
                 <Text className="text-[12px] font-outfit text-slate-500 text-center mt-1 mb-3">
-                  Mulai catat impian finansialmu agar tabungan lebih terarah.
+                  Mulai catat goal tabunganmu agar lebih terarah.
                 </Text>
                 <TouchableOpacity
                   onPress={() => router.push('/goals')}
@@ -265,7 +268,7 @@ export default function HomeScreen() {
                 >
                   <Ionicons name="add-circle" size={16} color="#059669" style={{ marginRight: 6 }} />
                   <Text className="text-[12px] font-outfit-bold font-bold text-emerald-700">
-                    Buat Target Masa Depan
+                    Tambah Goal Baru
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -421,6 +424,30 @@ export default function HomeScreen() {
         onClose={() => setEditingCategoryForBudget(null)}
         onSuccess={() => {
           setEditingCategoryForBudget(null);
+          refreshHomeData();
+        }}
+      />
+
+      {/* 15. Bottom Sheet Catat Dana Target langsung dari Kartu Beranda */}
+      <GoalFundBottomSheet
+        visible={!!selectedGoalForFund}
+        goal={selectedGoalForFund}
+        onClose={() => setSelectedGoalForFund(null)}
+        onEdit={(g) => {
+          setSelectedGoalForFund(null);
+          setEditingGoalFromHome(g);
+        }}
+        onSuccess={() => {
+          refreshHomeData();
+        }}
+      />
+
+      {/* 16. Bottom Sheet Ubah Target langsung dari Header Catat Dana Beranda */}
+      <GoalFormBottomSheet
+        visible={!!editingGoalFromHome}
+        goal={editingGoalFromHome}
+        onClose={() => setEditingGoalFromHome(null)}
+        onSuccess={() => {
           refreshHomeData();
         }}
       />

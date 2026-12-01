@@ -3,10 +3,10 @@ import {
   View,
   Text,
   TouchableOpacity,
+  TouchableWithoutFeedback,
   ScrollView,
   RefreshControl,
-  Alert,
-  Platform,
+  Modal,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -78,13 +78,10 @@ export default function GoalsScreen() {
   // Modal Form (Tambah / Edit Target)
   const [isFormVisible, setIsFormVisible] = useState(false);
   const [editingGoal, setEditingGoal] = useState(null);
+  const [isInfoModalVisible, setIsInfoModalVisible] = useState(false);
 
-  // Modal Alokasi / Penarikan Dana
-  const [fundSheetState, setFundSheetState] = useState({
-    visible: false,
-    goal: null,
-    mode: 'deposit',
-  });
+  // Bottom Sheet Catat Dana (+ Tambah & - Kurangi)
+  const [fundTargetGoal, setFundTargetGoal] = useState(null);
 
   useEffect(() => {
     fetchGoals();
@@ -144,23 +141,12 @@ export default function GoalsScreen() {
     setIsFormVisible(true);
   };
 
-  const openFundSheet = (goal, mode) => {
-    setFundSheetState({
-      visible: true,
-      goal,
-      mode,
-    });
+  const openFundSheet = (goal) => {
+    setFundTargetGoal(goal);
   };
 
   const handleInfoPress = () => {
-    const msg =
-      'Atur target tabungan impianmu (seperti DP rumah, dana nikah, atau dana darurat). ' +
-      'Alokasikan tabungan secara rutin ke target finansialmu agar impian masa depan tercapai tepat waktu!';
-    if (Platform.OS === 'web') {
-      window.alert(`Tentang Target Masa Depan\n\n${msg}`);
-    } else {
-      Alert.alert('Tentang Target Masa Depan', msg, [{ text: 'Mengerti' }]);
-    }
+    setIsInfoModalVisible(true);
   };
 
   return (
@@ -168,7 +154,7 @@ export default function GoalsScreen() {
       edges={['top', 'bottom', 'left', 'right']}
       className="flex-1 bg-slate-50"
     >
-      {/* 1. Header Bar (← Target Masa Depan | (i)) */}
+      {/* 1. Header Bar (← Goals | (i)) */}
       <View className="flex-row items-center justify-between px-5 py-3.5 bg-white border-b border-slate-100">
         <View className="flex-row items-center flex-1 mr-2">
           <BackButton onPress={handleGoBack} />
@@ -176,7 +162,7 @@ export default function GoalsScreen() {
             numberOfLines={1}
             className="text-[18px] font-outfit-bold font-bold text-slate-900 ml-3"
           >
-            Target Masa Depan
+            Goals
           </Text>
         </View>
 
@@ -234,12 +220,12 @@ export default function GoalsScreen() {
             dari total target{' '}
             {isBalanceHidden ? '••••••' : formatRupiah(totalTarget)} •{' '}
             <Text className="font-outfit-semibold font-semibold text-slate-700">
-              {activeGoals.length} target aktif
+              {activeGoals.length} goal aktif
             </Text>
           </Text>
         </View>
 
-        {/* 3. Tombol Aksi Utama (Full-Width): Tambah Target Baru (Global di atas Tab Status) */}
+        {/* 3. Tombol Aksi Utama (Full-Width): Tambah Goal Baru (Global di atas Tab Status) */}
         <TouchableOpacity
           onPress={openCreateForm}
           activeOpacity={0.85}
@@ -247,7 +233,7 @@ export default function GoalsScreen() {
         >
           <Ionicons name="add-circle" size={19} color="#FFFFFF" />
           <Text className="font-outfit-bold text-[14px] font-bold text-white ml-2">
-            Tambah Target Baru
+            Tambah Goal Baru
           </Text>
         </TouchableOpacity>
 
@@ -312,7 +298,7 @@ export default function GoalsScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* 5. Daftar Kartu Target Masa Depan (Langsung tampil tanpa sub-judul tambahan) */}
+        {/* 5. Daftar Kartu Goals (Langsung tampil tanpa sub-judul tambahan) */}
         {displayedGoals.length === 0 ? (
           <View className="bg-white rounded-[22px] p-7 border border-slate-100 shadow-sm items-center justify-center mb-4">
             <View className="w-12 h-12 rounded-2xl bg-slate-50 border border-slate-100 items-center justify-center mb-3">
@@ -320,13 +306,13 @@ export default function GoalsScreen() {
             </View>
             <Text className="font-outfit-bold text-[15px] font-bold text-slate-800 text-center">
               {activeTab === 'active'
-                ? 'Belum Ada Target Aktif'
-                : 'Belum Ada Target Tercapai'}
+                ? 'Belum Ada Goal Aktif'
+                : 'Belum Ada Goal Tercapai'}
             </Text>
             <Text className="font-outfit text-[12.5px] text-slate-500 text-center mt-1">
               {activeTab === 'active'
-                ? 'Mulai wujudkan impian finansialmu dengan menekan tombol Tambah Target Baru di atas.'
-                : 'Target yang sudah terpenuhi 100% akan tampil di sini sebagai pencapaianmu.'}
+                ? 'Mulai wujudkan rencanamu dengan menekan tombol Tambah Goal Baru di atas.'
+                : 'Goal yang sudah terpenuhi 100% akan tampil di sini sebagai pencapaianmu.'}
             </Text>
           </View>
         ) : (
@@ -335,7 +321,6 @@ export default function GoalsScreen() {
               goal.remainingAmount,
               goal.targetYear
             );
-            const canWithdraw = goal.collectedAmount > 0;
 
             return (
               <View
@@ -401,7 +386,7 @@ export default function GoalsScreen() {
                 {/* Kurang / Target Tahun & Estimasi Bulanan */}
                 {goal.isCompleted ? (
                   <Text className="text-[12px] font-outfit-semibold text-[#059669] mt-1.5">
-                    Target telah tercapai penuh!
+                    Goal telah tercapai penuh!
                   </Text>
                 ) : goal.targetYear && estimateStr ? (
                   <Text className="text-[12px] font-outfit text-slate-400 mt-1.5">
@@ -419,34 +404,15 @@ export default function GoalsScreen() {
                   </Text>
                 )}
 
-                {/* Action Buttons: + Tambah Dana | Tarik */}
-                <View className="flex-row items-center mt-3.5">
+                {/* Tombol Aksi Tunggal (Penuh): Catat Dana (Pintu tunggal Tambah / Kurangi Dana) */}
+                <View className="mt-3.5">
                   <TouchableOpacity
                     activeOpacity={0.8}
-                    onPress={() => openFundSheet(goal, 'deposit')}
-                    className="flex-1 bg-emerald-50/90 border border-emerald-200/70 rounded-xl py-2.5 flex-row items-center justify-center mr-2.5 active:bg-emerald-100"
+                    onPress={() => openFundSheet(goal)}
+                    className="w-full bg-emerald-50/90 border border-emerald-200/70 rounded-xl py-2.5 items-center justify-center active:bg-emerald-100"
                   >
-                    <Ionicons
-                      name="add"
-                      size={16}
-                      color="#059669"
-                      style={{ marginRight: 4 }}
-                    />
-                    <Text className="font-outfit-bold text-[13px] font-bold text-[#059669]">
-                      Tambah Dana
-                    </Text>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    activeOpacity={canWithdraw ? 0.75 : 1}
-                    disabled={!canWithdraw}
-                    onPress={() => openFundSheet(goal, 'withdraw')}
-                    className={`bg-white border border-slate-200 rounded-xl px-5 py-2.5 items-center justify-center ${
-                      canWithdraw ? 'active:bg-slate-50' : 'opacity-45'
-                    }`}
-                  >
-                    <Text className="font-outfit-semibold text-[13px] font-semibold text-slate-700">
-                      Tarik
+                    <Text className="font-outfit-bold text-[13.5px] font-bold text-[#059669]">
+                      Catat Dana
                     </Text>
                   </TouchableOpacity>
                 </View>
@@ -469,18 +435,75 @@ export default function GoalsScreen() {
         }}
       />
 
-      {/* Bottom Sheet Alokasi / Tarik Dana */}
+      {/* Bottom Sheet Unified "Catat Dana" (+ Tambah & - Kurangi) */}
       <GoalFundBottomSheet
-        visible={fundSheetState.visible}
-        goal={fundSheetState.goal}
-        mode={fundSheetState.mode}
-        onClose={() =>
-          setFundSheetState({ visible: false, goal: null, mode: 'deposit' })
-        }
+        visible={!!fundTargetGoal}
+        goal={fundTargetGoal}
+        onClose={() => setFundTargetGoal(null)}
+        onEdit={(g) => {
+          setFundTargetGoal(null);
+          openEditForm(g);
+        }}
         onSuccess={() => {
           refreshHomeData();
         }}
       />
+
+      {/* Modal Info (i): Tentang Target Masa Depan & Tips Alokasi Rutin */}
+      <Modal
+        visible={isInfoModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setIsInfoModalVisible(false)}
+      >
+        <TouchableWithoutFeedback onPress={() => setIsInfoModalVisible(false)}>
+          <View className="flex-1 bg-slate-900/50 items-center justify-center px-6">
+            <TouchableWithoutFeedback>
+              <View className="bg-white w-full rounded-[24px] p-5 border border-slate-100 shadow-2xl max-w-[360px]">
+                <View className="w-11 h-11 rounded-2xl bg-emerald-50 border border-emerald-100 items-center justify-center mb-3.5">
+                  <Ionicons
+                    name="information-circle-outline"
+                    size={24}
+                    color="#059669"
+                  />
+                </View>
+
+                <Text className="font-outfit-bold text-[17px] font-bold text-slate-900 mb-1.5">
+                  Tentang Goals
+                </Text>
+                <Text className="font-outfit text-[13px] text-slate-500 leading-relaxed mb-3.5">
+                  Catat dan pantau berbagai goal tabunganmu seperti dana darurat,
+                  DP rumah, liburan, atau rencana finansial lainnya.
+                </Text>
+
+                {/* Tips Alokasi Rutin (dipindahkan dari kotak hijau bawah) */}
+                <View className="bg-emerald-50/80 border border-emerald-100 rounded-2xl p-3.5 flex-row items-start mb-5">
+                  <Ionicons
+                    name="bulb-outline"
+                    size={17}
+                    color="#059669"
+                    style={{ marginRight: 8, marginTop: 1 }}
+                  />
+                  <Text className="flex-1 text-[12.5px] font-outfit text-slate-700 leading-relaxed">
+                    Alokasikan tabungan secara rutin ke setiap goal agar
+                    rencanamu tercapai tepat waktu.
+                  </Text>
+                </View>
+
+                <TouchableOpacity
+                  activeOpacity={0.85}
+                  onPress={() => setIsInfoModalVisible(false)}
+                  className="bg-[#006A4E] active:bg-[#059669] rounded-xl py-3 items-center justify-center"
+                >
+                  <Text className="font-outfit-bold text-[14px] font-bold text-white">
+                    Mengerti
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </TouchableWithoutFeedback>
+          </View>
+        </TouchableWithoutFeedback>
+      </Modal>
     </SafeAreaView>
   );
 }

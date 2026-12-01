@@ -2030,10 +2030,13 @@ export const insertGoal = async ({
   const cleanYear = targetYear ? String(targetYear).trim() : null;
 
   if (!cleanName) {
-    throw new Error('Nama target tidak boleh kosong.');
+    throw new Error('Nama goal tidak boleh kosong.');
   }
   if (targetVal <= 0) {
     throw new Error('Nominal target harus lebih dari Rp 0.');
+  }
+  if (collectedVal > targetVal) {
+    throw new Error('Dana awal tidak boleh melebihi nominal target.');
   }
 
   const db = await getDatabase();
@@ -2061,7 +2064,8 @@ export const insertGoal = async ({
 };
 
 /**
- * Memperbarui informasi target masa depan
+ * Memperbarui informasi target masa depan (nama, nominal target, tahun target)
+ * tanpa menyentuh nominal dana terkumpul jika tidak dikirim.
  */
 export const updateGoal = async (
   id,
@@ -2069,23 +2073,43 @@ export const updateGoal = async (
 ) => {
   const cleanName = name ? String(name).trim() : '';
   const targetVal = Math.max(0, parseInt(targetAmount, 10) || 0);
-  const collectedVal = Math.max(0, parseInt(collectedAmount, 10) || 0);
   const cleanYear = targetYear ? String(targetYear).trim() : null;
 
   if (!cleanName) {
-    throw new Error('Nama target tidak boleh kosong.');
+    throw new Error('Nama goal tidak boleh kosong.');
   }
   if (targetVal <= 0) {
     throw new Error('Nominal target harus lebih dari Rp 0.');
   }
 
   const db = await getDatabase();
-  await db.runAsync(
-    `UPDATE goals
-     SET name = ?, target_amount = ?, collected_amount = ?, target_year = ?, is_synced = 0
-     WHERE id = ?;`,
-    [cleanName, targetVal, collectedVal, cleanYear, id]
-  );
+  if (collectedAmount !== undefined && collectedAmount !== null) {
+    const collectedVal = Math.max(0, parseInt(collectedAmount, 10) || 0);
+    if (targetVal < collectedVal) {
+      throw new Error('Nominal target tidak boleh lebih kecil dari dana terkumpul.');
+    }
+    await db.runAsync(
+      `UPDATE goals
+       SET name = ?, target_amount = ?, collected_amount = ?, target_year = ?, is_synced = 0
+       WHERE id = ?;`,
+      [cleanName, targetVal, collectedVal, cleanYear, id]
+    );
+  } else {
+    const existingRow = await db.getFirstAsync(
+      'SELECT collected_amount FROM goals WHERE id = ?;',
+      [id]
+    );
+    const currentCollected = Number(existingRow?.collected_amount) || 0;
+    if (targetVal < currentCollected) {
+      throw new Error('Nominal target tidak boleh lebih kecil dari dana terkumpul saat ini.');
+    }
+    await db.runAsync(
+      `UPDATE goals
+       SET name = ?, target_amount = ?, target_year = ?, is_synced = 0
+       WHERE id = ?;`,
+      [cleanName, targetVal, cleanYear, id]
+    );
+  }
 
   return true;
 };
@@ -2122,12 +2146,12 @@ export const mutateGoalFunds = async (
     [goalId]
   );
   if (!goalRow) {
-    throw new Error('Target masa depan tidak ditemukan.');
+    throw new Error('Goal tidak ditemukan.');
   }
 
   const currentCollected = Number(goalRow.collected_amount) || 0;
   if (type === 'withdraw' && numericAmount > currentCollected) {
-    throw new Error('Nominal penarikan melebihi dana yang sudah terkumpul.');
+    throw new Error('Nominal melebihi dana yang sudah terkumpul.');
   }
 
   const newCollected =
@@ -2191,8 +2215,8 @@ export const mutateGoalFunds = async (
       const txType = type === 'deposit' ? 'expense' : 'income';
       const note =
         type === 'deposit'
-          ? `Alokasi target: ${goalRow.name}`
-          : `Penarikan target: ${goalRow.name}`;
+          ? `Dana masuk goal: ${goalRow.name}`
+          : `Dana keluar goal: ${goalRow.name}`;
 
       await db.runAsync(
         `INSERT INTO transactions (id, wallet_id, category_id, type, amount, note, date, sync_status, is_synced)
