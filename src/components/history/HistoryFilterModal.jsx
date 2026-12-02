@@ -199,8 +199,8 @@ const FilterSheetContent = ({
         {/* 2. Filter Kategori (Jika tab Transfer aktif, tampilkan info mutasi antar-dompet) */}
         {isTransferTab ? (
           <View className="mb-5 bg-slate-50 border border-slate-200/80 rounded-2xl p-4 flex-row items-center">
-            <View className="w-9 h-9 rounded-full bg-blue-50 border border-blue-200/60 items-center justify-center mr-3">
-              <Ionicons name="swap-horizontal" size={18} color="#2563EB" />
+            <View className="w-9 h-9 rounded-full bg-emerald-50 border border-emerald-200/60 items-center justify-center mr-3">
+              <Ionicons name="swap-horizontal" size={18} color="#006A4E" />
             </View>
             <View className="flex-1">
               <Text className="text-[13px] font-outfit-bold font-bold text-slate-800">

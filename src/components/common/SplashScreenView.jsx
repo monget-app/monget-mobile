@@ -86,7 +86,7 @@ export const SplashScreenView = () => {
 
         {/* Brand Jargon / Tagline Badge */}
         <View className="mt-3.5 px-4 py-1.5 rounded-full bg-white/90 border border-emerald-100/80 shadow-sm items-center justify-center">
-          <Text className="text-[12px] font-medium text-emerald-800 tracking-tight text-center">
+          <Text className="font-outfit-medium text-[12px] font-medium text-emerald-800 tracking-tight text-center">
             Aman Sampai Akhir Bulan, Tenang Buat Masa Depan
           </Text>
         </View>
@@ -100,7 +100,7 @@ export const SplashScreenView = () => {
             style={{ opacity: pulseAnim }}
             className="w-2 h-2 rounded-full bg-emerald-600"
           />
-          <Text className="text-[11.5px] font-medium text-slate-400 tracking-wide">
+          <Text className="font-outfit-medium text-[11.5px] font-medium text-slate-400 tracking-wide">
             Menyiapkan catatan keuangan...
           </Text>
         </View>
@@ -108,7 +108,7 @@ export const SplashScreenView = () => {
         {/* Offline-First Security Badge */}
         <View className="flex-row items-center opacity-70">
           <Ionicons name="shield-checkmark-outline" size={12} color="#059669" />
-          <Text className="text-[10px] text-slate-400 ml-1">
+          <Text className="font-outfit text-[10px] text-slate-400 ml-1">
             100% Offline-First • Data Privat di Perangkat
           </Text>
         </View>

@@ -7,10 +7,14 @@ import { PeriodSelectorCard } from './PeriodSelectorCard';
 import { MonthlySummaryBanner } from './MonthlySummaryBanner';
 import { HistoryFilterTabs } from './HistoryFilterTabs';
 import { TransactionHistoryCard } from './TransactionHistoryCard';
-import { DataSafeBanner } from './DataSafeBanner';
 import { HistoryFilterModal } from './HistoryFilterModal';
+import { PeriodPickerBottomSheet } from '../common';
 import { DEFAULT_TRANSACTIONS } from '../../constants';
-import { formatRupiah } from '../../utils';
+import {
+  formatRupiah,
+  MONTH_NAME_TO_NUMBER_ID,
+  summarizeTransactionMonths,
+} from '../../utils';
 import { useAppStore } from '../../store';
 
 /**
@@ -22,21 +26,7 @@ const getYearMonthFromPeriod = (periodStr) => {
   if (parts.length >= 2) {
     const monthName = parts[0].toLowerCase();
     const year = parts[1];
-    const monthMap = {
-      januari: '01',
-      februari: '02',
-      maret: '03',
-      april: '04',
-      mei: '05',
-      juni: '06',
-      juli: '07',
-      agustus: '08',
-      september: '09',
-      oktober: '10',
-      november: '11',
-      desember: '12',
-    };
-    const m = monthMap[monthName];
+    const m = MONTH_NAME_TO_NUMBER_ID[monthName];
     if (m && year) {
       return `${year}-${m}`;
     }
@@ -84,6 +74,7 @@ export const HistoryView = ({
   // Search & Filter state
   const [isSearching, setIsSearching] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [isPeriodModalVisible, setIsPeriodModalVisible] = useState(false);
   const [isFilterModalVisible, setIsFilterModalVisible] = useState(false);
   const [selectedWalletId, setSelectedWalletId] = useState(
     filterParams?.walletId || null
@@ -379,15 +370,14 @@ export const HistoryView = ({
     return groups;
   }, [filteredTransactions]);
 
+  const periodSummary = useMemo(
+    () => summarizeTransactionMonths(sourceTransactions),
+    [sourceTransactions]
+  );
+  const selectedYearMonth = getYearMonthFromPeriod(selectedPeriod);
+
   const handlePeriodPress = () => {
-    Alert.alert('Pilih Periode', 'Pilih bulan transaksi:', [
-      { text: 'November 2026', onPress: () => setSelectedPeriod('November 2026') },
-      { text: 'Oktober 2026', onPress: () => setSelectedPeriod('Oktober 2026') },
-      { text: 'September 2026', onPress: () => setSelectedPeriod('September 2026') },
-      { text: 'Agustus 2026', onPress: () => setSelectedPeriod('Agustus 2026') },
-      { text: 'Semua Periode', onPress: () => setSelectedPeriod('Semua Periode') },
-      { text: 'Batal', style: 'cancel' },
-    ]);
+    setIsPeriodModalVisible(true);
   };
 
   const handleSearchPress = () => {
@@ -667,22 +657,36 @@ export const HistoryView = ({
 
         {/* Empty State when filter or search yields 0 items */}
         {filteredTransactions.length === 0 && (
-          <View className="bg-white rounded-2xl p-8 items-center justify-center my-6 border border-slate-100">
-            <Text className="text-3xl mb-2">🔍</Text>
+          <View className="bg-white rounded-[24px] p-8 items-center justify-center my-6 border border-slate-100">
+            <View className="w-14 h-14 rounded-full bg-slate-100 items-center justify-center mb-3">
+              <Ionicons name="search-outline" size={26} color="#64748B" />
+            </View>
             <Text className="font-outfit-bold text-base text-slate-800">
               Tidak Ada Transaksi
             </Text>
-            <Text className="text-xs text-slate-400 text-center mt-1">
+            <Text className="font-outfit text-xs text-slate-400 text-center mt-1">
               {searchQuery || hasActiveFilters
                 ? 'Tidak ada transaksi yang cocok dengan kriteria pencarian atau filter yang dipilih.'
                 : 'Belum ada transaksi untuk kategori filter yang dipilih.'}
             </Text>
           </View>
         )}
-
-        {/* 6. Data Safe / Offline Security Banner */}
-        <DataSafeBanner />
       </ScrollView>
+
+      {/* 6b. Bottom Sheet Pemilih Periode */}
+      <PeriodPickerBottomSheet
+        visible={isPeriodModalVisible}
+        title="Pilih Periode"
+        subtitle="Tampilkan seluruh riwayat atau pilih bulan tertentu."
+        includeAllOption
+        selectedYearMonth={selectedYearMonth}
+        monthCounts={periodSummary.monthCounts}
+        totalCount={periodSummary.totalCount}
+        minYear={periodSummary.minYear}
+        maxYear={periodSummary.maxYear}
+        onSelectPeriod={({ label }) => setSelectedPeriod(label)}
+        onClose={() => setIsPeriodModalVisible(false)}
+      />
 
       {/* 7. Bottom Sheet Filter Lanjutan */}
       <HistoryFilterModal

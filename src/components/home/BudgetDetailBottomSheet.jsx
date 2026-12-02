@@ -8,23 +8,8 @@ import {
   ScrollView,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { formatRupiah } from '../../utils';
+import { formatRupiah, formatShortDateID, MONTH_NAMES_ID } from '../../utils';
 import { useAppStore } from '../../store';
-
-/**
- * Helper untuk format tanggal singkat: e.g. "20 Nov", "19 Nov"
- */
-const formatShortDate = (dateStr) => {
-  if (!dateStr) return '';
-  const d = new Date(dateStr);
-  if (isNaN(d.getTime())) return '';
-  const day = d.getDate();
-  const months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
-    'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
-  ];
-  return `${day} ${months[d.getMonth()]}`;
-};
 
 /**
  * Bottom Sheet Detail Rincian Budget Kategori
@@ -137,11 +122,7 @@ export const BudgetDetailBottomSheet = ({
     };
   }
 
-  const monthNames = [
-    'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-    'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
-  ];
-  const formattedMonthYear = `${monthNames[month]} ${year}`;
+  const formattedMonthYear = `${MONTH_NAMES_ID[month]} ${year}`;
 
   const displayTransactions = transactions.slice(0, 5);
 
@@ -289,7 +270,7 @@ export const BudgetDetailBottomSheet = ({
                     displayTransactions.map((tx, index) => {
                       const isLast = index === displayTransactions.length - 1;
                       const title = tx.note || tx.category_name || 'Pengeluaran';
-                      const subtitle = `${tx.wallet_name || 'Dompet'} • ${formatShortDate(
+                      const subtitle = `${tx.wallet_name || 'Dompet'} • ${formatShortDateID(
                         tx.date
                       )}`;
 

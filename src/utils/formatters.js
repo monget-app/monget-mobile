@@ -45,3 +45,154 @@ export const parseRupiah = (str) => {
 export const formatPercentage = (value) => {
   return `${Math.round(value)}%`;
 };
+
+export const MONTH_NAMES_ID = [
+  'Januari',
+  'Februari',
+  'Maret',
+  'April',
+  'Mei',
+  'Juni',
+  'Juli',
+  'Agustus',
+  'September',
+  'Oktober',
+  'November',
+  'Desember',
+];
+
+export const MONTH_SHORT_NAMES_ID = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'Mei',
+  'Jun',
+  'Jul',
+  'Ags',
+  'Sep',
+  'Okt',
+  'Nov',
+  'Des',
+];
+
+export const MONTH_NAME_TO_NUMBER_ID = {
+  januari: '01',
+  februari: '02',
+  maret: '03',
+  april: '04',
+  mei: '05',
+  juni: '06',
+  juli: '07',
+  agustus: '08',
+  september: '09',
+  oktober: '10',
+  november: '11',
+  desember: '12',
+};
+
+/**
+ * Formats raw numeric strings for controlled Rupiah TextInput fields (e.g. "1500000" -> "1.500.000").
+ */
+export const formatInputRupiah = (val, emptyFallback = '') => {
+  if (val === null || val === undefined || val === '') return emptyFallback;
+  if (emptyFallback === '0' && String(val) === '0') return '0';
+  return String(val).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+};
+
+/**
+ * Formats a Date (or year/month index) as Indonesian month + year, e.g. "Oktober 2026".
+ */
+export const formatMonthYearID = (dateInput = new Date()) => {
+  const date = dateInput instanceof Date ? dateInput : new Date(dateInput);
+  if (Number.isNaN(date.getTime())) return '';
+  return `${MONTH_NAMES_ID[date.getMonth()]} ${date.getFullYear()}`;
+};
+
+/**
+ * Formats a date string as compact Indonesian day + short month, e.g. "20 Nov".
+ */
+export const formatShortDateID = (dateStr) => {
+  if (!dateStr) return '';
+  const d = new Date(dateStr);
+  if (Number.isNaN(d.getTime())) return '';
+  return `${d.getDate()} ${MONTH_SHORT_NAMES_ID[d.getMonth()]}`;
+};
+
+/**
+ * Extracts "YYYY-MM" safely from a transaction date string.
+ */
+export const extractYearMonth = (dateStr) => {
+  if (typeof dateStr !== 'string') return null;
+  const trimmed = dateStr.trim();
+  if (/^\d{4}-\d{2}/.test(trimmed)) {
+    return trimmed.slice(0, 7);
+  }
+  const d = new Date(trimmed);
+  if (Number.isNaN(d.getTime())) return null;
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+};
+
+/**
+ * Converts "2026-11" -> "November 2026".
+ */
+export const formatYearMonthLabelID = (yearMonth) => {
+  if (!yearMonth || !/^\d{4}-\d{2}$/.test(yearMonth)) return yearMonth || '';
+  const [year, monthStr] = yearMonth.split('-');
+  const monthIdx = parseInt(monthStr, 10) - 1;
+  const monthName = MONTH_NAMES_ID[monthIdx];
+  return monthName ? `${monthName} ${year}` : yearMonth;
+};
+
+/**
+ * Returns the latest "YYYY-MM" found in transactions, falling back to the current month.
+ */
+export const getLatestYearMonth = (transactions = []) => {
+  let latest = null;
+  if (Array.isArray(transactions)) {
+    transactions.forEach((tx) => {
+      const ym = extractYearMonth(tx?.date || tx?.rawTx?.date);
+      if (ym && (!latest || ym > latest)) {
+        latest = ym;
+      }
+    });
+  }
+  if (latest) return latest;
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+};
+
+/**
+ * Summarizes transaction counts per "YYYY-MM" and computes selectable year bounds
+ * for the compact Year + 12-Month Grid picker.
+ */
+export const summarizeTransactionMonths = (transactions = []) => {
+  const monthCounts = {};
+  const now = new Date();
+  const currentYear = now.getFullYear();
+
+  let minTxYear = currentYear;
+  let maxTxYear = currentYear;
+  let hasTx = false;
+
+  if (Array.isArray(transactions)) {
+    transactions.forEach((tx) => {
+      const ym = extractYearMonth(tx?.date || tx?.rawTx?.date);
+      if (!ym) return;
+      hasTx = true;
+      monthCounts[ym] = (monthCounts[ym] || 0) + 1;
+      const yearNum = parseInt(ym.slice(0, 4), 10);
+      if (!Number.isNaN(yearNum)) {
+        if (yearNum < minTxYear) minTxYear = yearNum;
+        if (yearNum > maxTxYear) maxTxYear = yearNum;
+      }
+    });
+  }
+
+  return {
+    monthCounts,
+    minYear: hasTx ? Math.min(minTxYear, currentYear - 1) : currentYear - 1,
+    maxYear: Math.max(maxTxYear, currentYear),
+    totalCount: Array.isArray(transactions) ? transactions.length : 0,
+  };
+};

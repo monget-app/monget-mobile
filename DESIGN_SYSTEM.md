@@ -42,6 +42,7 @@ All located under `src/components/`:
 
 - **UI Elements (`src/components/ui/`)**:
   - `AppText`: Typography-tokenized text component with automatic font family and color mapping.
+  - `BackButton`: Standard circular left-arrow navigation button used across modals and sub-screens.
   - `Card`: Surface card with subtle border and elevation.
   - `Badge`: Status pills (`active`, `danger`, `muted`, `brand`).
   - `ProgressBar`: Smooth progress bar with custom colors and rounded pill format.
@@ -101,3 +102,25 @@ Whenever you upload a new UI design:
 1. Create a route under `src/app/<route-name>.jsx`.
 2. Style screens using standard Tailwind classes (`className="..."`).
 3. Reuse the existing UI kit components (`BudgetCard`, `RoastingCard`, `Badge`, `Card`, `AppButton`, `MonGetLogo`).
+
+---
+
+## 6. Design Guardrails & Anti-Patterns (Anti AI-Slop)
+
+Untuk menjaga tampilan MonGet tetap bersih, fungsional, dan tidak terasa seperti desain *template AI* (*AI slop*), **hindari pola-pola berikut saat membuat atau merombak layar**:
+
+### A. Tinted Callout Box / Pastel Info Banner / Reassurance Card
+- **Ciri komponen yang dilarang:** Kotak banner berwarna pastel (*mint*, biru muda, atau amber lembut) dengan sudut membulat besar, border tipis, ikon dekoratif di sisi kiri (seperti perisai `shield` atau bohlam `bulb`), serta teks penenang, pengisi, atau tips generik (*contoh: "Data Tersimpan Aman", "Arus Kas Aman!", "Alokasikan tabungan secara rutin..."*).
+- **Pengganti yang benar:**
+  - Jika informasi sifatnya **bantuan / tips umum**, cukup sediakan ikon info `(i)` di header yang membuka modal teks polos tanpa kotak banner berwarna di dalamnya.
+  - Jika status perlu tampil di layar (*contoh: keterangan sinkronisasi atau batas saldo*), gunakan **teks tipis / subteks menyatu** pada kartu terkait, atau **badge pil ringkas**—bukan kartu banner tersendiri yang memakan ruang vertikal.
+
+### B. Ikon & Emoji Hardcode Dekoratif
+- **Hindari:** Menaruh kotak ikon atau emoji statis (*hardcode*) pada setiap baris daftar transaksi, dompet, kategori, atau kartu *Goals* (misalnya ikon struk yang sama di semua baris atau emoji `🏡` / `💵` di setiap kartu) bila ikon tersebut tidak membedakan informasi nyata.
+- **Pengganti yang benar:** Andalkan hierarki tipografi yang tegas (`Outfit Bold` untuk label/judul, `Inter Bold` untuk nominal uang) dan jarak (*whitespace*) yang lega.
+
+### C. Dekorasi Redundan
+- Jangan menggandakan simbol atau ikon aksi (*contoh: `+ + Tambah`*).
+- Jangan menaruh titik warna dekoratif yang tidak membawa arti status fungsional (seperti dot warna pada judul modal atau daftar dompet).
+- Semua tombol kembali antarhalaman/modal wajib memakai komponen seragam `BackButton` (`←`).
+

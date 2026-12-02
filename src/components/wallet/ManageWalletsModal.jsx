@@ -385,7 +385,7 @@ export const ManageWalletsModal = ({ visible, onClose }) => {
               <Text className="font-outfit text-[13px] text-slate-500 text-center leading-relaxed mb-1">
                 Dompet <Text className="font-outfit-bold font-bold text-slate-800">{`"${walletWithBalance?.name}"`}</Text>
               </Text>
-              <Text className="font-outfit-bold text-[20px] font-bold text-emerald-600 text-center mb-4">
+              <Text className="font-inter-bold text-[20px] font-bold text-emerald-600 text-center mb-4">
                 {formatRupiah(walletWithBalance?.balance || 0)}
               </Text>
 

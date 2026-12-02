@@ -27,7 +27,7 @@ import { ProfileView } from '../components/profile';
 import { SyncSettingsModal } from '../components/sync';
 
 // Constants & Utilities
-import { formatRupiah } from '../utils';
+import { formatMonthYearID, formatRupiah } from '../utils';
 import { useAppStore } from '../store';
 
 export default function HomeScreen() {
@@ -394,12 +394,7 @@ export default function HomeScreen() {
           setSelectedBudgetDetail(null);
 
           // 2. Format nama bulan & tahun aktif (contoh: "November 2026")
-          const now = new Date();
-          const monthNames = [
-            'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-            'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
-          ];
-          const periodStr = `${monthNames[now.getMonth()]} ${now.getFullYear()}`;
+          const periodStr = formatMonthYearID(new Date());
 
           // 3. Kirim parameter filter otomatis ke tab Riwayat (kategori, tipe pengeluaran, periode)
           setHistoryFilterParams({

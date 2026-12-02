@@ -7,13 +7,12 @@ import {
   TouchableOpacity,
   TouchableWithoutFeedback,
   ScrollView,
-  Alert,
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppStore } from '../../store';
-import { formatRupiah } from '../../utils';
+import { formatInputRupiah, formatRupiah, showAlert } from '../../utils';
 
 export const AddWalletBottomSheet = ({ visible, onClose, onSuccess }) => {
   const { wallets, addWallet } = useAppStore();
@@ -25,14 +24,6 @@ export const AddWalletBottomSheet = ({ visible, onClose, onSuccess }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
-  const notifyUser = (title, message) => {
-    if (Platform.OS === 'web') {
-      window.alert(`${title}\n\n${message || ''}`);
-    } else {
-      Alert.alert(title, message);
-    }
-  };
-
   // Helper untuk format angka di input saldo awal
   const handleBalanceChange = (val) => {
     setErrorMessage('');
@@ -43,11 +34,6 @@ export const AddWalletBottomSheet = ({ visible, onClose, onSuccess }) => {
       const numericVal = parseInt(cleanDigits, 10);
       setNewWalletBalance(String(numericVal));
     }
-  };
-
-  const formatDisplayRupiah = (val) => {
-    if (!val || val === '0') return '0';
-    return String(val).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   };
 
   const handleClose = () => {
@@ -63,7 +49,7 @@ export const AddWalletBottomSheet = ({ visible, onClose, onSuccess }) => {
     const cleanName = newWalletName.trim();
     if (!cleanName) {
       setErrorMessage('Silakan masukkan nama dompet terlebih dahulu.');
-      notifyUser('Perhatian', 'Silakan masukkan nama dompet terlebih dahulu.');
+      showAlert('Perhatian', 'Silakan masukkan nama dompet terlebih dahulu.');
       return;
     }
 
@@ -73,7 +59,7 @@ export const AddWalletBottomSheet = ({ visible, onClose, onSuccess }) => {
     );
     if (isDuplicate) {
       setErrorMessage(`Dompet dengan nama "${cleanName}" sudah ada.`);
-      notifyUser('Perhatian', `Dompet dengan nama "${cleanName}" sudah ada.`);
+      showAlert('Perhatian', `Dompet dengan nama "${cleanName}" sudah ada.`);
       return;
     }
 
@@ -88,7 +74,7 @@ export const AddWalletBottomSheet = ({ visible, onClose, onSuccess }) => {
       if (onSuccess) onSuccess();
       if (onClose) onClose();
 
-      notifyUser(
+      showAlert(
         'Sukses Menambahkan Dompet!',
         initialAmount > 0
           ? `Dompet "${cleanName}" dengan saldo awal ${formatRupiah(initialAmount)} berhasil ditambahkan dan dicatat di riwayat sebagai pemasukan ("Saldo Awal").`
@@ -98,7 +84,7 @@ export const AddWalletBottomSheet = ({ visible, onClose, onSuccess }) => {
       console.error('[AddWalletBottomSheet Error]', error);
       const msg = error?.message || 'Terjadi kesalahan saat menambahkan dompet.';
       setErrorMessage(msg);
-      notifyUser('Gagal', msg);
+      showAlert('Gagal', msg);
     } finally {
       setIsSubmitting(false);
     }
@@ -190,11 +176,11 @@ export const AddWalletBottomSheet = ({ visible, onClose, onSuccess }) => {
                   isBalanceInputFocused ? 'border-emerald-600/70 bg-white' : 'border-slate-200/60'
                 }`}
               >
-                <Text className="font-outfit-bold text-[15px] font-bold text-slate-800 mr-2">
+                <Text className="font-inter-bold text-[15px] font-bold text-slate-800 mr-2">
                   Rp
                 </Text>
                 <TextInput
-                  value={formatDisplayRupiah(newWalletBalance)}
+                  value={formatInputRupiah(newWalletBalance, '0')}
                   onChangeText={handleBalanceChange}
                   onFocus={() => setIsBalanceInputFocused(true)}
                   onBlur={() => setIsBalanceInputFocused(false)}
@@ -202,7 +188,7 @@ export const AddWalletBottomSheet = ({ visible, onClose, onSuccess }) => {
                   placeholderTextColor="#94A3B8"
                   keyboardType="numeric"
                   selectionColor="#006A4E"
-                  className="text-[15px] font-outfit-bold font-bold text-slate-900 p-0 flex-1"
+                  className="text-[15px] font-inter-bold font-bold text-slate-900 p-0 flex-1"
                   style={Platform.OS === 'web' ? { outlineStyle: 'none' } : undefined}
                 />
               </View>
@@ -234,27 +220,15 @@ export const AddWalletBottomSheet = ({ visible, onClose, onSuccess }) => {
                   </TouchableOpacity>
                 ))}
               </View>
-            </View>
 
-            {/* 3. Info Transparansi Pencatatan Riwayat saat saldo > 0 */}
-            {parseInt(newWalletBalance, 10) > 0 && (
-              <View className="bg-emerald-50 border border-emerald-200/80 rounded-2xl p-3 mb-4 flex-row items-start">
-                <Ionicons
-                  name="information-circle"
-                  size={18}
-                  color="#059669"
-                  style={{ marginTop: 2, marginRight: 8 }}
-                />
-                <View className="flex-1">
-                  <Text className="text-[12px] font-outfit-semibold font-semibold text-emerald-900">
-                    Otomatis Dicatat di Riwayat
-                  </Text>
-                  <Text className="text-[11px] font-outfit text-emerald-700 mt-0.5 leading-snug">
-                    Saldo awal sebesar <Text className="font-bold">{formatRupiah(parseInt(newWalletBalance, 10))}</Text> akan dicatat sebagai transaksi pemasukan dengan kategori <Text className="font-bold">{'"Saldo Awal"'}</Text> dan catatan <Text className="italic">{`"Saldo awal dompet ${newWalletName.trim() || '...'}"`}</Text>.
-                  </Text>
-                </View>
-              </View>
-            )}
+              {/* Helper teks halus saat saldo awal > 0 */}
+              {parseInt(newWalletBalance, 10) > 0 && (
+                <Text className="text-[11.5px] font-outfit text-slate-500 mt-3 leading-relaxed">
+                  Saldo awal <Text className="font-inter-semibold font-semibold text-slate-700">{formatRupiah(parseInt(newWalletBalance, 10))}</Text> otomatis dicatat sebagai pemasukan{' '}
+                  <Text className="font-outfit-semibold font-semibold text-slate-700">Saldo Awal</Text>.
+                </Text>
+              )}
+            </View>
           </ScrollView>
 
           {/* Action Buttons */}

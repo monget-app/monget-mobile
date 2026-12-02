@@ -13,12 +13,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppStore } from '../../store';
-import { formatRupiah } from '../../utils';
-
-const formatDisplayRupiah = (val) => {
-  if (!val) return '';
-  return String(val).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-};
+import { formatInputRupiah, formatRupiah } from '../../utils';
 
 /**
  * Konten Form Tambah / Edit Target Masa Depan
@@ -271,7 +266,7 @@ const GoalFormContent = ({ goal = null, onClose, onSuccess }) => {
                 Rp
               </Text>
               <TextInput
-                value={formatDisplayRupiah(targetAmount)}
+                value={formatInputRupiah(targetAmount)}
                 onChangeText={handleNumericChange(setTargetAmount)}
                 onFocus={() => setFocusedField('target')}
                 onBlur={() => setFocusedField(null)}
@@ -300,7 +295,7 @@ const GoalFormContent = ({ goal = null, onClose, onSuccess }) => {
                   Rp
                 </Text>
                 <TextInput
-                  value={formatDisplayRupiah(collectedAmount)}
+                  value={formatInputRupiah(collectedAmount)}
                   onChangeText={handleNumericChange(setCollectedAmount)}
                   onFocus={() => setFocusedField('collected')}
                   onBlur={() => setFocusedField(null)}

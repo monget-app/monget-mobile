@@ -271,19 +271,11 @@ export const TransactionDetailModal = ({
 
               {/* Action Buttons: Ubah & Hapus */}
               <View className="gap-y-2.5">
-                {/* Tombol Ubah Transaksi (Disembunyikan jika transaksi penutupan dompet) */}
+                {/* Info Penutupan Dompet atau Tombol Ubah Transaksi */}
                 {isClosure ? (
-                  <View className="bg-amber-50 border border-amber-200/90 rounded-2xl p-3 flex-row items-center">
-                    <Ionicons
-                      name="information-circle"
-                      size={18}
-                      color="#D97706"
-                      style={{ marginRight: 8 }}
-                    />
-                    <Text className="text-[12px] font-outfit text-amber-900 flex-1 leading-4">
-                      Transaksi penutupan dompet tidak dapat diubah karena dompet terkait sudah dinonaktifkan.
-                    </Text>
-                  </View>
+                  <Text className="text-[12px] font-outfit text-slate-500 text-center py-2 px-3 leading-4">
+                    Transaksi penutupan dompet tidak dapat diubah karena dompet terkait sudah dinonaktifkan.
+                  </Text>
                 ) : (
                   <TouchableOpacity
                     activeOpacity={0.85}

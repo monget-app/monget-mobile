@@ -7,13 +7,12 @@ import {
   TouchableOpacity,
   TouchableWithoutFeedback,
   ScrollView,
-  Alert,
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppStore } from '../../store';
-import { formatRupiah } from '../../utils';
+import { formatInputRupiah, formatRupiah, showAlert } from '../../utils';
 
 /**
  * Konten Form Edit Dompet yang dimount dengan key unik
@@ -29,14 +28,6 @@ const EditWalletContent = ({ wallet, onClose, onSuccess }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
-  const notifyUser = (title, message) => {
-    if (Platform.OS === 'web') {
-      window.alert(`${title}\n\n${message || ''}`);
-    } else {
-      Alert.alert(title, message);
-    }
-  };
-
   const handleBalanceChange = (val) => {
     setErrorMessage('');
     const cleanDigits = val.replace(/\D/g, '');
@@ -46,11 +37,6 @@ const EditWalletContent = ({ wallet, onClose, onSuccess }) => {
       const numericVal = parseInt(cleanDigits, 10);
       setEditedBalance(String(numericVal));
     }
-  };
-
-  const formatDisplayRupiah = (val) => {
-    if (!val || val === '0') return '0';
-    return String(val).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   };
 
   const currentBalance = Number(wallet?.balance) || 0;
@@ -65,7 +51,7 @@ const EditWalletContent = ({ wallet, onClose, onSuccess }) => {
     const cleanName = editedName.trim();
     if (!cleanName) {
       setErrorMessage('Nama dompet tidak boleh kosong.');
-      notifyUser('Perhatian', 'Nama dompet tidak boleh kosong.');
+      showAlert('Perhatian', 'Nama dompet tidak boleh kosong.');
       return;
     }
 
@@ -75,7 +61,7 @@ const EditWalletContent = ({ wallet, onClose, onSuccess }) => {
     );
     if (isDuplicate) {
       setErrorMessage(`Dompet dengan nama "${cleanName}" sudah ada.`);
-      notifyUser('Perhatian', `Dompet dengan nama "${cleanName}" sudah ada.`);
+      showAlert('Perhatian', `Dompet dengan nama "${cleanName}" sudah ada.`);
       return;
     }
 
@@ -88,18 +74,18 @@ const EditWalletContent = ({ wallet, onClose, onSuccess }) => {
       if (onClose) onClose();
 
       if (delta !== 0) {
-        notifyUser(
+        showAlert(
           'Sukses Memperbarui Dompet',
           `Dompet "${cleanName}" berhasil diperbarui. Selisih saldo sebesar ${formatRupiah(Math.abs(delta))} telah dicatat di riwayat sebagai penyesuaian saldo.`
         );
       } else {
-        notifyUser('Sukses', `Data dompet "${cleanName}" berhasil diperbarui.`);
+        showAlert('Sukses', `Data dompet "${cleanName}" berhasil diperbarui.`);
       }
     } catch (error) {
       console.error('[EditWalletBottomSheet Error]', error);
       const msg = error?.message || 'Terjadi kesalahan saat menyimpan perubahan dompet.';
       setErrorMessage(msg);
-      notifyUser('Gagal', msg);
+      showAlert('Gagal', msg);
     } finally {
       setIsSubmitting(false);
     }
@@ -192,11 +178,11 @@ const EditWalletContent = ({ wallet, onClose, onSuccess }) => {
                 isBalanceFocused ? 'border-emerald-600/70 bg-white' : 'border-slate-200/60'
               }`}
             >
-              <Text className="font-outfit-bold text-[15px] font-bold text-slate-800 mr-2">
+              <Text className="font-inter-bold text-[15px] font-bold text-slate-800 mr-2">
                 Rp
               </Text>
               <TextInput
-                value={formatDisplayRupiah(editedBalance)}
+                value={formatInputRupiah(editedBalance, '0')}
                 onChangeText={handleBalanceChange}
                 onFocus={() => setIsBalanceFocused(true)}
                 onBlur={() => setIsBalanceFocused(false)}
@@ -204,7 +190,7 @@ const EditWalletContent = ({ wallet, onClose, onSuccess }) => {
                 placeholderTextColor="#94A3B8"
                 keyboardType="numeric"
                 selectionColor="#006A4E"
-                className="text-[15px] font-outfit-bold font-bold text-slate-900 p-0 flex-1"
+                className="text-[15px] font-inter-bold font-bold text-slate-900 p-0 flex-1"
                 style={Platform.OS === 'web' ? { outlineStyle: 'none' } : undefined}
               />
             </View>
@@ -254,47 +240,23 @@ const EditWalletContent = ({ wallet, onClose, onSuccess }) => {
                 </TouchableOpacity>
               ))}
             </View>
-          </View>
 
-          {/* 3. Indikator & Transparansi Perubahan Saldo */}
-          {delta !== 0 && (
-            <View
-              className={`rounded-2xl p-3 mb-4 flex-row items-start border ${
-                delta > 0
-                  ? 'bg-emerald-50 border-emerald-200/80'
-                  : 'bg-amber-50 border-amber-200/80'
-              }`}
-            >
-              <Ionicons
-                name={delta > 0 ? 'arrow-up-circle' : 'arrow-down-circle'}
-                size={19}
-                color={delta > 0 ? '#059669' : '#D97706'}
-                style={{ marginTop: 2, marginRight: 8 }}
-              />
-              <View className="flex-1">
+            {/* Helper teks halus saat ada selisih saldo */}
+            {delta !== 0 && (
+              <Text className="text-[11.5px] font-outfit text-slate-500 mt-3 leading-relaxed">
+                Selisih{' '}
                 <Text
-                  className={`text-[12px] font-outfit-semibold font-semibold ${
-                    delta > 0 ? 'text-emerald-900' : 'text-amber-900'
+                  className={`font-inter-semibold font-semibold ${
+                    delta > 0 ? 'text-[#059669]' : 'text-[#D97706]'
                   }`}
                 >
-                  Penyesuaian Saldo: {delta > 0 ? '+' : '-'}
+                  {delta > 0 ? '+' : '-'}
                   {formatRupiah(Math.abs(delta))}
-                </Text>
-                <Text
-                  className={`text-[11px] font-outfit mt-0.5 leading-snug ${
-                    delta > 0 ? 'text-emerald-700' : 'text-amber-700'
-                  }`}
-                >
-                  Saldo akan {delta > 0 ? 'bertambah' : 'berkurang'}. Perubahan ini akan otomatis dicatat pada riwayat transaksi sebagai{' '}
-                  <Text className="font-bold">
-                    {delta > 0 ? 'Pemasukan' : 'Pengeluaran'}
-                  </Text>{' '}
-                  dengan kategori{' '}
-                  <Text className="font-bold">{'"Penyesuaian Saldo"'}</Text>.
-                </Text>
-              </View>
-            </View>
-          )}
+                </Text>{' '}
+                otomatis dicatat sebagai {delta > 0 ? 'Pemasukan' : 'Pengeluaran'} (Penyesuaian Saldo).
+              </Text>
+            )}
+          </View>
         </ScrollView>
 
         {/* Action Buttons */}

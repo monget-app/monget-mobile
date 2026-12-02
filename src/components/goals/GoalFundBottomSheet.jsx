@@ -13,12 +13,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppStore } from '../../store';
-import { formatRupiah } from '../../utils';
-
-const formatDisplayRupiah = (val) => {
-  if (!val) return '';
-  return String(val).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-};
+import { formatInputRupiah, formatRupiah } from '../../utils';
 
 const DEPOSIT_QUICK_CHIPS = [
   { label: '+100rb', amount: 100000 },
@@ -359,7 +354,7 @@ const GoalFundContent = ({ goal, onClose, onEdit, onSuccess }) => {
                 Rp
               </Text>
               <TextInput
-                value={formatDisplayRupiah(amount)}
+                value={formatInputRupiah(amount)}
                 onChangeText={handleAmountChange}
                 onFocus={() => setIsFocused(true)}
                 onBlur={() => setIsFocused(false)}

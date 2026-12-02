@@ -10,7 +10,7 @@ import {
   Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { handleExportReport } from '../../utils';
+import { handleExportReport, MONTH_NAMES_ID } from '../../utils';
 import { getTransactionCountForExport } from '../../database';
 
 const formatDateISO = (d) => {
@@ -30,11 +30,6 @@ const formatDateDisplay = (dateStr) => {
     year: 'numeric',
   });
 };
-
-const MONTH_NAMES = [
-  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
-];
 
 const DAY_NAMES = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 
@@ -276,7 +271,7 @@ export const ExportReportModal = ({ visible, onClose }) => {
                     hitSlop={8}
                     className="w-8 h-8 rounded-full bg-slate-100 items-center justify-center"
                   >
-                    <Text className="text-slate-500 font-bold text-sm">✕</Text>
+                    <Ionicons name="close" size={18} color="#64748B" />
                   </TouchableOpacity>
                 </View>
 
@@ -379,7 +374,7 @@ export const ExportReportModal = ({ visible, onClose }) => {
                           </View>
                         </TouchableOpacity>
 
-                        <Text className="text-slate-400 font-bold">→</Text>
+                        <Ionicons name="arrow-forward" size={15} color="#94A3B8" />
 
                         {/* Box Sampai */}
                         <TouchableOpacity
@@ -401,19 +396,11 @@ export const ExportReportModal = ({ visible, onClose }) => {
                     </View>
                   )}
 
-                  {/* Catatan jika memilih Semua Riwayat & PDF */}
+                  {/* Catatan halus jika memilih Semua Riwayat & PDF */}
                   {selectedPeriod === 'all' && selectedFormat === 'pdf' && (
-                    <View className="bg-amber-50 border border-amber-200/80 rounded-xl p-2.5 mb-3 flex-row items-center">
-                      <Ionicons
-                        name="information-circle"
-                        size={15}
-                        color="#D97706"
-                        style={{ marginRight: 7 }}
-                      />
-                      <Text className="text-[11px] font-outfit text-amber-800 flex-1 leading-snug">
-                        Untuk seluruh riwayat, format <Text className="font-outfit-bold font-bold">CSV</Text> lebih disarankan agar unduhan lebih cepat dan ringan.
-                      </Text>
-                    </View>
+                    <Text className="text-[11px] font-outfit text-amber-700 mb-3 leading-snug">
+                      Saran: Untuk seluruh riwayat, format <Text className="font-outfit-bold font-bold">CSV</Text> lebih cepat dan ringan.
+                    </Text>
                   )}
 
                   {/* 2. Pilih Format Laporan */}
@@ -476,32 +463,17 @@ export const ExportReportModal = ({ visible, onClose }) => {
                   </View>
                 </ScrollView>
 
-                {/* Preview Ringkas: Indikator jumlah data di atas tombol */}
-                {!isCountLoading && txCount > 0 && (
-                  <View className="bg-[#ECFDF5] border border-emerald-200/70 rounded-xl px-3.5 py-2.5 mb-2.5 flex-row items-center">
-                    <Ionicons
-                      name="document-text-outline"
-                      size={15}
-                      color="#059669"
-                      style={{ marginRight: 7 }}
-                    />
-                    <Text className="text-[11.5px] font-outfit-bold text-emerald-800">
-                      Terdapat {txCount} transaksi pada periode yang dipilih
-                    </Text>
-                  </View>
-                )}
-                {!isCountLoading && txCount === 0 && (
-                  <View className="bg-amber-50 border border-amber-200/70 rounded-xl px-3.5 py-2.5 mb-2.5 flex-row items-center">
-                    <Ionicons
-                      name="warning-outline"
-                      size={15}
-                      color="#D97706"
-                      style={{ marginRight: 7 }}
-                    />
-                    <Text className="text-[11.5px] font-outfit-bold text-amber-800">
-                      Belum ada transaksi pada periode yang dipilih
-                    </Text>
-                  </View>
+                {/* Preview Ringkas: Teks status jumlah transaksi */}
+                {!isCountLoading && (
+                  <Text
+                    className={`text-[11.5px] font-outfit-medium mb-2.5 text-center ${
+                      txCount > 0 ? 'text-slate-500' : 'text-amber-700'
+                    }`}
+                  >
+                    {txCount > 0
+                      ? `${txCount} transaksi ditemukan pada periode ini`
+                      : 'Belum ada transaksi pada periode yang dipilih'}
+                  </Text>
                 )}
 
                 {/* Bottom Actions: Full-width button tanpa tombol Batal redundan */}
@@ -567,7 +539,7 @@ export const ExportReportModal = ({ visible, onClose }) => {
                       hitSlop={6}
                       className="w-7 h-7 rounded-full bg-slate-100 items-center justify-center"
                     >
-                      <Text className="text-slate-500 font-bold text-xs">✕</Text>
+                      <Ionicons name="close" size={16} color="#64748B" />
                     </TouchableOpacity>
                   </View>
 
@@ -585,7 +557,7 @@ export const ExportReportModal = ({ visible, onClose }) => {
                     </TouchableOpacity>
 
                     <Text className="text-[13.5px] font-outfit-bold font-bold text-slate-800">
-                      {MONTH_NAMES[calendarMonthIdx]} {calendarYear}
+                      {MONTH_NAMES_ID[calendarMonthIdx]} {calendarYear}
                     </Text>
 
                     <TouchableOpacity

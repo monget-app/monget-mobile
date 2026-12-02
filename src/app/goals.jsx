@@ -471,24 +471,14 @@ export default function GoalsScreen() {
                 <Text className="font-outfit-bold text-[17px] font-bold text-slate-900 mb-1.5">
                   Tentang Goals
                 </Text>
-                <Text className="font-outfit text-[13px] text-slate-500 leading-relaxed mb-3.5">
+                <Text className="font-outfit text-[13px] text-slate-500 leading-relaxed mb-2.5">
                   Catat dan pantau berbagai goal tabunganmu seperti dana darurat,
                   DP rumah, liburan, atau rencana finansial lainnya.
                 </Text>
-
-                {/* Tips Alokasi Rutin (dipindahkan dari kotak hijau bawah) */}
-                <View className="bg-emerald-50/80 border border-emerald-100 rounded-2xl p-3.5 flex-row items-start mb-5">
-                  <Ionicons
-                    name="bulb-outline"
-                    size={17}
-                    color="#059669"
-                    style={{ marginRight: 8, marginTop: 1 }}
-                  />
-                  <Text className="flex-1 text-[12.5px] font-outfit text-slate-700 leading-relaxed">
-                    Alokasikan tabungan secara rutin ke setiap goal agar
-                    rencanamu tercapai tepat waktu.
-                  </Text>
-                </View>
+                <Text className="font-outfit text-[12.5px] text-slate-500 leading-relaxed mb-5">
+                  Alokasikan tabungan secara rutin ke setiap goal agar
+                  rencanamu tercapai tepat waktu.
+                </Text>
 
                 <TouchableOpacity
                   activeOpacity={0.85}

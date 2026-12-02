@@ -287,14 +287,8 @@ export default function NotificationScreen() {
       >
         {filteredNotifications.length === 0 ? (
           <View className="flex-1 items-center justify-center -mt-16 px-4">
-            {/* Lingkaran Ikon Lonceng Dicoret dengan Sparkles Aksen Mint */}
-            <View className="relative items-center justify-center mb-5">
-              <View className="w-20 h-20 rounded-full bg-slate-100/90 items-center justify-center">
-                <Ionicons name="notifications-off-outline" size={32} color="#64748B" />
-              </View>
-              {/* Dot aksen dekoratif */}
-              <View className="w-2 h-2 rounded-full bg-[#A7F3D0] absolute top-1 -right-1" />
-              <View className="w-1.5 h-1.5 rounded-full bg-[#A7F3D0] absolute bottom-2 -left-2" />
+            <View className="w-20 h-20 rounded-full bg-slate-100/90 items-center justify-center mb-5">
+              <Ionicons name="notifications-off-outline" size={32} color="#64748B" />
             </View>
 
             {/* Judul Empty State */}
@@ -304,6 +298,7 @@ export default function NotificationScreen() {
 
             {/* Deskripsi Empty State */}
             <Text className="text-[13px] font-outfit text-slate-500 text-center leading-relaxed max-w-[270px]">
+              Semua pengingat budget dan sinkronisasi akan muncul di sini.
             </Text>
           </View>
         ) : (

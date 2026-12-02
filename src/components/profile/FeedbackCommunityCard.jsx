@@ -2,40 +2,33 @@ import React from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
+/**
+ * Kartu menu saran & masukan di tab Profil, selaras dengan kartu pengaturan putih di atasnya.
+ */
 export const FeedbackCommunityCard = ({ onFeedbackPress }) => {
   return (
-    <View className="bg-[#EEF4FF] border border-blue-100/60 rounded-3xl p-5 mb-6 relative overflow-hidden">
-      <View className="flex-row items-center justify-between">
-        {/* Left Content */}
-        <View className="flex-1 mr-3">
-          <Text className="text-[10px] font-outfit-bold font-bold text-[#006A4E] tracking-wider uppercase mb-1.5">
-            Komunitas Hemat
-          </Text>
-          <Text className="font-outfit-bold text-[16px] font-bold text-slate-900 mb-1">
-            Ada saran atau bug?
-          </Text>
-          <Text className="text-xs font-outfit text-slate-600 leading-relaxed">
-            Bantu MonGet jadi aplikasi pencatat uang tercepat di Indonesia.
-          </Text>
-
-          {/* Action Link Button */}
-          <TouchableOpacity
-            activeOpacity={0.7}
-            onPress={onFeedbackPress}
-            className="flex-row items-center mt-3"
-          >
-            <Text className="font-outfit-bold text-[13px] font-bold text-[#006A4E] mr-1.5">
-              Kirim Masukan Sat-set
-            </Text>
-            <Ionicons name="arrow-forward" size={14} color="#006A4E" />
-          </TouchableOpacity>
+    <TouchableOpacity
+      activeOpacity={0.75}
+      onPress={onFeedbackPress}
+      className="bg-white rounded-[24px] p-4 border border-slate-100 shadow-sm mb-6 flex-row items-center justify-between active:bg-slate-50"
+    >
+      <View className="flex-row items-center flex-1 mr-3">
+        <View className="w-11 h-11 rounded-2xl bg-slate-50 items-center justify-center mr-3">
+          <Ionicons name="chatbubble-ellipses-outline" size={21} color="#006A4E" />
         </View>
-
-        {/* Right Floating White Badge with Heart / Feedback Icon */}
-        <View className="w-14 h-14 rounded-2xl bg-white border border-blue-100/80 items-center justify-center shadow-xs">
-          <Ionicons name="heart" size={26} color="#006A4E" />
+        <View className="flex-1">
+          <Text className="font-outfit-bold text-[15px] font-bold text-slate-900">
+            Beri Masukan Aplikasi
+          </Text>
+          <Text className="text-xs font-outfit text-slate-400 mt-0.5">
+            Punya saran atau fitur impian untuk MonGet?
+          </Text>
         </View>
       </View>
-    </View>
+
+      <Ionicons name="chevron-forward" size={18} color="#CBD5E1" />
+    </TouchableOpacity>
   );
 };
+
+export default FeedbackCommunityCard;
