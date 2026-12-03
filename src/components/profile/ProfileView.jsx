@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ScrollView, Alert } from 'react-native';
+import { ScrollView } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ProfileHeader } from './ProfileHeader';
 import { ProfileHeroCard } from './ProfileHeroCard';
@@ -27,6 +27,7 @@ export const ProfileView = ({
     pendingSyncCount,
     pendingSyncStatus,
     riwayatTransaksi,
+    showToast,
   } = useAppStore();
 
   const [isManageWalletsVisible, setIsManageWalletsVisible] = useState(false);
@@ -59,10 +60,7 @@ export const ProfileView = ({
         setIsManageCategoriesVisible(true);
         break;
       case 'investasi':
-        Alert.alert(
-          'Saldo Investasi (Segera Hadir)',
-          'Fitur tracking portofolio Reksadana, Crypto, dan Emas Fisik sedang disiapkan untuk update rilis berikutnya.'
-        );
+        showToast('Kelola Investasi akan segera hadir');
         break;
       case 'target':
         router.push('/goals');
@@ -76,11 +74,7 @@ export const ProfileView = ({
   };
 
   const handleFeedbackPress = () => {
-    Alert.alert(
-      'Kirim Masukan Sat-set',
-      'Punya ide fitur atau menemukan kendala? Tim pengembang MonGet siap mendengarkan aspirasimu!',
-      [{ text: 'Tulis Masukan', onPress: () => {} }, { text: 'Tutup', style: 'cancel' }]
-    );
+    showToast('Beri Masukan Aplikasi akan segera hadir');
   };
 
   return (

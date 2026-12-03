@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { formatRupiah } from '../../utils';
+import { EmptyState } from '../common';
 
 /**
  * Komponen ringkas (compact) untuk menampilkan 2-3 transaksi terbaru di Beranda.
@@ -119,13 +120,16 @@ export const CompactRecentTransactions = ({
           })}
         </View>
       ) : (
-        <View className="bg-white rounded-2xl py-3.5 px-4 border border-dashed border-slate-200 items-center justify-center">
-          <Text className="text-[12px] font-outfit text-slate-400">
-            {filterWalletName
+        <EmptyState
+          variant="compact"
+          icon="receipt-outline"
+          title="Belum Ada Transaksi"
+          description={
+            filterWalletName
               ? `Belum ada transaksi di dompet ${filterWalletName}.`
-              : 'Belum ada transaksi. Tekan tombol (+) untuk mencatat!'}
-          </Text>
-        </View>
+              : 'Tekan tombol (+) di bawah untuk mulai mencatat.'
+          }
+        />
       )}
     </View>
   );

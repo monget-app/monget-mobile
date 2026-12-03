@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { AnalyticsHeader } from './AnalyticsHeader';
 import { AnalyticsDonutChart } from './AnalyticsDonutChart';
 import { CategoryExpenseItem } from './CategoryExpenseItem';
-import { PeriodPickerBottomSheet } from '../common';
+import { EmptyState, PeriodPickerBottomSheet } from '../common';
 import {
   formatYearMonthLabelID,
   getLatestYearMonth,
@@ -73,49 +73,52 @@ export const AnalyticsView = ({
           <Ionicons name="chevron-down" size={14} color="#64748B" />
         </TouchableOpacity>
 
-        {/* 3. Donut Chart Card (Maksimal 4 item di chart & legend: Top 3 + Lainnya) */}
-        <AnalyticsDonutChart
-          chartData={analyticsData.chartData}
-          totalExpense={analyticsData.totalExpense}
-          categoryCount={analyticsData.categoryList.length}
-          percentageChange={null}
-          isBalanceHidden={isBalanceHidden}
-        />
+        {/* 3. Konten Analitik atau Empty State bila belum ada pengeluaran pada bulan terpilih */}
+        {analyticsData.totalExpense === 0 &&
+        analyticsData.categoryList.length === 0 ? (
+          <EmptyState
+            variant="card"
+            className="mt-1 mb-4 py-10"
+            icon="pie-chart-outline"
+            title="Belum Ada Pengeluaran"
+            description={`Belum ada catatan pengeluaran pada ${selectedLabel}.`}
+          />
+        ) : (
+          <>
+            {/* 3a. Donut Chart Card (Maksimal 4 item di chart & legend: Top 3 + Lainnya) */}
+            <AnalyticsDonutChart
+              chartData={analyticsData.chartData}
+              totalExpense={analyticsData.totalExpense}
+              categoryCount={analyticsData.categoryList.length}
+              percentageChange={null}
+              isBalanceHidden={isBalanceHidden}
+            />
 
-        {/* 4. Section: Rincian Kategori (Seluruh Kategori yang Memiliki Pengeluaran) */}
-        <View className="mt-2 mb-2">
-          <View className="flex-row items-center justify-between mb-3">
-            <Text className="font-outfit-bold text-[18px] font-bold text-slate-900">
-              Rincian Kategori
-            </Text>
-            <Text className="font-outfit text-[12px] text-slate-400">
-              {analyticsData.categoryList.length} Kategori
-            </Text>
-          </View>
+            {/* 4. Section: Rincian Kategori (Seluruh Kategori yang Memiliki Pengeluaran) */}
+            <View className="mt-2 mb-2">
+              <View className="flex-row items-center justify-between mb-3">
+                <Text className="font-outfit-bold text-[18px] font-bold text-slate-900">
+                  Rincian Kategori
+                </Text>
+                <Text className="font-outfit text-[12px] text-slate-400">
+                  {analyticsData.categoryList.length} Kategori
+                </Text>
+              </View>
 
-          {/* Empty State jika belum ada pengeluaran */}
-          {analyticsData.categoryList.length === 0 ? (
-            <View className="bg-white rounded-2xl p-6 items-center justify-center border border-slate-100 mb-4 shadow-2xs">
-              <Ionicons name="receipt-outline" size={32} color="#94A3B8" />
-              <Text className="font-outfit text-slate-400 text-sm mt-2 text-center">
-                Belum ada transaksi pengeluaran pada {selectedLabel}.
-              </Text>
+              {analyticsData.categoryList.map((cat) => (
+                <CategoryExpenseItem
+                  key={cat.id}
+                  name={cat.name}
+                  transactionCount={cat.transactionCount}
+                  totalAmount={cat.totalAmount}
+                  percentage={cat.percentage}
+                  color={cat.color}
+                  isBalanceHidden={isBalanceHidden}
+                />
+              ))}
             </View>
-          ) : (
-            /* List Rincian Kategori: Single row layout tanpa progress bar */
-            analyticsData.categoryList.map((cat) => (
-              <CategoryExpenseItem
-                key={cat.id}
-                name={cat.name}
-                transactionCount={cat.transactionCount}
-                totalAmount={cat.totalAmount}
-                percentage={cat.percentage}
-                color={cat.color}
-                isBalanceHidden={isBalanceHidden}
-              />
-            ))
-          )}
-        </View>
+          </>
+        )}
       </ScrollView>
 
       {/* Bottom Sheet Pemilih Periode Analitik */}

@@ -8,7 +8,7 @@ import { MonthlySummaryBanner } from './MonthlySummaryBanner';
 import { HistoryFilterTabs } from './HistoryFilterTabs';
 import { TransactionHistoryCard } from './TransactionHistoryCard';
 import { HistoryFilterModal } from './HistoryFilterModal';
-import { PeriodPickerBottomSheet } from '../common';
+import { EmptyState, PeriodPickerBottomSheet } from '../common';
 import { DEFAULT_TRANSACTIONS } from '../../constants';
 import {
   formatRupiah,
@@ -657,19 +657,16 @@ export const HistoryView = ({
 
         {/* Empty State when filter or search yields 0 items */}
         {filteredTransactions.length === 0 && (
-          <View className="bg-white rounded-[24px] p-8 items-center justify-center my-6 border border-slate-100">
-            <View className="w-14 h-14 rounded-full bg-slate-100 items-center justify-center mb-3">
-              <Ionicons name="search-outline" size={26} color="#64748B" />
-            </View>
-            <Text className="font-outfit-bold text-base text-slate-800">
-              Tidak Ada Transaksi
-            </Text>
-            <Text className="font-outfit text-xs text-slate-400 text-center mt-1">
-              {searchQuery || hasActiveFilters
-                ? 'Tidak ada transaksi yang cocok dengan kriteria pencarian atau filter yang dipilih.'
-                : 'Belum ada transaksi untuk kategori filter yang dipilih.'}
-            </Text>
-          </View>
+          <EmptyState
+            className="my-6"
+            icon={searchQuery || hasActiveFilters ? 'search-outline' : 'receipt-outline'}
+            title="Belum Ada Transaksi"
+            description={
+              searchQuery || hasActiveFilters
+                ? 'Tidak ada transaksi yang cocok dengan pencarian atau filter yang dipilih.'
+                : 'Catatan transaksimu pada periode ini akan tampil di sini.'
+            }
+          />
         )}
       </ScrollView>
 

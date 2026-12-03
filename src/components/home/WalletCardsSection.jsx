@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { formatRupiah } from '../../utils';
+import { EmptyState } from '../common';
 
 /**
  * Palet tema visual untuk kartu dompet MonGet:
@@ -68,81 +69,93 @@ export const WalletCardsSection = ({
         </TouchableOpacity>
       </View>
 
-      {/* 2. Gaya Horizontal Scroll (Kartu): Kotak-kotak swipe ke samping */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ paddingVertical: 4, paddingRight: 16 }}
-      >
-        {wallets.map((wallet, index) => {
-          const theme = getWalletTheme(wallet, index);
-          const isSelected = selectedId === wallet.id;
-
-          return (
-            <TouchableOpacity
-              key={wallet.id}
-              activeOpacity={0.8}
-              onPress={() => {
-                if (onSelectWallet) {
-                  // Jika diklik lagi, toggle kembali ke 'semua'
-                  onSelectWallet(isSelected ? 'semua' : wallet.id);
-                }
-              }}
-              onLongPress={() => {
-                if (onLongPressWallet) {
-                  onLongPressWallet(wallet);
-                } else if (onManagePress) {
-                  onManagePress();
-                }
-              }}
-              delayLongPress={400}
-              style={{
-                backgroundColor: theme.bg,
-                borderColor: isSelected ? '#10B981' : 'transparent',
-                borderWidth: 2,
-                opacity: selectedId !== 'semua' && !isSelected ? 0.7 : 1,
-              }}
-              className={`w-[140px] h-[80px] rounded-2xl p-3.5 justify-between mr-2.5 shadow-sm ${
-                isSelected ? 'shadow-md ring-2 ring-emerald-400/30' : ''
-              }`}
-            >
-              {/* Nama Dompet */}
-              <Text
-                numberOfLines={1}
-                style={{ color: isSelected ? '#A7F3D0' : '#CBD5E1' }}
-                className="text-[12px] font-outfit-medium font-medium tracking-tight"
-              >
-                {wallet.name}
-              </Text>
-
-              {/* Rincian Saldo Dompet: Saat aktif hijau mint, saat tidak aktif putih bersih seragam */}
-              <Text
-                numberOfLines={1}
-                style={{ color: isSelected ? '#34D399' : '#FFFFFF' }}
-                className="text-[15px] font-outfit-bold font-bold"
-              >
-                {isBalanceHidden
-                  ? '••••••'
-                  : formatRupiah(wallet.balance || 0)}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-
-        {/* Kotak Mini Tambah Cepat di akhir kartu (Shortcut langsung buka bottom sheet) */}
-        <TouchableOpacity
-          activeOpacity={0.7}
-          onPress={onAddWalletPress || onManagePress}
-          className="w-[84px] h-[80px] rounded-2xl border border-dashed border-slate-300 bg-white/70 items-center justify-center mr-2 active:bg-slate-100"
+      {/* 2. Empty state bila 0 dompet, atau Horizontal Scroll kartu dompet */}
+      {wallets.length === 0 ? (
+        <EmptyState
+          variant="compact"
+          icon="wallet-outline"
+          title="Belum Ada Dompet"
+          description="Tambahkan dompet pertamamu untuk mulai mencatat saldo."
+          actionLabel="Tambah Dompet"
+          actionIcon="add-circle"
+          onActionPress={onAddWalletPress || onManagePress}
+        />
+      ) : (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ paddingVertical: 4, paddingRight: 16 }}
         >
-          <View className="w-7 h-7 rounded-full bg-slate-100 items-center justify-center mb-1">
-            <Ionicons name="add" size={16} color="#64748B" />
-          </View>
-          <Text className="text-[11px] font-outfit-medium text-slate-500 font-medium">
-            Tambah
-          </Text>
-        </TouchableOpacity>
-      </ScrollView>
+          {wallets.map((wallet, index) => {
+            const theme = getWalletTheme(wallet, index);
+            const isSelected = selectedId === wallet.id;
+
+            return (
+              <TouchableOpacity
+                key={wallet.id}
+                activeOpacity={0.8}
+                onPress={() => {
+                  if (onSelectWallet) {
+                    // Jika diklik lagi, toggle kembali ke 'semua'
+                    onSelectWallet(isSelected ? 'semua' : wallet.id);
+                  }
+                }}
+                onLongPress={() => {
+                  if (onLongPressWallet) {
+                    onLongPressWallet(wallet);
+                  } else if (onManagePress) {
+                    onManagePress();
+                  }
+                }}
+                delayLongPress={400}
+                style={{
+                  backgroundColor: theme.bg,
+                  borderColor: isSelected ? '#10B981' : 'transparent',
+                  borderWidth: 2,
+                  opacity: selectedId !== 'semua' && !isSelected ? 0.7 : 1,
+                }}
+                className={`w-[140px] h-[80px] rounded-2xl p-3.5 justify-between mr-2.5 shadow-sm ${
+                  isSelected ? 'shadow-md ring-2 ring-emerald-400/30' : ''
+                }`}
+              >
+                {/* Nama Dompet */}
+                <Text
+                  numberOfLines={1}
+                  style={{ color: isSelected ? '#A7F3D0' : '#CBD5E1' }}
+                  className="text-[12px] font-outfit-medium font-medium tracking-tight"
+                >
+                  {wallet.name}
+                </Text>
+
+                {/* Rincian Saldo Dompet: Saat aktif hijau mint, saat tidak aktif putih bersih seragam */}
+                <Text
+                  numberOfLines={1}
+                  style={{ color: isSelected ? '#34D399' : '#FFFFFF' }}
+                  className="text-[15px] font-outfit-bold font-bold"
+                >
+                  {isBalanceHidden
+                    ? '••••••'
+                    : formatRupiah(wallet.balance || 0)}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+
+          {/* Kotak Mini Tambah Cepat di akhir kartu (Shortcut langsung buka bottom sheet) */}
+          <TouchableOpacity
+            activeOpacity={0.7}
+            onPress={onAddWalletPress || onManagePress}
+            className="w-[84px] h-[80px] rounded-2xl border border-dashed border-slate-300 bg-white/70 items-center justify-center mr-2 active:bg-slate-100"
+          >
+            <View className="w-7 h-7 rounded-full bg-slate-100 items-center justify-center mb-1">
+              <Ionicons name="add" size={16} color="#64748B" />
+            </View>
+            <Text className="text-[11px] font-outfit-medium text-slate-500 font-medium">
+              Tambah
+            </Text>
+          </TouchableOpacity>
+        </ScrollView>
+      )}
     </View>
   );
 };

@@ -25,6 +25,7 @@ import { HistoryView } from '../components/history';
 import { AnalyticsView } from '../components/analytics';
 import { ProfileView } from '../components/profile';
 import { SyncSettingsModal } from '../components/sync';
+import { EmptyState } from '../components/common';
 
 // Constants & Utilities
 import { formatMonthYearID, formatRupiah } from '../utils';
@@ -197,25 +198,14 @@ export default function HomeScreen() {
                 />
               ))
             ) : (
-              <View className="bg-white rounded-[22px] p-5 border border-slate-100 shadow-sm items-center justify-center">
-                <Ionicons name="pie-chart-outline" size={32} color="#94A3B8" />
-                <Text className="text-[14px] font-outfit-semibold font-semibold text-slate-700 mt-2">
-                  Belum Ada Budget Kategori
-                </Text>
-                <Text className="text-[12px] font-outfit text-slate-500 text-center mt-1 mb-3">
-                  Tentukan limit budget pengeluaran bulananmu agar pengeluaran tetap terkontrol.
-                </Text>
-                <TouchableOpacity
-                  onPress={() => setIsManageCategoriesVisible(true)}
-                  activeOpacity={0.8}
-                  className="bg-emerald-50 border border-emerald-200/80 px-4 py-2 rounded-xl flex-row items-center"
-                >
-                  <Ionicons name="add-circle" size={16} color="#059669" style={{ marginRight: 6 }} />
-                  <Text className="text-[12px] font-outfit-bold font-bold text-emerald-700">
-                    Atur Budget Kategori
-                  </Text>
-                </TouchableOpacity>
-              </View>
+              <EmptyState
+                icon="pie-chart-outline"
+                title="Belum Ada Budget Kategori"
+                description="Tentukan limit budget pengeluaran bulananmu agar pengeluaran tetap terkontrol."
+                actionLabel="Atur Budget Kategori"
+                actionIcon="add-circle"
+                onActionPress={() => setIsManageCategoriesVisible(true)}
+              />
             )}
           </View>
 
@@ -253,25 +243,14 @@ export default function HomeScreen() {
                 />
               ))
             ) : (
-              <View className="bg-white rounded-[22px] p-5 border border-slate-100 shadow-sm items-center justify-center">
-                <Ionicons name="flag-outline" size={30} color="#94A3B8" />
-                <Text className="text-[14px] font-outfit-semibold font-semibold text-slate-700 mt-2">
-                  Belum Ada Goals
-                </Text>
-                <Text className="text-[12px] font-outfit text-slate-500 text-center mt-1 mb-3">
-                  Mulai catat goal tabunganmu agar lebih terarah.
-                </Text>
-                <TouchableOpacity
-                  onPress={() => router.push('/goals')}
-                  activeOpacity={0.8}
-                  className="bg-emerald-50 border border-emerald-200/80 px-4 py-2 rounded-xl flex-row items-center"
-                >
-                  <Ionicons name="add-circle" size={16} color="#059669" style={{ marginRight: 6 }} />
-                  <Text className="text-[12px] font-outfit-bold font-bold text-emerald-700">
-                    Tambah Goal Baru
-                  </Text>
-                </TouchableOpacity>
-              </View>
+              <EmptyState
+                icon="flag-outline"
+                title="Belum Ada Goals"
+                description="Mulai catat goal tabunganmu agar lebih terarah."
+                actionLabel="Tambah Goal Baru"
+                actionIcon="add-circle"
+                onActionPress={() => router.push('/goals')}
+              />
             )}
           </View>
         </ScrollView>

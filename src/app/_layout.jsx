@@ -21,7 +21,7 @@ import {
 } from '@expo-google-fonts/inter';
 import { colors } from '../theme/colors';
 import { useAppStore } from '../store';
-import { SplashScreenView } from '../components/common';
+import { SplashScreenView, ToastBanner } from '../components/common';
 
 const APP_FONTS = {
   Outfit_400Regular,
@@ -118,6 +118,7 @@ export default function RootLayout() {
             contentStyle: { backgroundColor: colors.background },
           }}
         />
+        <ToastBanner />
       </SafeAreaProvider>
     </View>
   );

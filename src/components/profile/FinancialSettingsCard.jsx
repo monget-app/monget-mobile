@@ -19,7 +19,7 @@ export const FinancialSettingsCard = ({ onItemPress }) => {
     {
       id: 'investasi',
       icon: 'business-outline',
-      title: 'Sesuaikan Saldo Investasi',
+      title: 'Kelola Investasi',
       subtitle: 'Reksadana, Crypto, & Emas Fisik',
       badge: 'Segera',
     },

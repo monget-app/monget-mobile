@@ -25,6 +25,8 @@ import {
   mutateGoalFunds as dbMutateGoalFunds,
 } from '../database';
 
+let toastTimer = null;
+
 /**
  * Global App Store menggunakan Zustand
  * Mengelola state global aplikasi seperti saldoUtama, riwayatTransaksi, daftar dompet, dan daftar kategori aktif dari SQLite.
@@ -83,9 +85,30 @@ export const useAppStore = create((set, get) => ({
   activeTab: 'beranda',
   isManageCategoriesModalOpen: false,
   isSyncModalOpen: false,
+  toast: null, // { id, message }
   setActiveTab: (tab) => set({ activeTab: tab }),
   setIsManageCategoriesModalOpen: (isOpen) => set({ isManageCategoriesModalOpen: isOpen }),
   setIsSyncModalOpen: (isOpen) => set({ isSyncModalOpen: isOpen }),
+  showToast: (message, duration = 2600) => {
+    if (!message) return;
+    if (toastTimer) {
+      clearTimeout(toastTimer);
+    }
+    const id = Date.now();
+    set({ toast: { id, message } });
+    toastTimer = setTimeout(() => {
+      if (get().toast?.id === id) {
+        set({ toast: null });
+      }
+    }, duration);
+  },
+  hideToast: () => {
+    if (toastTimer) {
+      clearTimeout(toastTimer);
+      toastTimer = null;
+    }
+    set({ toast: null });
+  },
 
   /**
    * Memuat semua pengaturan aplikasi dari tabel app_settings di SQLite saat aplikasi start

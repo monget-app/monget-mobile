@@ -14,6 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAppStore } from '../store';
 import { formatRupiah } from '../utils';
 import { BackButton } from '../components/ui';
+import { EmptyState } from '../components/common';
 import {
   GoalFormBottomSheet,
   GoalFundBottomSheet,
@@ -300,21 +301,20 @@ export default function GoalsScreen() {
 
         {/* 5. Daftar Kartu Goals (Langsung tampil tanpa sub-judul tambahan) */}
         {displayedGoals.length === 0 ? (
-          <View className="bg-white rounded-[22px] p-7 border border-slate-100 shadow-sm items-center justify-center mb-4">
-            <View className="w-12 h-12 rounded-2xl bg-slate-50 border border-slate-100 items-center justify-center mb-3">
-              <Ionicons name="flag-outline" size={24} color="#94A3B8" />
-            </View>
-            <Text className="font-outfit-bold text-[15px] font-bold text-slate-800 text-center">
-              {activeTab === 'active'
+          <EmptyState
+            className="mb-4"
+            icon="flag-outline"
+            title={
+              activeTab === 'active'
                 ? 'Belum Ada Goal Aktif'
-                : 'Belum Ada Goal Tercapai'}
-            </Text>
-            <Text className="font-outfit text-[12.5px] text-slate-500 text-center mt-1">
-              {activeTab === 'active'
+                : 'Belum Ada Goal Tercapai'
+            }
+            description={
+              activeTab === 'active'
                 ? 'Mulai wujudkan rencanamu dengan menekan tombol Tambah Goal Baru di atas.'
-                : 'Goal yang sudah terpenuhi 100% akan tampil di sini sebagai pencapaianmu.'}
-            </Text>
-          </View>
+                : 'Goal yang sudah terpenuhi 100% akan tampil di sini sebagai pencapaianmu.'
+            }
+          />
         ) : (
           displayedGoals.map((goal) => {
             const estimateStr = formatMonthlyEstimate(

@@ -10,6 +10,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { formatRupiah, formatShortDateID, MONTH_NAMES_ID } from '../../utils';
 import { useAppStore } from '../../store';
+import { EmptyState } from '../common';
 
 /**
  * Bottom Sheet Detail Rincian Budget Kategori
@@ -258,14 +259,15 @@ export const BudgetDetailBottomSheet = ({
                   )}
                 </View>
 
-                {/* Kontainer Daftar Transaksi Minimalis Tanpa Icon Hardcode */}
+                {/* Kontainer Daftar Transaksi Minimalis */}
                 <View className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden mb-5">
                   {displayTransactions.length === 0 ? (
-                    <View className="py-7 items-center justify-center px-4">
-                      <Text className="font-outfit text-[13px] text-slate-400 text-center">
-                        Belum ada pengeluaran di kategori ini bulan ini
-                      </Text>
-                    </View>
+                    <EmptyState
+                      variant="plain"
+                      icon="receipt-outline"
+                      title="Belum Ada Pengeluaran"
+                      description="Belum ada pengeluaran di kategori ini bulan ini."
+                    />
                   ) : (
                     displayTransactions.map((tx, index) => {
                       const isLast = index === displayTransactions.length - 1;

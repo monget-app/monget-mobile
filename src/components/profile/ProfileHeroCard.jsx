@@ -1,6 +1,42 @@
 import React from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
+
+const WeightlifterIcon = ({ size = 18, color = '#A7F3D0', style }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" style={style}>
+    {/* Barbel di atas kepala */}
+    <Path
+      d="M 1.8 4.2 H 22.2"
+      stroke={color}
+      strokeWidth="2"
+      strokeLinecap="round"
+    />
+    <Rect x="3.2" y="1.4" width="2.6" height="5.6" rx="1.2" fill={color} />
+    <Rect x="18.2" y="1.4" width="2.6" height="5.6" rx="1.2" fill={color} />
+
+    {/* Kepala */}
+    <Circle cx="12" cy="8.2" r="2.0" fill={color} />
+
+    {/* Lengan terangkat, bahu, & torso */}
+    <Path
+      d="M 7.2 4.6 L 9.6 11.4 H 14.4 L 16.8 4.6"
+      stroke={color}
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <Path d="M 9.6 11.2 H 14.4 L 13.7 16.4 H 10.3 Z" fill={color} />
+
+    {/* Kaki kokoh menopang beban */}
+    <Path
+      d="M 10.6 16.2 L 8.8 22.0 M 13.4 16.2 L 15.2 22.0"
+      stroke={color}
+      strokeWidth="2.4"
+      strokeLinecap="round"
+    />
+  </Svg>
+);
 
 export const ProfileHeroCard = ({
   name = 'Si Paling Hemat',
@@ -89,7 +125,7 @@ export const ProfileHeroCard = ({
             Disiplin Budget
           </Text>
           <View className="flex-row items-center">
-            <Ionicons name="shield-checkmark" size={16} color="#34D399" style={{ marginRight: 5 }} />
+            <WeightlifterIcon size={18} color="#A7F3D0" style={{ marginRight: 6 }} />
             <Text className="font-inter-bold text-[16px] font-bold text-white">
               {budgetDiscipline}
             </Text>

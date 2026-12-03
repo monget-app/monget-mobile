@@ -13,6 +13,7 @@ import { useAppStore } from '../../store';
 import { formatRupiah, showAlert } from '../../utils';
 import { SYSTEM_CATEGORY_NAMES } from '../../database';
 import { BackButton } from '../ui';
+import { EmptyState } from '../common';
 import { AddCategoryBottomSheet } from './AddCategoryBottomSheet';
 import { EditCategoryBottomSheet } from './EditCategoryBottomSheet';
 
@@ -223,12 +224,14 @@ export const ManageCategoriesModal = ({ visible, onClose }) => {
 
           {/* Empty State atau List Kategori */}
           {currentList.length === 0 ? (
-            <View className="bg-white rounded-[20px] p-7 mx-5 items-center justify-center border border-slate-100">
-              <Ionicons name="pricetags-outline" size={32} color="#94A3B8" />
-              <Text className="font-outfit-semibold text-[14px] font-semibold text-slate-500 mt-2 text-center">
-                Belum ada kategori {activeTab === 'expense' ? 'pengeluaran' : 'pemasukan'}
-              </Text>
-            </View>
+            <EmptyState
+              className="mx-5"
+              icon="pricetags-outline"
+              title={`Belum Ada Kategori ${
+                activeTab === 'expense' ? 'Pengeluaran' : 'Pemasukan'
+              }`}
+              description="Tambahkan kategori baru melalui tombol di atas."
+            />
           ) : (
             currentList.map((item) => (
               <View

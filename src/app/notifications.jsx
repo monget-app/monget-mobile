@@ -12,6 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAppStore } from '../store';
 import { computeNotifications } from '../utils';
 import { BackButton } from '../components/ui';
+import { EmptyState } from '../components/common';
 
 export default function NotificationScreen() {
   const router = useRouter();
@@ -286,21 +287,12 @@ export default function NotificationScreen() {
         }
       >
         {filteredNotifications.length === 0 ? (
-          <View className="flex-1 items-center justify-center -mt-16 px-4">
-            <View className="w-20 h-20 rounded-full bg-slate-100/90 items-center justify-center mb-5">
-              <Ionicons name="notifications-off-outline" size={32} color="#64748B" />
-            </View>
-
-            {/* Judul Empty State */}
-            <Text className="text-[16px] font-outfit-bold font-bold text-slate-900 mb-2 text-center">
-              Belum ada notifikasi
-            </Text>
-
-            {/* Deskripsi Empty State */}
-            <Text className="text-[13px] font-outfit text-slate-500 text-center leading-relaxed max-w-[270px]">
-              Semua pengingat budget dan sinkronisasi akan muncul di sini.
-            </Text>
-          </View>
+          <EmptyState
+            variant="page"
+            icon="notifications-off-outline"
+            title="Belum ada notifikasi"
+            description="Semua pengingat budget dan sinkronisasi akan muncul di sini."
+          />
         ) : (
           <View className="gap-y-3">
             {filteredNotifications.map((item) => {

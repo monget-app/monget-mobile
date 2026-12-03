@@ -15,6 +15,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAppStore } from '../../store';
 import { formatRupiah } from '../../utils';
 import { BackButton } from '../ui';
+import { EmptyState } from '../common';
 import { AddWalletBottomSheet } from './AddWalletBottomSheet';
 import { EditWalletBottomSheet } from './EditWalletBottomSheet';
 
@@ -229,8 +230,8 @@ export const ManageWalletsModal = ({ visible, onClose }) => {
               <Text className="font-outfit-bold text-[17px] font-bold text-slate-900">
                 Daftar Dompet
               </Text>
-              <View className="bg-[#E0E7FF] px-3 py-1 rounded-full items-center justify-center">
-                <Text className="font-outfit-bold text-[12px] font-semibold text-[#3730A3]">
+              <View className="bg-emerald-50 border border-emerald-100 px-3 py-1 rounded-full items-center justify-center">
+                <Text className="font-inter-bold text-[12px] font-semibold text-[#006A4E]">
                   {wallets.length} Dompet
                 </Text>
               </View>
@@ -238,12 +239,12 @@ export const ManageWalletsModal = ({ visible, onClose }) => {
 
             {/* 5. Daftar Kartu Dompet (Persis Gambar 2) */}
             {wallets.length === 0 ? (
-              <View className="bg-white rounded-[20px] p-8 mx-5 items-center justify-center border border-slate-100">
-                <Ionicons name="wallet-outline" size={36} color="#94A3B8" />
-                <Text className="font-outfit text-slate-400 text-sm mt-2 text-center">
-                  Belum ada dompet aktif. Tambahkan dompet pertamamu di atas.
-                </Text>
-              </View>
+              <EmptyState
+                className="mx-5"
+                icon="wallet-outline"
+                title="Belum Ada Dompet"
+                description="Tambahkan dompet pertamamu melalui tombol di atas."
+              />
             ) : (
               wallets.map((wallet) => (
                 <View
