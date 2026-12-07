@@ -8,7 +8,7 @@ export const FinancialSettingsCard = ({ onItemPress }) => {
       id: 'dompet',
       icon: 'folder-outline',
       title: 'Kelola Dompet',
-      subtitle: 'Atur dompet tempat kamu menyimpan uang',
+      subtitle: 'Atur tempat kamu menyimpan uang',
     },
     {
       id: 'kategori',
@@ -27,7 +27,7 @@ export const FinancialSettingsCard = ({ onItemPress }) => {
       id: 'target',
       icon: 'flag-outline',
       title: 'Goals',
-      subtitle: 'Dana darurat, liburan, & gadget',
+      subtitle: 'Buat target keuanganmu',
     },
     {
       id: 'ekspor',

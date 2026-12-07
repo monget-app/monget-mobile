@@ -4,6 +4,11 @@ import { Ionicons } from '@expo/vector-icons';
 
 export const PeriodSelectorCard = ({
   period = 'Oktober 2026',
+  canStepPeriod = false,
+  canGoPrev = true,
+  canGoNext = true,
+  onPrevPeriod,
+  onNextPeriod,
   onSelectPeriod,
   onSearchPress,
   onFilterPress,
@@ -56,26 +61,56 @@ export const PeriodSelectorCard = ({
 
   return (
     <View className="bg-white rounded-2xl px-4 py-3 min-h-[64px] border border-slate-100 shadow-sm flex-row items-center justify-between mb-3">
-      {/* Left: Active Period Dropdown */}
-      <TouchableOpacity
-        activeOpacity={0.7}
-        onPress={onSelectPeriod}
-        className="flex-col justify-center flex-1 mr-2"
-      >
+      {/* Left: Active Period Dropdown + Quick Stepper (< Desember 2026 > / < 27 Nov – 26 Des >) */}
+      <View className="flex-col justify-center flex-1 mr-2">
         <Text className="text-[11px] font-outfit-medium text-slate-400 mb-0.5">
           Periode Aktif
         </Text>
         <View className="flex-row items-center">
-          <Text
-            className="font-outfit-bold text-[17px] font-bold text-[#006A4E] mr-1.5"
-            numberOfLines={1}
-            ellipsizeMode="tail"
+          {canStepPeriod && (
+            <TouchableOpacity
+              activeOpacity={0.7}
+              disabled={!canGoPrev}
+              onPress={onPrevPeriod}
+              hitSlop={6}
+              className={`w-6 h-6 rounded-full bg-slate-50 border border-slate-200/80 items-center justify-center mr-1.5 ${
+                !canGoPrev ? 'opacity-35' : 'active:bg-slate-100'
+              }`}
+            >
+              <Ionicons name="chevron-back" size={13} color="#006A4E" />
+            </TouchableOpacity>
+          )}
+
+          <TouchableOpacity
+            activeOpacity={0.7}
+            onPress={onSelectPeriod}
+            className="flex-row items-center flex-shrink"
           >
-            {period}
-          </Text>
-          <Ionicons name="chevron-down" size={16} color="#006A4E" />
+            <Text
+              className="font-outfit-bold text-[16px] font-bold text-[#006A4E] mr-1"
+              numberOfLines={1}
+              ellipsizeMode="tail"
+            >
+              {period}
+            </Text>
+            <Ionicons name="chevron-down" size={15} color="#006A4E" />
+          </TouchableOpacity>
+
+          {canStepPeriod && (
+            <TouchableOpacity
+              activeOpacity={0.7}
+              disabled={!canGoNext}
+              onPress={onNextPeriod}
+              hitSlop={6}
+              className={`w-6 h-6 rounded-full bg-slate-50 border border-slate-200/80 items-center justify-center ml-1.5 ${
+                !canGoNext ? 'opacity-35' : 'active:bg-slate-100'
+              }`}
+            >
+              <Ionicons name="chevron-forward" size={13} color="#006A4E" />
+            </TouchableOpacity>
+          )}
         </View>
-      </TouchableOpacity>
+      </View>
 
       {/* Right: Search & Filter Round Buttons */}
       <View className="flex-row items-center">

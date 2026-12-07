@@ -3,18 +3,16 @@ import {
   View,
   Text,
   TouchableOpacity,
-  TouchableWithoutFeedback,
   ScrollView,
   RefreshControl,
-  Modal,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppStore } from '../store';
 import { formatRupiah } from '../utils';
-import { BackButton } from '../components/ui';
-import { EmptyState } from '../components/common';
+import { SubScreenHeader } from '../components/ui';
+import { EmptyState, InfoModal } from '../components/common';
 import {
   GoalFormBottomSheet,
   GoalFundBottomSheet,
@@ -156,30 +154,11 @@ export default function GoalsScreen() {
       className="flex-1 bg-slate-50"
     >
       {/* 1. Header Bar (← Goals | (i)) */}
-      <View className="flex-row items-center justify-between px-5 py-3.5 bg-white border-b border-slate-100">
-        <View className="flex-row items-center flex-1 mr-2">
-          <BackButton onPress={handleGoBack} />
-          <Text
-            numberOfLines={1}
-            className="text-[18px] font-outfit-bold font-bold text-slate-900 ml-3"
-          >
-            Goals
-          </Text>
-        </View>
-
-        <TouchableOpacity
-          activeOpacity={0.7}
-          onPress={handleInfoPress}
-          hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-          className="w-9 h-9 items-center justify-center rounded-full bg-slate-50 active:bg-slate-100"
-        >
-          <Ionicons
-            name="information-circle-outline"
-            size={22}
-            color="#475569"
-          />
-        </TouchableOpacity>
-      </View>
+      <SubScreenHeader
+        title="Goals"
+        onBackPress={handleGoBack}
+        onInfoPress={handleInfoPress}
+      />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
@@ -450,50 +429,15 @@ export default function GoalsScreen() {
       />
 
       {/* Modal Info (i): Tentang Target Masa Depan & Tips Alokasi Rutin */}
-      <Modal
+      <InfoModal
         visible={isInfoModalVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setIsInfoModalVisible(false)}
-      >
-        <TouchableWithoutFeedback onPress={() => setIsInfoModalVisible(false)}>
-          <View className="flex-1 bg-slate-900/50 items-center justify-center px-6">
-            <TouchableWithoutFeedback>
-              <View className="bg-white w-full rounded-[24px] p-5 border border-slate-100 shadow-2xl max-w-[360px]">
-                <View className="w-11 h-11 rounded-2xl bg-emerald-50 border border-emerald-100 items-center justify-center mb-3.5">
-                  <Ionicons
-                    name="information-circle-outline"
-                    size={24}
-                    color="#059669"
-                  />
-                </View>
-
-                <Text className="font-outfit-bold text-[17px] font-bold text-slate-900 mb-1.5">
-                  Tentang Goals
-                </Text>
-                <Text className="font-outfit text-[13px] text-slate-500 leading-relaxed mb-2.5">
-                  Catat dan pantau berbagai goal tabunganmu seperti dana darurat,
-                  DP rumah, liburan, atau rencana finansial lainnya.
-                </Text>
-                <Text className="font-outfit text-[12.5px] text-slate-500 leading-relaxed mb-5">
-                  Alokasikan tabungan secara rutin ke setiap goal agar
-                  rencanamu tercapai tepat waktu.
-                </Text>
-
-                <TouchableOpacity
-                  activeOpacity={0.85}
-                  onPress={() => setIsInfoModalVisible(false)}
-                  className="bg-[#006A4E] active:bg-[#059669] rounded-xl py-3 items-center justify-center"
-                >
-                  <Text className="font-outfit-bold text-[14px] font-bold text-white">
-                    Mengerti
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            </TouchableWithoutFeedback>
-          </View>
-        </TouchableWithoutFeedback>
-      </Modal>
+        onClose={() => setIsInfoModalVisible(false)}
+        title="Tentang Goals"
+        paragraphs={[
+          'Catat dan pantau berbagai goal tabunganmu seperti dana darurat, DP rumah, liburan, atau rencana finansial lainnya.',
+          'Alokasi tabungan ini dicatat secara manual—kamu bebas memilih untuk memotong saldo dompet atau mencatatnya secara terpisah agar rencanamu tercapai tepat waktu.',
+        ]}
+      />
     </SafeAreaView>
   );
 }

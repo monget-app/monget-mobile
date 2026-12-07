@@ -11,8 +11,14 @@ import { HistoryFilterModal } from './HistoryFilterModal';
 import { EmptyState, PeriodPickerBottomSheet } from '../common';
 import { DEFAULT_TRANSACTIONS } from '../../constants';
 import {
+  extractLocalSQLDate,
+  formatPeriodLabel,
   formatRupiah,
+  getPeriodRange,
+  getPeriodRangeByYearMonth,
   MONTH_NAME_TO_NUMBER_ID,
+  normalizeCycleStartDay,
+  shiftYearMonth,
   summarizeTransactionMonths,
 } from '../../utils';
 import { useAppStore } from '../../store';
@@ -62,11 +68,30 @@ export const HistoryView = ({
     refreshHomeData,
     wallets = [],
     categories = [],
+    preferences,
   } = useAppStore();
+  const cycleStartDay = normalizeCycleStartDay(preferences?.cycleStartDay);
 
-  const [selectedPeriod, setSelectedPeriod] = useState(
-    filterParams?.period || 'Semua Periode'
+  const [selectedPeriodYM, setSelectedPeriodYM] = useState(() => {
+    if (filterParams && typeof filterParams.periodOffset === 'number') {
+      return getPeriodRange(cycleStartDay, filterParams.periodOffset).yearMonth;
+    }
+    if (filterParams?.period) {
+      return getYearMonthFromPeriod(filterParams.period);
+    }
+    return null;
+  });
+
+  const activePeriodRange = useMemo(
+    () =>
+      selectedPeriodYM
+        ? getPeriodRangeByYearMonth(selectedPeriodYM, cycleStartDay)
+        : null,
+    [selectedPeriodYM, cycleStartDay]
   );
+  const selectedPeriod = activePeriodRange
+    ? formatPeriodLabel(activePeriodRange)
+    : 'Semua Periode';
   const [activeFilter, setActiveFilter] = useState(
     filterParams?.filter || 'semua'
   );
@@ -145,14 +170,19 @@ export const HistoryView = ({
     selectedWalletId || selectedCategoryId || sortBy !== 'newest'
   );
 
-  // 1. Saring transaksi berdasarkan Dompet, Kategori, Periode, dan Search Query
+  // 1. Saring transaksi berdasarkan Dompet, Kategori, Periode (siklus aktif), dan Search Query
   const baseFilteredTransactions = useMemo(() => {
-    const ymPrefix = getYearMonthFromPeriod(selectedPeriod);
-
     return sourceTransactions.filter((item) => {
-      // Filter Periode (Bulan & Tahun)
-      if (ymPrefix && item.date && !item.date.startsWith(ymPrefix)) {
-        return false;
+      // Filter Periode (mengikuti siklus tanggal user)
+      if (activePeriodRange && item.date) {
+        const txYmd = extractLocalSQLDate(item.date);
+        if (
+          !txYmd ||
+          txYmd < activePeriodRange.startSQL ||
+          txYmd > activePeriodRange.endSQL
+        ) {
+          return false;
+        }
       }
 
       // Filter Dompet
@@ -200,9 +230,15 @@ export const HistoryView = ({
         }
       }
 
-      return true;
+    return true;
     });
-  }, [sourceTransactions, selectedPeriod, selectedWalletId, selectedCategoryId, searchQuery]);
+  }, [
+    sourceTransactions,
+    activePeriodRange,
+    selectedWalletId,
+    selectedCategoryId,
+    searchQuery,
+  ]);
 
   // 2. Filter Tab Tipe diterapkan di atas baseFilteredTransactions beserta pengurutan (Sorting)
   const filteredTransactions = useMemo(() => {
@@ -258,22 +294,33 @@ export const HistoryView = ({
   // 5. Tentukan judul label kartu ringkasan secara dinamis & rapi
   const bannerLabel = useMemo(() => {
     const trimmedQuery = searchQuery.trim();
-    const periodUpper = (selectedPeriod || 'Bulan Ini').toUpperCase();
+    const isAllPeriods = !selectedPeriodYM;
+    const currentCycleYM = getPeriodRange(cycleStartDay, 0).yearMonth;
+    const isCurrentCycle = !isAllPeriods && selectedPeriodYM === currentCycleYM;
+    const periodUpper = isAllPeriods
+      ? 'SEMUA PERIODE'
+      : (selectedPeriod || 'PERIODE INI').toUpperCase();
+    const periodScopeTag = isAllPeriods
+      ? 'SEMUA PERIODE'
+      : cycleStartDay === 1 && isCurrentCycle
+      ? 'BULAN INI'
+      : periodUpper;
 
     // Skenario 1: Pencarian Kata Kunci Aktif
     if (trimmedQuery) {
-      const searchTitle = `"${trimmedQuery.toUpperCase()}" BULAN INI`;
-      return searchTitle.length > 25
+      const searchTitle =
+        cycleStartDay === 1 && isCurrentCycle
+          ? `"${trimmedQuery.toUpperCase()}" BULAN INI`
+          : `"${trimmedQuery.toUpperCase()}" • ${periodUpper}`;
+      return searchTitle.length > 28
         ? `HASIL PENCARIAN • ${periodUpper}`
         : searchTitle;
     }
 
     // Skenario 2: Filter Dompet dan/atau Kategori / Urutan Aktif
     if (selectedWalletId || selectedCategoryId || sortBy !== 'newest') {
-      // Jika memfilter dompet DAN kategori sekaligus, langsung ringkas agar tidak kepanjangan
-      // (detail nama filter sudah tampil jelas di bar "Disaring" tepat di atas kartu)
       if (selectedWalletId && selectedCategoryId) {
-        return `HASIL FILTER • ${periodUpper}`;
+        return `HASIL FILTER • ${periodScopeTag}`;
       }
 
       const activeWallet = wallets.find((w) => w.id === selectedWalletId);
@@ -287,45 +334,63 @@ export const HistoryView = ({
               ? 'Penyesuaian (+)'
               : 'Penyesuaian (-)';
         }
-        const fullTitle = `KATEGORI ${catName.toUpperCase()} BULAN INI`;
-        return fullTitle.length > 25
-          ? `HASIL FILTER • ${periodUpper}`
+        const fullTitle = isAllPeriods
+          ? `TOTAL KATEGORI ${catName.toUpperCase()}`
+          : cycleStartDay === 1 && isCurrentCycle
+          ? `KATEGORI ${catName.toUpperCase()} BULAN INI`
+          : `KATEGORI ${catName.toUpperCase()} • ${periodUpper}`;
+        return fullTitle.length > 28
+          ? `HASIL FILTER • ${periodScopeTag}`
           : fullTitle;
       }
 
       if (activeWallet) {
         const prefix = activeFilter === 'transfer' ? 'TRANSFER' : 'DOMPET';
-        const fullTitle = `${prefix} ${activeWallet.name.toUpperCase()} BULAN INI`;
-        return fullTitle.length > 25
-          ? `HASIL FILTER • ${periodUpper}`
+        const fullTitle = isAllPeriods
+          ? `TOTAL ${prefix} ${activeWallet.name.toUpperCase()}`
+          : cycleStartDay === 1 && isCurrentCycle
+          ? `${prefix} ${activeWallet.name.toUpperCase()} BULAN INI`
+          : `${prefix} ${activeWallet.name.toUpperCase()} • ${periodUpper}`;
+        return fullTitle.length > 28
+          ? `HASIL FILTER • ${periodScopeTag}`
           : fullTitle;
       }
 
-      return `HASIL FILTER • ${periodUpper}`;
+      return `HASIL FILTER • ${periodScopeTag}`;
     }
 
     // Skenario 3: Filter Tab Pill Aktif
-    if (activeFilter === 'pengeluaran') {
-      return 'PENGELUARAN BULAN INI';
-    }
-    if (activeFilter === 'pemasukan') {
-      return 'PEMASUKAN BULAN INI';
-    }
-    if (activeFilter === 'transfer') {
-      return 'MUTASI TRANSFER BULAN INI';
-    }
-    if (activeFilter === 'offline') {
-      return 'PERLU SINKRON BULAN INI';
+    if (isAllPeriods) {
+      if (activeFilter === 'pengeluaran') return 'TOTAL PENGELUARAN';
+      if (activeFilter === 'pemasukan') return 'TOTAL PEMASUKAN';
+      if (activeFilter === 'transfer') return 'TOTAL MUTASI TRANSFER';
+      if (activeFilter === 'offline') return 'TOTAL PERLU SINKRON';
+      return 'TOTAL KEUANGAN';
     }
 
-    // Default: Kondisi Normal
-    return 'KEUANGAN BULAN INI';
+    if (cycleStartDay === 1 && isCurrentCycle) {
+      if (activeFilter === 'pengeluaran') return 'PENGELUARAN BULAN INI';
+      if (activeFilter === 'pemasukan') return 'PEMASUKAN BULAN INI';
+      if (activeFilter === 'transfer') return 'MUTASI TRANSFER BULAN INI';
+      if (activeFilter === 'offline') return 'PERLU SINKRON BULAN INI';
+      return 'KEUANGAN BULAN INI';
+    }
+
+    if (activeFilter === 'pengeluaran') return `PENGELUARAN • ${periodUpper}`;
+    if (activeFilter === 'pemasukan') return `PEMASUKAN • ${periodUpper}`;
+    if (activeFilter === 'transfer') return `TRANSFER • ${periodUpper}`;
+    if (activeFilter === 'offline') return `PERLU SINKRON • ${periodUpper}`;
+
+    // Periode spesifik (siklus custom atau bulan lain)
+    return `KEUANGAN • ${periodUpper}`;
   }, [
     searchQuery,
     selectedWalletId,
     selectedCategoryId,
     sortBy,
+    selectedPeriodYM,
     selectedPeriod,
+    cycleStartDay,
     wallets,
     categories,
     activeFilter,
@@ -371,10 +436,21 @@ export const HistoryView = ({
   }, [filteredTransactions]);
 
   const periodSummary = useMemo(
-    () => summarizeTransactionMonths(sourceTransactions),
-    [sourceTransactions]
+    () => summarizeTransactionMonths(sourceTransactions, cycleStartDay),
+    [sourceTransactions, cycleStartDay]
   );
-  const selectedYearMonth = getYearMonthFromPeriod(selectedPeriod);
+  const prevPeriodYM = selectedPeriodYM
+    ? shiftYearMonth(selectedPeriodYM, -1)
+    : null;
+  const nextPeriodYM = selectedPeriodYM
+    ? shiftYearMonth(selectedPeriodYM, 1)
+    : null;
+  const canGoPrevPeriod = Boolean(
+    prevPeriodYM && parseInt(prevPeriodYM.slice(0, 4), 10) >= periodSummary.minYear
+  );
+  const canGoNextPeriod = Boolean(
+    nextPeriodYM && parseInt(nextPeriodYM.slice(0, 4), 10) <= periodSummary.maxYear
+  );
 
   const handlePeriodPress = () => {
     setIsPeriodModalVisible(true);
@@ -442,7 +518,7 @@ export const HistoryView = ({
   };
 
   const handleClearPeriodFilter = () => {
-    setSelectedPeriod('Semua Periode');
+    setSelectedPeriodYM(null);
     if (onClearFilterParams) onClearFilterParams();
   };
 
@@ -460,7 +536,7 @@ export const HistoryView = ({
     setSelectedWalletId(null);
     setSelectedCategoryId(null);
     setActiveFilter('semua');
-    setSelectedPeriod('Semua Periode');
+    setSelectedPeriodYM(null);
     setSortBy('newest');
     setSearchQuery('');
     if (onClearFilterParams) onClearFilterParams();
@@ -506,6 +582,11 @@ export const HistoryView = ({
         {/* 2. Active Period Selector Card (Morphing ke Search Bar saat isSearching aktif) */}
         <PeriodSelectorCard
           period={selectedPeriod}
+          canStepPeriod={Boolean(selectedPeriodYM)}
+          canGoPrev={canGoPrevPeriod}
+          canGoNext={canGoNextPeriod}
+          onPrevPeriod={() => canGoPrevPeriod && setSelectedPeriodYM(prevPeriodYM)}
+          onNextPeriod={() => canGoNextPeriod && setSelectedPeriodYM(nextPeriodYM)}
           onSelectPeriod={handlePeriodPress}
           onSearchPress={handleSearchPress}
           onFilterPress={handleFilterPress}
@@ -556,11 +637,13 @@ export const HistoryView = ({
                 </View>
               )}
 
-              {/* Chip Periode (contoh: Nov 2026 ✕) */}
-              {selectedPeriod && selectedPeriod !== 'Semua Periode' && (
+              {/* Chip Periode */}
+              {Boolean(selectedPeriodYM) && (
                 <View className="bg-white border border-emerald-200 px-2.5 py-1 rounded-full flex-row items-center mr-1.5 my-0.5 shadow-2xs">
                   <Text className="text-[12px] font-outfit-bold font-bold text-[#006A4E] mr-1.5">
-                    {formatShortPeriod(selectedPeriod)}
+                    {cycleStartDay > 1
+                      ? selectedPeriod
+                      : formatShortPeriod(selectedPeriod)}
                   </Text>
                   <TouchableOpacity
                     onPress={handleClearPeriodFilter}
@@ -674,14 +757,19 @@ export const HistoryView = ({
       <PeriodPickerBottomSheet
         visible={isPeriodModalVisible}
         title="Pilih Periode"
-        subtitle="Tampilkan seluruh riwayat atau pilih bulan tertentu."
+        subtitle={
+          cycleStartDay > 1
+            ? 'Tampilkan seluruh riwayat atau pilih siklus tertentu.'
+            : 'Tampilkan seluruh riwayat atau pilih bulan tertentu.'
+        }
         includeAllOption
-        selectedYearMonth={selectedYearMonth}
+        cycleStartDay={cycleStartDay}
+        selectedYearMonth={selectedPeriodYM}
         monthCounts={periodSummary.monthCounts}
         totalCount={periodSummary.totalCount}
         minYear={periodSummary.minYear}
         maxYear={periodSummary.maxYear}
-        onSelectPeriod={({ label }) => setSelectedPeriod(label)}
+        onSelectPeriod={({ yearMonth }) => setSelectedPeriodYM(yearMonth)}
         onClose={() => setIsPeriodModalVisible(false)}
       />
 

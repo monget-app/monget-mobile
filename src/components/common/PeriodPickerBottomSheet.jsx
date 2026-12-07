@@ -7,7 +7,14 @@ import {
   TouchableWithoutFeedback,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { MONTH_NAMES_ID, formatYearMonthLabelID } from '../../utils';
+import {
+  MONTH_NAMES_ID,
+  MONTH_SHORT_NAMES_ID,
+  formatPeriodLabel,
+  formatYearMonthLabelID,
+  getPeriodRange,
+  getPeriodRangeByYearMonth,
+} from '../../utils';
 
 const MONTH_ROWS = [
   [0, 1, 2],
@@ -20,6 +27,7 @@ const PeriodPickerContent = ({
   title,
   subtitle,
   includeAllOption,
+  cycleStartDay = 1,
   selectedYearMonth,
   monthCounts,
   totalCount,
@@ -37,6 +45,11 @@ const PeriodPickerContent = ({
 
   const [displayYear, setDisplayYear] = useState(initialYear);
 
+  const activePeriodYM = useMemo(
+    () => getPeriodRange(cycleStartDay, 0).yearMonth,
+    [cycleStartDay]
+  );
+
   const yearTotalCount = useMemo(() => {
     const prefix = `${displayYear}-`;
     return Object.entries(monthCounts).reduce(
@@ -51,10 +64,12 @@ const PeriodPickerContent = ({
 
   const handleSelectMonth = (monthIndex) => {
     const ym = `${displayYear}-${String(monthIndex + 1).padStart(2, '0')}`;
+    const range =
+      cycleStartDay > 1 ? getPeriodRangeByYearMonth(ym, cycleStartDay) : null;
     if (onSelectPeriod) {
       onSelectPeriod({
         yearMonth: ym,
-        label: formatYearMonthLabelID(ym),
+        label: range ? formatPeriodLabel(range) : formatYearMonthLabelID(ym),
       });
     }
     if (onClose) onClose();
@@ -77,6 +92,11 @@ const PeriodPickerContent = ({
                 {Boolean(subtitle) && (
                   <Text className="font-outfit text-[12px] text-slate-500 mt-0.5">
                     {subtitle}
+                  </Text>
+                )}
+                {cycleStartDay > 1 && (
+                  <Text className="font-inter text-[11px] text-[#006A4E] mt-1">
+                    Mengikuti siklus mulai Tgl {cycleStartDay} setiap bulan
                   </Text>
                 )}
               </View>
@@ -180,7 +200,7 @@ const PeriodPickerContent = ({
               </TouchableOpacity>
             </View>
 
-            {/* Compact 3x4 Month Grid */}
+            {/* Compact 3x4 Period/Month Grid */}
             <View className="gap-y-2">
               {MONTH_ROWS.map((row, rowIdx) => (
                 <View key={rowIdx} className="flex-row gap-x-2">
@@ -188,40 +208,86 @@ const PeriodPickerContent = ({
                     const ym = `${displayYear}-${String(monthIndexPad(monthIdx))}`;
                     const count = monthCounts[ym] || 0;
                     const isSelected = selectedYearMonth === ym;
+                    const isActiveCycle = ym === activePeriodYM;
+                    const isCustomCycle = cycleStartDay > 1;
+                    const range = isCustomCycle
+                      ? getPeriodRangeByYearMonth(ym, cycleStartDay)
+                      : null;
+                    const startShort = range
+                      ? MONTH_SHORT_NAMES_ID[range.startDate.getMonth()]
+                      : '';
+                    const endShort = range
+                      ? MONTH_SHORT_NAMES_ID[range.endDate.getMonth()]
+                      : '';
+                    const titleText = range
+                      ? `${startShort} – ${endShort}`
+                      : MONTH_NAMES_ID[monthIdx];
+                    const rangeSubText = range
+                      ? `${range.startDate.getDate()} ${startShort}–${range.endDate.getDate()} ${endShort}`
+                      : null;
 
                     return (
                       <TouchableOpacity
                         key={ym}
                         activeOpacity={0.75}
                         onPress={() => handleSelectMonth(monthIdx)}
-                        className={`flex-1 min-h-[54px] px-1.5 py-2.5 rounded-2xl border items-center justify-center ${
+                        className={`flex-1 relative ${
+                          isCustomCycle ? 'min-h-[66px] py-2' : 'min-h-[54px] py-2.5'
+                        } px-1.5 rounded-2xl border items-center justify-center ${
                           isSelected
                             ? 'bg-[#006A4E] border-[#006A4E]'
+                            : isActiveCycle
+                            ? 'bg-emerald-50/45 border-[#059669]/65 active:bg-emerald-50'
                             : count > 0
                             ? 'bg-white border-slate-200/90 active:bg-slate-50'
                             : 'bg-slate-50/70 border-slate-200/60 active:bg-slate-100'
                         }`}
                       >
+                        {isActiveCycle && (
+                          <View
+                            className={`w-1.5 h-1.5 rounded-full absolute top-2 right-2 ${
+                              isSelected ? 'bg-emerald-200' : 'bg-[#059669]'
+                            }`}
+                          />
+                        )}
                         <Text
                           numberOfLines={1}
                           className={`font-outfit-bold text-[13px] font-bold ${
                             isSelected
                               ? 'text-white'
-                              : count > 0
+                              : isActiveCycle || count > 0
                               ? 'text-slate-800'
                               : 'text-slate-400'
                           }`}
                         >
-                          {MONTH_NAMES_ID[monthIdx]}
+                          {titleText}
                         </Text>
-                        {count > 0 && (
+                        {Boolean(rangeSubText) && (
                           <Text
                             numberOfLines={1}
                             className={`font-inter text-[10px] mt-0.5 ${
-                              isSelected ? 'text-emerald-100' : 'text-[#059669]'
+                              isSelected
+                                ? 'text-emerald-100'
+                                : isActiveCycle
+                                ? 'text-[#047857]'
+                                : count > 0
+                                ? 'text-slate-500'
+                                : 'text-slate-400'
                             }`}
                           >
-                            {count} catatan
+                            {rangeSubText}
+                          </Text>
+                        )}
+                        {(count > 0 || isActiveCycle) && (
+                          <Text
+                            numberOfLines={1}
+                            className={`font-inter text-[10px] mt-0.5 ${
+                              isSelected
+                                ? 'text-emerald-200 font-semibold'
+                                : 'text-[#059669] font-medium'
+                            }`}
+                          >
+                            {count > 0 ? `${count} catatan` : 'Periode aktif'}
                           </Text>
                         )}
                       </TouchableOpacity>
@@ -248,6 +314,7 @@ export const PeriodPickerBottomSheet = ({
   title = 'Pilih Periode',
   subtitle = 'Pilih bulan atau tampilkan seluruh riwayat.',
   includeAllOption = false,
+  cycleStartDay = 1,
   selectedYearMonth = null,
   monthCounts = {},
   totalCount = 0,
@@ -270,10 +337,11 @@ export const PeriodPickerBottomSheet = ({
       onRequestClose={onClose}
     >
       <PeriodPickerContent
-        key={`${visible}-${selectedYearMonth || 'all'}-${effectiveMaxYear}`}
+        key={`${visible}-${selectedYearMonth || 'all'}-${effectiveMaxYear}-${cycleStartDay}`}
         title={title}
         subtitle={subtitle}
         includeAllOption={includeAllOption}
+        cycleStartDay={cycleStartDay}
         selectedYearMonth={selectedYearMonth}
         monthCounts={monthCounts}
         totalCount={totalCount}

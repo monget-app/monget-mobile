@@ -15,8 +15,11 @@ export const NotificationBellButton = ({ onPress }) => {
     pendingSyncCount,
     pendingSyncStatus,
     riwayatTransaksi,
+    preferences,
     readNotificationIds,
   } = useAppStore();
+
+  const cycleStartDay = preferences?.cycleStartDay ?? 1;
 
   const unsyncedCount =
     typeof pendingSyncCount === 'number' && pendingSyncCount >= 0
@@ -32,9 +35,10 @@ export const NotificationBellButton = ({ onPress }) => {
       isLoggedIn,
       unsyncedCount,
       readIds: readNotificationIds || [],
+      cycleStartDay,
     });
     return notifs.some((n) => !n.isRead);
-  }, [daftarBudget, isLoggedIn, unsyncedCount, readNotificationIds]);
+  }, [daftarBudget, isLoggedIn, unsyncedCount, readNotificationIds, cycleStartDay]);
 
   return (
     <TouchableOpacity

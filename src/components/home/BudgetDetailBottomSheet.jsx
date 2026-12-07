@@ -8,14 +8,21 @@ import {
   ScrollView,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { formatRupiah, formatShortDateID, MONTH_NAMES_ID } from '../../utils';
+import {
+  extractLocalSQLDate,
+  formatPeriodLabel,
+  formatRupiah,
+  formatShortDateID,
+  getPeriodRange,
+  normalizeCycleStartDay,
+} from '../../utils';
 import { useAppStore } from '../../store';
 import { EmptyState } from '../common';
 
 /**
  * Bottom Sheet Detail Rincian Budget Kategori
  * Sesuai UI Design System MonGet (DESIGN_SYSTEM.md):
- * - Header: Dot kategori + Nama Kategori + Subtitle "Budget [Bulan] [Tahun]" + tombol Edit & Tutup
+ * - Header: Nama Kategori + Subtitle Periode (dengan pintasan ubah siklus) + tombol Edit & Tutup
  * - Card Status: Sisa saldo, badge persentase, progress bar, terpakai vs limit, serta highlight batas aman harian
  * - Section Transaksi: "Pengeluaran Bulan Ini" dengan link "Lihat Semua >" dan daftar mutasi kategori
  * - CTA Button: Tombol solid hijau "+ Catat Pengeluaran [Kategori]"
@@ -28,33 +35,28 @@ export const BudgetDetailBottomSheet = ({
   onAddExpense,
   onViewAll,
   onSelectTransaction,
+  onChangeCycle,
 }) => {
-  const { riwayatTransaksi } = useAppStore();
+  const { riwayatTransaksi, preferences } = useAppStore();
+  const cycleStartDay = normalizeCycleStartDay(preferences?.cycleStartDay);
 
-  const ym = new Date().toISOString().slice(0, 7);
+  const range = getPeriodRange(cycleStartDay, 0);
+  const { startSQL, nextStartSQL, remainingDays } = range;
   const categoryId = budget?.id;
 
-  // Daftar transaksi pengeluaran kategori bulan ini (reaktif dari SQLite store)
+  // Daftar transaksi pengeluaran kategori pada siklus aktif (reaktif dari SQLite store)
   const transactions = useMemo(() => {
     if (!categoryId || !riwayatTransaksi) return [];
-    return riwayatTransaksi.filter(
-      (t) =>
-        t.type === 'expense' &&
-        t.category_id === categoryId &&
-        t.date &&
-        t.date.startsWith(ym)
-    );
-  }, [categoryId, riwayatTransaksi, ym]);
+    return riwayatTransaksi.filter((t) => {
+      if (t.type !== 'expense' || t.category_id !== categoryId || !t.date) {
+        return false;
+      }
+      const ymd = extractLocalSQLDate(t.date);
+      return Boolean(ymd && ymd >= startSQL && ymd < nextStartSQL);
+    });
+  }, [categoryId, riwayatTransaksi, startSQL, nextStartSQL]);
 
   if (!visible || !budget) return null;
-
-  // Perhitungan tanggal dan batas aman harian
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = now.getMonth();
-  const totalDaysInMonth = new Date(year, month + 1, 0).getDate();
-  const currentDay = now.getDate();
-  const remainingDays = Math.max(1, totalDaysInMonth - currentDay + 1);
 
   const budgetLimit = Number(budget.budgetLimit) || 0;
   const spentAmount = Number(budget.spentAmount) || 0;
@@ -123,8 +125,16 @@ export const BudgetDetailBottomSheet = ({
     };
   }
 
-  const formattedMonthYear = `${MONTH_NAMES_ID[month]} ${year}`;
-
+  const isCustomCycle = cycleStartDay > 1;
+  const formattedPeriodSubtitle = isCustomCycle
+    ? `Periode ${formatPeriodLabel(range)}`
+    : `Budget ${formatPeriodLabel(range)}`;
+  const sectionExpenseTitle = isCustomCycle
+    ? 'Pengeluaran Periode Ini'
+    : 'Pengeluaran Bulan Ini';
+  const emptyExpenseDescription = isCustomCycle
+    ? 'Belum ada pengeluaran di kategori ini periode ini.'
+    : 'Belum ada pengeluaran di kategori ini bulan ini.';
   const displayTransactions = transactions.slice(0, 5);
 
   return (
@@ -151,9 +161,24 @@ export const BudgetDetailBottomSheet = ({
                   >
                     {budget.name}
                   </Text>
-                  <Text className="font-outfit text-[13px] text-slate-400 mt-0.5">
-                    Budget {formattedMonthYear}
-                  </Text>
+                  <TouchableOpacity
+                    activeOpacity={onChangeCycle ? 0.7 : 1}
+                    disabled={!onChangeCycle}
+                    onPress={onChangeCycle}
+                    className="flex-row items-center mt-0.5 self-start"
+                  >
+                    <Text className="font-outfit text-[13px] text-slate-400">
+                      {formattedPeriodSubtitle}
+                    </Text>
+                    {Boolean(onChangeCycle) && (
+                      <Ionicons
+                        name="chevron-down"
+                        size={12}
+                        color="#006A4E"
+                        style={{ marginLeft: 4, marginTop: 1 }}
+                      />
+                    )}
+                  </TouchableOpacity>
                 </View>
 
                 {/* Right Action Buttons: Edit (Pencil) & Tutup (X) */}
@@ -241,10 +266,10 @@ export const BudgetDetailBottomSheet = ({
                   </View>
                 </View>
 
-                {/* 4. Section: Pengeluaran Bulan Ini */}
+                {/* 4. Section: Pengeluaran Bulan Ini / Periode Ini */}
                 <View className="flex-row items-center justify-between mb-2.5">
                   <Text className="font-outfit-bold text-[16px] font-bold text-slate-900">
-                    Pengeluaran Bulan Ini
+                    {sectionExpenseTitle}
                   </Text>
                   {displayTransactions.length > 0 && (
                     <TouchableOpacity
@@ -266,7 +291,7 @@ export const BudgetDetailBottomSheet = ({
                       variant="plain"
                       icon="receipt-outline"
                       title="Belum Ada Pengeluaran"
-                      description="Belum ada pengeluaran di kategori ini bulan ini."
+                      description={emptyExpenseDescription}
                     />
                   ) : (
                     displayTransactions.map((tx, index) => {

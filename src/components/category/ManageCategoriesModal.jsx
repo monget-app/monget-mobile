@@ -10,10 +10,15 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppStore } from '../../store';
-import { formatRupiah, showAlert } from '../../utils';
+import {
+  formatRupiah,
+  normalizeCycleStartDay,
+  showAlert,
+} from '../../utils';
 import { SYSTEM_CATEGORY_NAMES } from '../../database';
-import { BackButton } from '../ui';
-import { EmptyState } from '../common';
+import { SubScreenHeader } from '../ui';
+import { EmptyState, InfoModal } from '../common';
+import { CycleStartBottomSheet } from '../profile/CycleStartBottomSheet';
 import { AddCategoryBottomSheet } from './AddCategoryBottomSheet';
 import { EditCategoryBottomSheet } from './EditCategoryBottomSheet';
 
@@ -23,11 +28,21 @@ import { EditCategoryBottomSheet } from './EditCategoryBottomSheet';
  * tipografi Outfit (UI) & Inter (angka/nominal), serta kartu #FFFFFF di atas kanvas #F8FAFC.
  */
 export const ManageCategoriesModal = ({ visible, onClose }) => {
-  const { categories, fetchCategories, deleteCategory, refreshHomeData } = useAppStore();
+  const {
+    categories,
+    preferences,
+    fetchCategories,
+    deleteCategory,
+    refreshHomeData,
+  } = useAppStore();
 
   const [activeTab, setActiveTab] = useState('expense');
   const [isAddSheetVisible, setIsAddSheetVisible] = useState(false);
+  const [isCycleSheetVisible, setIsCycleSheetVisible] = useState(false);
+  const [isInfoModalVisible, setIsInfoModalVisible] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
+
+  const cycleStartDay = normalizeCycleStartDay(preferences?.cycleStartDay);
   const [editingCategory, setEditingCategory] = useState(null);
   const [categoryToDelete, setCategoryToDelete] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -53,11 +68,7 @@ export const ManageCategoriesModal = ({ visible, onClose }) => {
   };
 
   const handleInfoPress = () => {
-    const msg =
-      'Kelola kategori transaksi pengeluaran dan pemasukan serta atur budget bulanan. ' +
-      'Kategori yang kamu hapus akan dinonaktifkan secara aman (soft delete), ' +
-      'sehingga riwayat transaksi sebelumnya tetap utuh dan tersimpan rapi di laporan keuangan.';
-    showAlert('Tentang Kategori & Budget', msg);
+    setIsInfoModalVisible(true);
   };
 
   const handleDeletePress = (category) => {
@@ -101,24 +112,12 @@ export const ManageCategoriesModal = ({ visible, onClose }) => {
         edges={['top', 'bottom', 'left', 'right']}
         className="flex-1 bg-[#F8FAFC]"
       >
-        {/* 1. Header Bar */}
-        <View className="flex-row items-center justify-between px-5 py-3.5 bg-white border-b border-slate-100">
-          <View className="flex-row items-center flex-1">
-            <BackButton onPress={onClose} />
-            <Text className="font-outfit-bold text-[18px] font-bold text-slate-900 ml-3">
-              Kategori & Budget
-            </Text>
-          </View>
-
-          <TouchableOpacity
-            activeOpacity={0.7}
-            onPress={handleInfoPress}
-            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-            className="w-9 h-9 rounded-full bg-slate-50 items-center justify-center active:bg-slate-100"
-          >
-            <Ionicons name="information-circle-outline" size={22} color="#475569" />
-          </TouchableOpacity>
-        </View>
+        {/* 1. Header Bar Konsisten */}
+        <SubScreenHeader
+          title="Kategori & Budget"
+          onBackPress={onClose}
+          onInfoPress={handleInfoPress}
+        />
 
         {/* 2. Main Scrollable Content */}
         <ScrollView
@@ -132,13 +131,12 @@ export const ManageCategoriesModal = ({ visible, onClose }) => {
             />
           }
         >
-          {/* Deskripsi Bersih */}
-          <Text className="font-outfit text-[13px] text-slate-500 px-5 pt-3.5 pb-3 leading-relaxed">
-            Atur kategori transaksi serta tentukan batas budget bulanan untuk menjaga pengeluaranmu tetap aman.
-          </Text>
-
           {/* Segmented Filter Tab: Pengeluaran vs Pemasukan */}
-          <View className="flex-row bg-slate-200/80 rounded-2xl p-1 mx-5 mb-3">
+          <View
+            className={`flex-row bg-slate-200/80 rounded-2xl p-1 mx-5 mt-4 ${
+              activeTab === 'expense' ? 'mb-2.5' : 'mb-3'
+            }`}
+          >
             <TouchableOpacity
               onPress={() => setActiveTab('expense')}
               activeOpacity={0.8}
@@ -197,6 +195,32 @@ export const ManageCategoriesModal = ({ visible, onClose }) => {
               </View>
             </TouchableOpacity>
           </View>
+
+          {/* Status & Pintasan Siklus Bulanan (Khusus Tab Pengeluaran) */}
+          {activeTab === 'expense' && (
+            <TouchableOpacity
+              activeOpacity={0.7}
+              onPress={() => setIsCycleSheetVisible(true)}
+              className="mx-5 mb-3 px-1 self-start flex-row items-center"
+            >
+              <Ionicons
+                name="calendar-outline"
+                size={13}
+                color="#64748B"
+                style={{ marginRight: 5 }}
+              />
+              <Text className="font-outfit text-[12px] text-slate-500">
+                Budget di-reset tiap tanggal{' '}
+                <Text className="font-inter-semibold font-semibold text-slate-700">
+                  {cycleStartDay}
+                </Text>
+                {' • '}
+                <Text className="font-outfit-bold font-bold text-[#006A4E]">
+                  Ubah
+                </Text>
+              </Text>
+            </TouchableOpacity>
+          )}
 
           {/* Tombol Tambah Kategori */}
           <TouchableOpacity
@@ -309,6 +333,12 @@ export const ManageCategoriesModal = ({ visible, onClose }) => {
           }}
         />
 
+        {/* 4b. Pintasan Bottom Sheet Siklus Bulanan */}
+        <CycleStartBottomSheet
+          visible={isCycleSheetVisible}
+          onClose={() => setIsCycleSheetVisible(false)}
+        />
+
         {/* 5. Modal Peringatan: Tidak Bisa Hapus Kategori Terakhir */}
         <Modal
           visible={cannotDeleteWarning}
@@ -398,6 +428,20 @@ export const ManageCategoriesModal = ({ visible, onClose }) => {
             </View>
           </View>
         </Modal>
+
+        {/* 7. Modal Info (i): Tentang Kategori & Budget */}
+        <InfoModal
+          visible={isInfoModalVisible}
+          onClose={() => setIsInfoModalVisible(false)}
+          title="Tentang Kategori & Budget"
+          paragraphs={[
+            'Kelola kategori pengeluaran dan pemasukan sekaligus tentukan batas budget bulanan untuk menjaga pengeluaranmu tetap aman.',
+          ]}
+          points={[
+            'Batas budget di-reset otomatis mengikuti tanggal awal siklus bulanan yang kamu atur.',
+            'Jika kategori dihapus, kategori tersebut hanya disembunyikan dari pilihan baru—seluruh riwayat transaksi lamamu tetap aman tersimpan di laporan.',
+          ]}
+        />
       </SafeAreaView>
     </Modal>
   );

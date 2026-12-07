@@ -24,6 +24,7 @@ import {
   deleteGoal,
   mutateGoalFunds as dbMutateGoalFunds,
 } from '../database';
+import { normalizeCycleStartDay } from '../utils/period';
 
 let toastTimer = null;
 
@@ -60,6 +61,7 @@ export const useAppStore = create((set, get) => ({
   preferences: {
     hideBalanceOnLaunch: false, // Default: saldo terlihat
     nightReminder: true,        // Default: pengingat 20:00 WIB aktif
+    cycleStartDay: 1,           // Default: siklus kalender (tanggal 1)
   },
   // Setelan bersama untuk Target Masa Depan (Pay Yourself First: default ON & ingat dompet terakhir)
   goalFundPref: {
@@ -116,10 +118,15 @@ export const useAppStore = create((set, get) => ({
   hydrateSettingsFromDB: async () => {
     try {
       const saved = await loadAllSettings();
-      const defaultPrefs = { hideBalanceOnLaunch: false, nightReminder: true };
+      const defaultPrefs = {
+        hideBalanceOnLaunch: false,
+        nightReminder: true,
+        cycleStartDay: 1,
+      };
       const prefs = saved.preferences
         ? { ...defaultPrefs, ...saved.preferences }
         : defaultPrefs;
+      prefs.cycleStartDay = normalizeCycleStartDay(prefs.cycleStartDay);
 
       const defaultGoalFundPref = { useWallet: true, lastWalletId: null };
       const goalFundPref =
@@ -180,6 +187,25 @@ export const useAppStore = create((set, get) => ({
     if (key === 'hideBalanceOnLaunch') {
       set({ isBalanceHidden: updatedPrefs.hideBalanceOnLaunch });
     }
+  },
+
+  /**
+   * Mengatur tanggal awal siklus bulanan (1..31), menyimpan permanen ke SQLite,
+   * lalu menyegarkan ulang Budget dan Analitik agar langsung selaras.
+   */
+  setCycleStartDay: async (day) => {
+    const safeDay = normalizeCycleStartDay(day);
+    const updatedPrefs = { ...get().preferences, cycleStartDay: safeDay };
+    set({
+      preferences: updatedPrefs,
+      analyticsData: {
+        ...get().analyticsData,
+        yearMonth: null,
+      },
+    });
+    await saveAppSetting('preferences', updatedPrefs);
+    await get().refreshHomeData();
+    get().showToast(`Siklus bulanan diatur mulai tanggal ${safeDay}`);
   },
 
   /**
@@ -400,7 +426,8 @@ export const useAppStore = create((set, get) => ({
    */
   loadAnalytics: async (yearMonth = null) => {
     try {
-      const data = await getAnalyticsData(yearMonth);
+      const cycleStartDay = normalizeCycleStartDay(get().preferences?.cycleStartDay);
+      const data = await getAnalyticsData(yearMonth, cycleStartDay);
       if (data) {
         set({ analyticsData: data });
       }
@@ -464,14 +491,15 @@ export const useAppStore = create((set, get) => ({
       if (!get().isSettingsHydrated) {
         await get().hydrateSettingsFromDB();
       }
+      const cycleStartDay = normalizeCycleStartDay(get().preferences?.cycleStartDay);
       // Eksekusi berurutan (sequential) untuk mencegah tabrakan prepared statement di SQLite Web Worker
       const data = await getHomeData();
       const walletList = await getWalletsWithBalance();
       const categoryList = await getCategoriesWithCount();
-      const budgetList = await getMonthlyBudgets();
+      const budgetList = await getMonthlyBudgets(null, cycleStartDay);
       const goalList = await getGoals();
       const currentYM = get().analyticsData?.yearMonth || null;
-      const analyticsRes = await getAnalyticsData(currentYM);
+      const analyticsRes = await getAnalyticsData(currentYM, cycleStartDay);
       const syncStatus = await getPendingSyncStatus();
       const pendingCount = syncStatus?.total || 0;
 

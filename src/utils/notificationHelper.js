@@ -1,4 +1,8 @@
-import { formatRupiah } from './index';
+import { formatRupiah } from './formatters';
+import {
+  getCycleYearMonthForDate,
+  normalizeCycleStartDay,
+} from './period';
 
 /**
  * Helper untuk menghitung notifikasi lokal (computed alerts) berbasis data SQLite
@@ -14,10 +18,12 @@ export const computeNotifications = ({
   isLoggedIn = false,
   unsyncedCount = 0,
   readIds = [],
+  cycleStartDay = 1,
 }) => {
   const notifs = [];
   const now = new Date();
-  const currentYM = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const safeDay = normalizeCycleStartDay(cycleStartDay);
+  const currentYM = getCycleYearMonthForDate(now, safeDay);
   const dayOfMonth = now.getDate();
 
   // 1. Notifikasi Budget Bulanan (Budget)

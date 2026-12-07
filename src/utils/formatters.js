@@ -1,6 +1,7 @@
 /**
  * Utilities for formatting numbers, currency, and dates consistently across MonGet.
  */
+import { getCycleYearMonthForDate } from './period';
 
 /**
  * Formats a number or numeric string to Indonesian Rupiah.
@@ -145,31 +146,33 @@ export const formatYearMonthLabelID = (yearMonth) => {
 };
 
 /**
- * Returns the latest "YYYY-MM" found in transactions, falling back to the current month.
+ * Returns the latest cycle "YYYY-MM" found in transactions, falling back to the active cycle.
  */
-export const getLatestYearMonth = (transactions = []) => {
+export const getLatestYearMonth = (transactions = [], cycleStartDay = 1) => {
   let latest = null;
   if (Array.isArray(transactions)) {
     transactions.forEach((tx) => {
-      const ym = extractYearMonth(tx?.date || tx?.rawTx?.date);
+      const dateVal = tx?.date || tx?.rawTx?.date;
+      if (!dateVal) return;
+      const ym = getCycleYearMonthForDate(dateVal, cycleStartDay);
       if (ym && (!latest || ym > latest)) {
         latest = ym;
       }
     });
   }
   if (latest) return latest;
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  return getCycleYearMonthForDate(new Date(), cycleStartDay);
 };
 
 /**
- * Summarizes transaction counts per "YYYY-MM" and computes selectable year bounds
+ * Summarizes transaction counts per cycle "YYYY-MM" and computes selectable year bounds
  * for the compact Year + 12-Month Grid picker.
  */
-export const summarizeTransactionMonths = (transactions = []) => {
+export const summarizeTransactionMonths = (transactions = [], cycleStartDay = 1) => {
   const monthCounts = {};
-  const now = new Date();
-  const currentYear = now.getFullYear();
+  const activeYM = getCycleYearMonthForDate(new Date(), cycleStartDay);
+  const activeYear = parseInt(activeYM.slice(0, 4), 10);
+  const currentYear = Math.max(new Date().getFullYear(), activeYear);
 
   let minTxYear = currentYear;
   let maxTxYear = currentYear;
@@ -177,7 +180,9 @@ export const summarizeTransactionMonths = (transactions = []) => {
 
   if (Array.isArray(transactions)) {
     transactions.forEach((tx) => {
-      const ym = extractYearMonth(tx?.date || tx?.rawTx?.date);
+      const dateVal = tx?.date || tx?.rawTx?.date;
+      if (!dateVal) return;
+      const ym = getCycleYearMonthForDate(dateVal, cycleStartDay);
       if (!ym) return;
       hasTx = true;
       monthCounts[ym] = (monthCounts[ym] || 0) + 1;

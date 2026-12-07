@@ -11,7 +11,7 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppStore } from '../store';
 import { computeNotifications } from '../utils';
-import { BackButton } from '../components/ui';
+import { SubScreenHeader } from '../components/ui';
 import { EmptyState } from '../components/common';
 
 export default function NotificationScreen() {
@@ -22,6 +22,7 @@ export default function NotificationScreen() {
     pendingSyncCount,
     pendingSyncStatus,
     riwayatTransaksi,
+    preferences,
     readNotificationIds,
     markNotificationAsRead,
     markAllNotificationsAsRead,
@@ -49,8 +50,15 @@ export default function NotificationScreen() {
       isLoggedIn,
       unsyncedCount,
       readIds: readNotificationIds || [],
+      cycleStartDay: preferences?.cycleStartDay ?? 1,
     });
-  }, [daftarBudget, isLoggedIn, unsyncedCount, readNotificationIds]);
+  }, [
+    daftarBudget,
+    isLoggedIn,
+    unsyncedCount,
+    readNotificationIds,
+    preferences?.cycleStartDay,
+  ]);
 
   // Filter notifikasi sesuai tab aktif
   const filteredNotifications = useMemo(() => {
@@ -124,47 +132,45 @@ export default function NotificationScreen() {
   return (
     <SafeAreaView edges={['top', 'bottom', 'left', 'right']} className="flex-1 bg-slate-50">
       {/* 1. Header Bar Konsisten (← Notifikasi) */}
-      <View className="flex-row items-center justify-between px-5 py-3.5 bg-white border-b border-slate-100">
-        <View className="flex-row items-center flex-1">
-          <BackButton onPress={handleGoBack} />
-          <Text className="text-[18px] font-outfit-bold font-bold text-slate-900 ml-3">
-            Notifikasi
-          </Text>
-          {unreadCount > 0 && (
+      <SubScreenHeader
+        title="Notifikasi"
+        onBackPress={handleGoBack}
+        titleAccessory={
+          unreadCount > 0 ? (
             <View className="ml-2 px-2 py-0.5 rounded-full bg-rose-500">
               <Text className="text-[11px] font-outfit-bold text-white font-bold">
                 {unreadCount}
               </Text>
             </View>
-          )}
-        </View>
-
-        {/* Tombol Tandai Dibaca */}
-        <TouchableOpacity
-          activeOpacity={0.7}
-          onPress={handleMarkAllRead}
-          disabled={unreadCount === 0}
-          className={`py-1.5 px-3.5 rounded-full border flex-row items-center ${
-            unreadCount > 0
-              ? 'bg-emerald-50 active:bg-emerald-100 border-emerald-200/70'
-              : 'bg-slate-50 border-slate-200/60 opacity-60'
-          }`}
-        >
-          <Ionicons
-            name="checkmark"
-            size={14}
-            color={unreadCount > 0 ? '#006A4E' : '#94A3B8'}
-            style={{ marginRight: 4 }}
-          />
-          <Text
-            className={`text-[11.5px] font-outfit-medium ${
-              unreadCount > 0 ? 'text-[#006A4E] font-bold' : 'text-slate-400'
+          ) : null
+        }
+        rightContent={
+          <TouchableOpacity
+            activeOpacity={0.7}
+            onPress={handleMarkAllRead}
+            disabled={unreadCount === 0}
+            className={`py-1.5 px-3.5 rounded-full border flex-row items-center ${
+              unreadCount > 0
+                ? 'bg-emerald-50 active:bg-emerald-100 border-emerald-200/70'
+                : 'bg-slate-50 border-slate-200/60 opacity-60'
             }`}
           >
-            Tandai Dibaca
-          </Text>
-        </TouchableOpacity>
-      </View>
+            <Ionicons
+              name="checkmark"
+              size={14}
+              color={unreadCount > 0 ? '#006A4E' : '#94A3B8'}
+              style={{ marginRight: 4 }}
+            />
+            <Text
+              className={`text-[11.5px] font-outfit-medium ${
+                unreadCount > 0 ? 'text-[#006A4E] font-bold' : 'text-slate-400'
+              }`}
+            >
+              Tandai Dibaca
+            </Text>
+          </TouchableOpacity>
+        }
+      />
 
       {/* 2. Filter Tabs dengan Badge Konsisten */}
       <View className="flex-row items-center px-5 pt-3 pb-3 gap-x-2 bg-white border-b border-slate-100/60">

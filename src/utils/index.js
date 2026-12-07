@@ -1,3 +1,4 @@
+export * from './period';
 export * from './formatters';
 export * from './feedback';
 export * from './exportCsv';

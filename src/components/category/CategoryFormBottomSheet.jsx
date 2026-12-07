@@ -12,7 +12,8 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppStore } from '../../store';
-import { formatInputRupiah, showAlert } from '../../utils';
+import { formatInputRupiah, normalizeCycleStartDay, showAlert } from '../../utils';
+import { CycleStartBottomSheet } from '../profile/CycleStartBottomSheet';
 
 /**
  * Konten Form Tambah / Edit Kategori yang dimount dengan key unik
@@ -25,8 +26,10 @@ const CategoryFormContent = ({
   onClose,
   onSuccess,
 }) => {
-  const { categories, addCategory, editCategory } = useAppStore();
+  const { categories, preferences, addCategory, editCategory } = useAppStore();
   const isEdit = mode === 'edit' && Boolean(category);
+  const cycleStartDay = normalizeCycleStartDay(preferences?.cycleStartDay);
+  const [isCycleSheetVisible, setIsCycleSheetVisible] = useState(false);
 
   const [categoryName, setCategoryName] = useState(
     isEdit ? category?.name || '' : ''
@@ -285,9 +288,31 @@ const CategoryFormContent = ({
                   maxLength={15}
                 />
               </View>
+
+              <TouchableOpacity
+                activeOpacity={0.7}
+                onPress={() => setIsCycleSheetVisible(true)}
+                className="mt-2 flex-row items-center self-start"
+              >
+                <Text className="font-outfit text-[11.5px] text-slate-500">
+                  Berlaku per siklus mulai tgl{' '}
+                  <Text className="font-inter-bold font-bold text-slate-700">
+                    {cycleStartDay}
+                  </Text>{' '}
+                  <Text className="font-outfit-semibold font-semibold text-[#006A4E]">
+                    (ubah di Siklus Bulanan)
+                  </Text>
+                </Text>
+              </TouchableOpacity>
             </View>
           )}
         </ScrollView>
+
+        {/* Pintasan Siklus Bulanan langsung dari Form Limit Budget */}
+        <CycleStartBottomSheet
+          visible={isCycleSheetVisible}
+          onClose={() => setIsCycleSheetVisible(false)}
+        />
 
         {/* Tombol Simpan */}
         <TouchableOpacity

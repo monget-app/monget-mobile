@@ -14,8 +14,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppStore } from '../../store';
 import { formatRupiah } from '../../utils';
-import { BackButton } from '../ui';
-import { EmptyState } from '../common';
+import { SubScreenHeader } from '../ui';
+import { EmptyState, InfoModal } from '../common';
 import { AddWalletBottomSheet } from './AddWalletBottomSheet';
 import { EditWalletBottomSheet } from './EditWalletBottomSheet';
 
@@ -36,10 +36,11 @@ import { EditWalletBottomSheet } from './EditWalletBottomSheet';
  *   b) Hapus & catat penarikan (tercatat di riwayat sebagai Penutupan Dompet).
  */
 export const ManageWalletsModal = ({ visible, onClose }) => {
-  const { wallets, fetchWallets, deleteWallet } = useAppStore();
+  const { wallets, fetchWallets, deleteWallet, isBalanceHidden } = useAppStore();
 
-  // State untuk form Tambah Dompet (Bottom Sheet)
+  // State untuk form Tambah Dompet (Bottom Sheet) & Modal Info
   const [isAddSheetVisible, setIsAddSheetVisible] = useState(false);
+  const [isInfoModalVisible, setIsInfoModalVisible] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   // State untuk Bottom Sheet edit dompet (nama & nominal)
@@ -55,6 +56,11 @@ export const ManageWalletsModal = ({ visible, onClose }) => {
   const [selectedTransferTarget, setSelectedTransferTarget] = useState(null);
   const [showTransferPicker, setShowTransferPicker] = useState(false);
 
+  const totalWalletBalance = (wallets || []).reduce(
+    (sum, w) => sum + (Number(w.balance) || 0),
+    0
+  );
+
   // Muat data dompet terbaru saat modal dibuka
   useEffect(() => {
     if (visible) {
@@ -69,13 +75,9 @@ export const ManageWalletsModal = ({ visible, onClose }) => {
     setIsRefreshing(false);
   };
 
-  // Handler tombol info
+  // Handler tombol info (i)
   const handleInfoPress = () => {
-    Alert.alert(
-      'Tentang Kelola Dompet',
-      'Kelola akun dan wadah penyimpanan uangmu (cash, rekening bank, e-wallet, dll). Saldo setiap dompet dihitung otomatis dari akumulasi pemasukan dan pengeluaran transaksi yang kamu catat.',
-      [{ text: 'Mengerti' }]
-    );
+    setIsInfoModalVisible(true);
   };
 
   // Handler mulai edit dompet
@@ -181,24 +183,12 @@ export const ManageWalletsModal = ({ visible, onClose }) => {
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           className="flex-1"
         >
-          {/* 1. Header (Persis Gambar 2) */}
-          <View className="flex-row items-center justify-between px-5 py-3.5 bg-white border-b border-slate-100">
-            <View className="flex-row items-center flex-1">
-              <BackButton onPress={onClose} />
-              <Text className="font-outfit-bold text-[18px] font-bold text-slate-900 ml-3">
-                Kelola Dompet
-              </Text>
-            </View>
-
-            <TouchableOpacity
-              activeOpacity={0.7}
-              onPress={handleInfoPress}
-              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-              className="w-9 h-9 items-center justify-center rounded-full active:bg-slate-100"
-            >
-              <Ionicons name="information-circle-outline" size={23} color="#334155" />
-            </TouchableOpacity>
-          </View>
+          {/* 1. Header Konsisten */}
+          <SubScreenHeader
+            title="Kelola Dompet"
+            onBackPress={onClose}
+            onInfoPress={handleInfoPress}
+          />
 
           {/* 2. Scrollable Body Content */}
           <ScrollView
@@ -208,16 +198,28 @@ export const ManageWalletsModal = ({ visible, onClose }) => {
               <RefreshControl refreshing={isRefreshing} onRefresh={handleRefresh} />
             }
           >
-            {/* Description Text */}
-            <Text className="text-[13px] font-outfit text-slate-500 leading-relaxed px-5 pt-3.5 pb-2">
-              Kelola dompet tempat menyimpan uangmu seperti cash, akun bank, e-wallet, dan lain-lain.
-            </Text>
+            {/* Kartu Ringkasan Tipis: Total Saldo Seluruh Dompet */}
+            <View className="bg-white rounded-[22px] px-4 py-3.5 border border-slate-100 shadow-sm mx-5 mt-4 mb-3.5 flex-row items-center justify-between">
+              <View className="flex-1 pr-3">
+                <Text className="font-outfit text-[12.5px] text-slate-500">
+                  Total Saldo
+                </Text>
+                <Text className="font-inter-bold text-[22px] font-bold text-slate-900 mt-0.5 tracking-tight">
+                  {isBalanceHidden ? 'Rp ••••••' : formatRupiah(totalWalletBalance)}
+                </Text>
+              </View>
+              <View className="bg-emerald-50 border border-emerald-100/80 px-3 py-1 rounded-full">
+                <Text className="font-inter-bold text-[12px] font-bold text-[#006A4E]">
+                  {wallets.length} Dompet
+                </Text>
+              </View>
+            </View>
 
             {/* 3. Tombol Tambah Dompet Baru (Membuka Bottom Sheet Form) */}
             <TouchableOpacity
               activeOpacity={0.85}
               onPress={() => setIsAddSheetVisible(true)}
-              className="bg-[#006A4E] active:bg-[#00523C] rounded-2xl py-3.5 px-5 mx-5 mt-1 flex-row items-center justify-center shadow-sm"
+              className="bg-[#006A4E] active:bg-[#00523C] rounded-2xl py-3.5 px-5 mx-5 flex-row items-center justify-center shadow-sm"
             >
               <Ionicons name="add-circle" size={20} color="#FFFFFF" />
               <Text className="font-outfit-bold text-[15px] font-semibold text-white ml-2">
@@ -555,6 +557,20 @@ export const ManageWalletsModal = ({ visible, onClose }) => {
             </View>
           </View>
         </Modal>
+
+        {/* 11. Modal Info (i): Tentang Kelola Dompet */}
+        <InfoModal
+          visible={isInfoModalVisible}
+          onClose={() => setIsInfoModalVisible(false)}
+          title="Tentang Kelola Dompet"
+          paragraphs={[
+            'Kelola semua wadah penyimpanan uangmu seperti cash, rekening bank, dan e-wallet di satu tempat.',
+          ]}
+          points={[
+            'Saldo setiap dompet terhitung otomatis dari pemasukan, pengeluaran, dan transfer yang kamu catat.',
+            'Jika dompet yang masih bersaldo dihapus, kamu bisa memindahkan saldonya ke dompet lain atau mencatatnya sebagai penarikan.',
+          ]}
+        />
       </SafeAreaView>
     </Modal>
   );

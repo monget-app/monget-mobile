@@ -10,7 +10,17 @@ import {
   Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { handleExportReport, MONTH_NAMES_ID } from '../../utils';
+import {
+  formatYearMonthLabelID,
+  getCycleRangeForYearMonth,
+  getCycleYearMonthForDate,
+  handleExportReport,
+  MONTH_NAMES_ID,
+  MONTH_SHORT_NAMES_ID,
+  normalizeCycleStartDay,
+  shiftYearMonth,
+} from '../../utils';
+import { useAppStore } from '../../store';
 import { getTransactionCountForExport } from '../../database';
 
 const formatDateISO = (d) => {
@@ -34,6 +44,9 @@ const formatDateDisplay = (dateStr) => {
 const DAY_NAMES = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 
 export const ExportReportModal = ({ visible, onClose }) => {
+  const cycleStartDay = normalizeCycleStartDay(
+    useAppStore((state) => state.preferences?.cycleStartDay)
+  );
   const [selectedFormat, setSelectedFormat] = useState('csv'); // 'csv' | 'pdf'
   const [selectedPeriod, setSelectedPeriod] = useState('current'); // 'current' | 'previous' | 'custom' | 'all'
   const [isExporting, setIsExporting] = useState(false);
@@ -54,34 +67,47 @@ export const ExportReportModal = ({ visible, onClose }) => {
   const [activePicker, setActivePicker] = useState(null); // null | 'start' | 'end'
   const [calendarDate, setCalendarDate] = useState(new Date());
 
-  const currentYM = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-  const prevDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-  const prevYM = `${prevDate.getFullYear()}-${String(prevDate.getMonth() + 1).padStart(2, '0')}`;
+  const currentYM = getCycleYearMonthForDate(now, cycleStartDay);
+  const prevYM = shiftYearMonth(currentYM, -1);
+  const currentRange = getCycleRangeForYearMonth(currentYM, cycleStartDay);
+  const prevRange = getCycleRangeForYearMonth(prevYM, cycleStartDay);
 
-  const currentMonthLabel = now.toLocaleDateString('id-ID', {
-    month: 'long',
-    year: 'numeric',
-  });
-  const prevMonthLabel = prevDate.toLocaleDateString('id-ID', {
-    month: 'long',
-    year: 'numeric',
-  });
-  const currentMonthShort = now.toLocaleDateString('id-ID', { month: 'short' });
-  const prevMonthShort = prevDate.toLocaleDateString('id-ID', { month: 'short' });
+  const currentMonthLabel = formatYearMonthLabelID(currentYM);
+  const prevMonthLabel = formatYearMonthLabelID(prevYM);
+  const currentMonthShort =
+    MONTH_SHORT_NAMES_ID[parseInt(currentYM.slice(5, 7), 10) - 1] || currentYM;
+  const prevMonthShort =
+    MONTH_SHORT_NAMES_ID[parseInt(prevYM.slice(5, 7), 10) - 1] || prevYM;
 
   const periodOptions = useMemo(
     () => [
       {
         id: 'current',
         ym: currentYM,
-        label: `Bulan Ini (${currentMonthShort})`,
-        fullLabel: `Bulan Ini (${currentMonthLabel})`,
+        startDate: cycleStartDay > 1 ? currentRange.startYMD : null,
+        endDate: cycleStartDay > 1 ? currentRange.endYMD : null,
+        label:
+          cycleStartDay > 1
+            ? `Periode Ini (${currentRange.shortRangeLabel})`
+            : `Bulan Ini (${currentMonthShort})`,
+        fullLabel:
+          cycleStartDay > 1
+            ? `Periode Ini (${currentRange.shortRangeLabel})`
+            : `Bulan Ini (${currentMonthLabel})`,
       },
       {
         id: 'previous',
         ym: prevYM,
-        label: `Bulan Lalu (${prevMonthShort})`,
-        fullLabel: `Bulan Lalu (${prevMonthLabel})`,
+        startDate: cycleStartDay > 1 ? prevRange.startYMD : null,
+        endDate: cycleStartDay > 1 ? prevRange.endYMD : null,
+        label:
+          cycleStartDay > 1
+            ? `Periode Lalu (${prevRange.shortRangeLabel})`
+            : `Bulan Lalu (${prevMonthShort})`,
+        fullLabel:
+          cycleStartDay > 1
+            ? `Periode Lalu (${prevRange.shortRangeLabel})`
+            : `Bulan Lalu (${prevMonthLabel})`,
       },
       {
         id: 'custom',
@@ -95,7 +121,21 @@ export const ExportReportModal = ({ visible, onClose }) => {
         fullLabel: 'Semua Riwayat',
       },
     ],
-    [currentYM, prevYM, currentMonthShort, prevMonthShort, currentMonthLabel, prevMonthLabel]
+    [
+      currentYM,
+      prevYM,
+      cycleStartDay,
+      currentRange.startYMD,
+      currentRange.endYMD,
+      currentRange.shortRangeLabel,
+      prevRange.startYMD,
+      prevRange.endYMD,
+      prevRange.shortRangeLabel,
+      currentMonthShort,
+      prevMonthShort,
+      currentMonthLabel,
+      prevMonthLabel,
+    ]
   );
 
   // Hitung cepat jumlah transaksi (real-time preview) saat modal terbuka / periode berganti
@@ -111,7 +151,15 @@ export const ExportReportModal = ({ visible, onClose }) => {
           count = await getTransactionCountForExport('all');
         } else {
           const activeOption = periodOptions.find((p) => p.id === selectedPeriod);
-          count = await getTransactionCountForExport(activeOption?.ym || 'all');
+          if (activeOption?.startDate && activeOption?.endDate) {
+            count = await getTransactionCountForExport(
+              null,
+              activeOption.startDate,
+              activeOption.endDate
+            );
+          } else {
+            count = await getTransactionCountForExport(activeOption?.ym || 'all');
+          }
         }
         if (isMounted) {
           setTxCount(count);
@@ -218,9 +266,12 @@ export const ExportReportModal = ({ visible, onClose }) => {
         const activeOption = periodOptions.find((p) => p.id === selectedPeriod);
         res = await handleExportReport({
           format: selectedFormat,
-          yearMonth: activeOption?.ym || 'all',
-          startDate: null,
-          endDate: null,
+          yearMonth:
+            activeOption?.startDate && activeOption?.endDate
+              ? null
+              : activeOption?.ym || 'all',
+          startDate: activeOption?.startDate || null,
+          endDate: activeOption?.endDate || null,
           periodLabel: activeOption?.fullLabel || activeOption?.label || 'Laporan Transaksi',
         });
       }

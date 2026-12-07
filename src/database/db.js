@@ -1,6 +1,25 @@
 import * as SQLite from 'expo-sqlite';
 import * as Crypto from 'expo-crypto';
 import { Platform } from 'react-native';
+import {
+  getPeriodRangeByYearMonth,
+  getCycleYearMonthForDate,
+  normalizeCycleStartDay,
+} from '../utils/period';
+
+const buildCycleDateFilter = (alias, yearMonth = null, cycleStartDay = 1) => {
+  const safeDay = normalizeCycleStartDay(cycleStartDay);
+  const targetYM = yearMonth || getCycleYearMonthForDate(new Date(), safeDay);
+  const range = getPeriodRangeByYearMonth(targetYM, safeDay);
+  const col = alias ? `${alias}.date` : 'date';
+  const clause = `((${col} LIKE '%T%' AND ${col} >= ? AND ${col} < ?) OR (${col} NOT LIKE '%T%' AND substr(${col}, 1, 10) >= ? AND substr(${col}, 1, 10) <= ?))`;
+  return {
+    targetYM,
+    range,
+    clause,
+    params: [range.startISO, range.nextStartISO, range.startSQL, range.endSQL],
+  };
+};
 
 /**
  * Daftar kategori sistem internal yang digunakan untuk otomatisasi saldo dompet.
@@ -1131,9 +1150,9 @@ export const updateCategory = async (id, newName, newType = null, monthlyBudget 
  * @param {string|null} [yearMonth=null] - Bulan filter (format 'YYYY-MM', default: bulan saat ini)
  * @returns {Promise<Array<{ id: string, name: string, budgetLimit: number, spentAmount: number, remaining: number, usageRatio: number, barColor: string }>>}
  */
-export const getMonthlyBudgets = async (yearMonth = null) => {
+export const getMonthlyBudgets = async (yearMonth = null, cycleStartDay = 1) => {
   const db = await getDatabase();
-  const ym = yearMonth || new Date().toISOString().slice(0, 7);
+  const { clause, params } = buildCycleDateFilter('t', yearMonth, cycleStartDay);
 
   const budgetRows = await db.getAllAsync(
     `SELECT 
@@ -1145,13 +1164,13 @@ export const getMonthlyBudgets = async (yearMonth = null) => {
      LEFT JOIN transactions t 
        ON c.id = t.category_id 
        AND t.type = 'expense' 
-       AND (strftime('%Y-%m', t.date) = ? OR t.date LIKE ? || '%')
+       AND ${clause}
      WHERE c.is_active = 1 
        AND c.type = 'expense' 
        AND c.monthly_budget > 0
      GROUP BY c.id, c.name, c.monthly_budget
      ORDER BY (CAST(COALESCE(SUM(t.amount), 0) AS FLOAT) / c.monthly_budget) DESC;`,
-    [ym, ym]
+    params
   );
 
   return budgetRows.map((item) => {
@@ -1191,11 +1210,12 @@ export const getMonthlyBudgets = async (yearMonth = null) => {
 export const getCategoryMonthlyTransactions = async (
   categoryId,
   yearMonth = null,
-  limit = 20
+  limit = 20,
+  cycleStartDay = 1
 ) => {
   if (!categoryId) return [];
   const db = await getDatabase();
-  const ym = yearMonth || new Date().toISOString().slice(0, 7);
+  const { clause, params } = buildCycleDateFilter('t', yearMonth, cycleStartDay);
 
   const rows = await db.getAllAsync(
     `SELECT 
@@ -1214,10 +1234,10 @@ export const getCategoryMonthlyTransactions = async (
      LEFT JOIN categories c ON t.category_id = c.id
      WHERE t.type = 'expense'
        AND t.category_id = ?
-       AND (strftime('%Y-%m', t.date) = ? OR t.date LIKE ? || '%')
+       AND ${clause}
      ORDER BY t.date DESC
      LIMIT ?;`,
-    [categoryId, ym, ym, limit]
+    [categoryId, ...params, limit]
   );
 
   return rows || [];
@@ -1552,9 +1572,11 @@ export const getHomeData = async () => {
  * @param {string|null} [yearMonth=null] - Bulan filter format 'YYYY-MM' (contoh: '2026-10')
  * @returns {Promise<{ yearMonth: string, totalIncome: number, totalExpense: number, expenseRatio: number, chartData: Array, categoryList: Array }>}
  */
-export const getAnalyticsData = async (yearMonth = null) => {
+export const getAnalyticsData = async (yearMonth = null, cycleStartDay = 1) => {
   const db = await getDatabase();
-  const ym = yearMonth || new Date().toISOString().slice(0, 7);
+  const summaryFilter = buildCycleDateFilter('', yearMonth, cycleStartDay);
+  const categoryFilter = buildCycleDateFilter('t', yearMonth, cycleStartDay);
+  const ym = summaryFilter.targetYM;
 
   // 1. Ambil total pemasukan & pengeluaran bulan terpilih
   const summary = await db.getFirstAsync(
@@ -1562,8 +1584,8 @@ export const getAnalyticsData = async (yearMonth = null) => {
        COALESCE(SUM(CASE WHEN type = 'income' THEN amount ELSE 0 END), 0) AS totalIncome,
        COALESCE(SUM(CASE WHEN type = 'expense' THEN amount ELSE 0 END), 0) AS totalExpense
      FROM transactions
-     WHERE (strftime('%Y-%m', date) = ? OR date LIKE ? || '%');`,
-    [ym, ym]
+     WHERE ${summaryFilter.clause};`,
+    summaryFilter.params
   );
 
   const totalIncome = Number(summary?.totalIncome) || 0;
@@ -1579,11 +1601,11 @@ export const getAnalyticsData = async (yearMonth = null) => {
      FROM transactions t
      LEFT JOIN categories c ON t.category_id = c.id
      WHERE t.type = 'expense'
-       AND (strftime('%Y-%m', t.date) = ? OR t.date LIKE ? || '%')
+       AND ${categoryFilter.clause}
      GROUP BY COALESCE(c.id, 'uncategorized'), COALESCE(c.name, 'Lain-lain')
      HAVING totalAmount > 0
      ORDER BY totalAmount DESC;`,
-    [ym, ym]
+    categoryFilter.params
   );
 
   // Palet warna kontras tinggi: dirancang khusus agar irisan yang bersebelahan (adjacent)

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { View, ScrollView, Text, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -23,12 +23,16 @@ import {
 import { GoalFundBottomSheet, GoalFormBottomSheet } from '../components/goals';
 import { HistoryView } from '../components/history';
 import { AnalyticsView } from '../components/analytics';
-import { ProfileView } from '../components/profile';
+import { ProfileView, CycleStartBottomSheet } from '../components/profile';
 import { SyncSettingsModal } from '../components/sync';
 import { EmptyState } from '../components/common';
 
 // Constants & Utilities
-import { formatMonthYearID, formatRupiah } from '../utils';
+import {
+  formatRupiah,
+  getPeriodRange,
+  normalizeCycleStartDay,
+} from '../utils';
 import { useAppStore } from '../store';
 
 export default function HomeScreen() {
@@ -46,6 +50,7 @@ export default function HomeScreen() {
     deleteTransaction,
     isBalanceHidden,
     toggleBalanceVisibility,
+    preferences,
     activeTab: globalActiveTab,
     setActiveTab: setGlobalActiveTab,
     isManageCategoriesModalOpen,
@@ -68,12 +73,23 @@ export default function HomeScreen() {
   const setIsSyncSettingsVisible = (open) => setIsSyncModalOpen(open);
 
   const [selectedDetailTx, setSelectedDetailTx] = useState(null);
-  const [selectedBudgetDetail, setSelectedBudgetDetail] = useState(null);
+  const [selectedBudgetDetailId, setSelectedBudgetDetailId] = useState(null);
+  const [returnToBudgetDetailId, setReturnToBudgetDetailId] = useState(null);
   const [editingCategoryForBudget, setEditingCategoryForBudget] = useState(null);
   const [preselectedCategoryId, setPreselectedCategoryId] = useState(null);
   const [historyFilterParams, setHistoryFilterParams] = useState(null);
   const [selectedGoalForFund, setSelectedGoalForFund] = useState(null);
   const [editingGoalFromHome, setEditingGoalFromHome] = useState(null);
+  const [isCycleSheetVisible, setIsCycleSheetVisible] = useState(false);
+
+  const selectedBudgetDetail = useMemo(
+    () =>
+      (daftarBudget || []).find((b) => b.id === selectedBudgetDetailId) || null,
+    [daftarBudget, selectedBudgetDetailId]
+  );
+
+  const cycleStartDay = normalizeCycleStartDay(preferences?.cycleStartDay);
+  const activeCycleRange = getPeriodRange(cycleStartDay, 0);
 
   // Pola A (Paling Aman): Kartu saldo utama selalu menampilkan total seluruh dompet
   const activeWalletObj = wallets.find((w) => w.id === selectedWallet);
@@ -170,12 +186,32 @@ export default function HomeScreen() {
             onItemPress={(tx) => setSelectedDetailTx(tx)}
           />
 
-          {/* Section: Budget Bulan Ini */}
+          {/* Section: Budgetmu */}
           <View className="mt-4">
             <View className="flex-row items-center justify-between mb-3">
-              <Text className="font-outfit-bold text-[18px] font-bold text-slate-900">
-                Budget Bulan Ini
-              </Text>
+              <View>
+                <Text className="font-outfit-bold text-[18px] font-bold text-slate-900">
+                  Budgetmu
+                </Text>
+                <TouchableOpacity
+                  activeOpacity={0.7}
+                  onPress={() => {
+                    setReturnToBudgetDetailId(null);
+                    setIsCycleSheetVisible(true);
+                  }}
+                  className="flex-row items-center mt-0.5 self-start"
+                >
+                  <Text className="font-inter text-[11.5px] text-slate-400">
+                    {activeCycleRange.compactRangeLabel}
+                  </Text>
+                  <Ionicons
+                    name="chevron-down"
+                    size={12}
+                    color={cycleStartDay > 1 ? '#059669' : '#94A3B8'}
+                    style={{ marginLeft: 3, marginTop: 1 }}
+                  />
+                </TouchableOpacity>
+              </View>
               <TouchableOpacity
                 onPress={() => setIsManageCategoriesVisible(true)}
                 activeOpacity={0.7}
@@ -194,7 +230,7 @@ export default function HomeScreen() {
                   key={budget.id}
                   budget={budget}
                   isBalanceHidden={isBalanceHidden}
-                  onPress={(b) => setSelectedBudgetDetail(b)}
+                  onPress={(b) => setSelectedBudgetDetailId(b.id)}
                 />
               ))
             ) : (
@@ -261,8 +297,8 @@ export default function HomeScreen() {
         <HistoryView
           key={
             historyFilterParams
-              ? `filter-${historyFilterParams.categoryId}-${historyFilterParams.period}-${historyFilterParams.filter}`
-              : 'all-history'
+              ? `filter-${historyFilterParams.categoryId}-${historyFilterParams.periodOffset ?? historyFilterParams.period}-${historyFilterParams.filter}-${cycleStartDay}`
+              : `all-history-${cycleStartDay}`
           }
           showHeader={false}
           onTransactionPress={(tx) => setSelectedDetailTx(tx)}
@@ -272,7 +308,13 @@ export default function HomeScreen() {
       )}
 
       {/* 4. Analitik Screen Content */}
-      {currentTab === 'analitik' && <AnalyticsView showHeader={false} isBalanceHidden={isBalanceHidden} />}
+      {currentTab === 'analitik' && (
+        <AnalyticsView
+          key={`analytics-${cycleStartDay}`}
+          showHeader={false}
+          isBalanceHidden={isBalanceHidden}
+        />
+      )}
 
       {/* 5. Profil Screen Content */}
       {currentTab === 'profil' && (
@@ -351,7 +393,7 @@ export default function HomeScreen() {
       <BudgetDetailBottomSheet
         visible={!!selectedBudgetDetail}
         budget={selectedBudgetDetail}
-        onClose={() => setSelectedBudgetDetail(null)}
+        onClose={() => setSelectedBudgetDetailId(null)}
         onEdit={(b) => {
           const cat = (categories || []).find((c) => c.id === b.id) || {
             id: b.id,
@@ -359,34 +401,38 @@ export default function HomeScreen() {
             type: 'expense',
             monthly_budget: b.budgetLimit,
           };
-          setSelectedBudgetDetail(null);
+          setSelectedBudgetDetailId(null);
           setEditingCategoryForBudget(cat);
         }}
         onAddExpense={(b) => {
-          setSelectedBudgetDetail(null);
+          setSelectedBudgetDetailId(null);
           setEditingTransaction(null);
           setPreselectedCategoryId(b.id);
           setIsTransactionModalVisible(true);
         }}
         onViewAll={(b) => {
           // 1. Tutup bottom sheet terlebih dahulu agar tidak nyangkut saat kembali ke Beranda
-          setSelectedBudgetDetail(null);
+          setSelectedBudgetDetailId(null);
 
-          // 2. Format nama bulan & tahun aktif (contoh: "November 2026")
-          const periodStr = formatMonthYearID(new Date());
-
-          // 3. Kirim parameter filter otomatis ke tab Riwayat (kategori, tipe pengeluaran, periode)
+          // 2. Kirim parameter filter & periodOffset siklus aktif ke tab Riwayat
           setHistoryFilterParams({
             categoryId: b?.id || null,
             filter: 'pengeluaran',
-            period: periodStr,
+            periodOffset: 0,
           });
 
-          // 4. Buka tab Riwayat
+          // 3. Buka tab Riwayat
           setCurrentTab('riwayat');
         }}
+        onChangeCycle={() => {
+          if (selectedBudgetDetail?.id) {
+            setReturnToBudgetDetailId(selectedBudgetDetail.id);
+          }
+          setSelectedBudgetDetailId(null);
+          setIsCycleSheetVisible(true);
+        }}
         onSelectTransaction={(tx) => {
-          setSelectedBudgetDetail(null);
+          setSelectedBudgetDetailId(null);
           setSelectedDetailTx(tx);
         }}
       />
@@ -423,6 +469,18 @@ export default function HomeScreen() {
         onClose={() => setEditingGoalFromHome(null)}
         onSuccess={() => {
           refreshHomeData();
+        }}
+      />
+
+      {/* 17. Pintasan Bottom Sheet Siklus Bulanan langsung dari Beranda / Detail Budget */}
+      <CycleStartBottomSheet
+        visible={isCycleSheetVisible}
+        onClose={() => {
+          setIsCycleSheetVisible(false);
+          if (returnToBudgetDetailId) {
+            setSelectedBudgetDetailId(returnToBudgetDetailId);
+            setReturnToBudgetDetailId(null);
+          }
         }}
       />
     </SafeAreaView>

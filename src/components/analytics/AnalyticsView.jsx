@@ -6,8 +6,11 @@ import { AnalyticsDonutChart } from './AnalyticsDonutChart';
 import { CategoryExpenseItem } from './CategoryExpenseItem';
 import { EmptyState, PeriodPickerBottomSheet } from '../common';
 import {
-  formatYearMonthLabelID,
+  formatPeriodLabel,
   getLatestYearMonth,
+  getPeriodRangeByYearMonth,
+  normalizeCycleStartDay,
+  shiftYearMonth,
   summarizeTransactionMonths,
 } from '../../utils';
 import { useAppStore } from '../../store';
@@ -18,25 +21,40 @@ export const AnalyticsView = ({
   onNotificationPress,
   isBalanceHidden = false,
 }) => {
-  // Ambil state agregasi analitik, transaksi untuk ringkasan bulan dinamis, dan action loadAnalytics
-  const { analyticsData, riwayatTransaksi = [], loadAnalytics } = useAppStore();
+  // Ambil state agregasi analitik, preferensi siklus, transaksi, dan action loadAnalytics
+  const {
+    analyticsData,
+    riwayatTransaksi = [],
+    preferences,
+    loadAnalytics,
+  } = useAppStore();
+
+  const cycleStartDay = normalizeCycleStartDay(preferences?.cycleStartDay);
 
   const [selectedYearMonth, setSelectedYearMonth] = useState(() =>
-    getLatestYearMonth(riwayatTransaksi)
+    getLatestYearMonth(riwayatTransaksi, cycleStartDay)
   );
   const [isPeriodModalVisible, setIsPeriodModalVisible] = useState(false);
 
   const periodSummary = useMemo(
-    () => summarizeTransactionMonths(riwayatTransaksi),
-    [riwayatTransaksi]
+    () => summarizeTransactionMonths(riwayatTransaksi, cycleStartDay),
+    [riwayatTransaksi, cycleStartDay]
   );
 
-  // Sinkronisasi data analitik setiap kali bulan dipilih
+  // Sinkronisasi data analitik setiap kali bulan atau tanggal siklus berubah
   useEffect(() => {
     loadAnalytics(selectedYearMonth);
-  }, [selectedYearMonth, loadAnalytics]);
+  }, [selectedYearMonth, cycleStartDay, loadAnalytics]);
 
-  const selectedLabel = formatYearMonthLabelID(selectedYearMonth);
+  const activeRange = getPeriodRangeByYearMonth(selectedYearMonth, cycleStartDay);
+  const selectedLabel = formatPeriodLabel(activeRange);
+
+  const prevYM = shiftYearMonth(selectedYearMonth, -1);
+  const nextYM = shiftYearMonth(selectedYearMonth, 1);
+  const canGoPrev =
+    parseInt(prevYM.slice(0, 4), 10) >= periodSummary.minYear;
+  const canGoNext =
+    parseInt(nextYM.slice(0, 4), 10) <= periodSummary.maxYear;
 
   const handlePeriodPress = () => {
     setIsPeriodModalVisible(true);
@@ -60,20 +78,49 @@ export const AnalyticsView = ({
           />
         )}
 
-        {/* 2. Floating Centered Period Pill */}
-        <TouchableOpacity
-          activeOpacity={0.7}
-          onPress={handlePeriodPress}
-          className="bg-white rounded-full px-4 py-1.5 border border-slate-200/80 shadow-xs flex-row items-center self-center my-3 active:bg-slate-50"
-        >
-          <Ionicons name="calendar-outline" size={14} color="#059669" style={{ marginRight: 6 }} />
-          <Text className="font-outfit-bold text-[14px] font-bold text-slate-800 mr-1.5">
-            {selectedLabel}
-          </Text>
-          <Ionicons name="chevron-down" size={14} color="#64748B" />
-        </TouchableOpacity>
+        {/* 2. Floating Centered Period Stepper & Picker (< Desember 2026 > / < 27 Nov – 26 Des >) */}
+        <View className="flex-row items-center justify-center self-center my-3 gap-x-2">
+          <TouchableOpacity
+            activeOpacity={0.7}
+            disabled={!canGoPrev}
+            onPress={() => canGoPrev && setSelectedYearMonth(prevYM)}
+            className={`w-8 h-8 rounded-full bg-white border border-slate-200/80 shadow-xs items-center justify-center ${
+              !canGoPrev ? 'opacity-35' : 'active:bg-slate-50'
+            }`}
+          >
+            <Ionicons name="chevron-back" size={15} color="#475569" />
+          </TouchableOpacity>
 
-        {/* 3. Konten Analitik atau Empty State bila belum ada pengeluaran pada bulan terpilih */}
+          <TouchableOpacity
+            activeOpacity={0.7}
+            onPress={handlePeriodPress}
+            className="bg-white rounded-full px-4 py-1.5 border border-slate-200/80 shadow-xs flex-row items-center active:bg-slate-50"
+          >
+            <Ionicons
+              name="calendar-outline"
+              size={14}
+              color="#059669"
+              style={{ marginRight: 6 }}
+            />
+            <Text className="font-outfit-bold text-[14px] font-bold text-slate-800 mr-1.5">
+              {selectedLabel}
+            </Text>
+            <Ionicons name="chevron-down" size={14} color="#64748B" />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            activeOpacity={0.7}
+            disabled={!canGoNext}
+            onPress={() => canGoNext && setSelectedYearMonth(nextYM)}
+            className={`w-8 h-8 rounded-full bg-white border border-slate-200/80 shadow-xs items-center justify-center ${
+              !canGoNext ? 'opacity-35' : 'active:bg-slate-50'
+            }`}
+          >
+            <Ionicons name="chevron-forward" size={15} color="#475569" />
+          </TouchableOpacity>
+        </View>
+
+        {/* 3. Konten Analitik atau Empty State bila belum ada pengeluaran pada periode terpilih */}
         {analyticsData.totalExpense === 0 &&
         analyticsData.categoryList.length === 0 ? (
           <EmptyState
@@ -125,8 +172,13 @@ export const AnalyticsView = ({
       <PeriodPickerBottomSheet
         visible={isPeriodModalVisible}
         title="Pilih Periode Analitik"
-        subtitle="Pilih bulan transaksi yang ingin dianalisis."
+        subtitle={
+          cycleStartDay > 1
+            ? 'Pilih siklus transaksi yang ingin dianalisis.'
+            : 'Pilih bulan transaksi yang ingin dianalisis.'
+        }
         includeAllOption={false}
+        cycleStartDay={cycleStartDay}
         selectedYearMonth={selectedYearMonth}
         monthCounts={periodSummary.monthCounts}
         totalCount={periodSummary.totalCount}

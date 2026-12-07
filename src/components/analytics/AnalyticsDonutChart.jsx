@@ -119,7 +119,7 @@ export const AnalyticsDonutChart = ({
       {/* 3. Total Expense & Subtext */}
       <View className="items-center mt-3">
         <Text className="text-xs font-outfit text-slate-400 mb-0.5">
-          Total Pengeluaran Bulan Ini
+          Total Pengeluaran
         </Text>
         <Text className="font-inter-bold text-[30px] font-bold text-slate-900 tracking-tight">
           {isBalanceHidden ? '••••••' : formatRupiah(numericExpense)}
