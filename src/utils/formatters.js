@@ -25,6 +25,47 @@ export const formatRupiah = (amount, withPrefix = true) => {
   return withPrefix ? `${prefix}${formatted}` : noPrefix;
 };
 
+const COMPACT_UNITS = [
+  { divisor: 1_000_000_000, suffix: 'M' },
+  { divisor: 1_000_000, suffix: 'jt' },
+  { divisor: 1_000, suffix: 'rb' },
+];
+
+/**
+ * Formats amounts compactly for narrow summary strips (e.g. 200000 -> "200rb", 1500000 -> "1,5jt").
+ */
+export const formatCompactRupiah = (amount, withPrefix = false) => {
+  const abs = Math.abs(Number(amount) || 0);
+  const prefix = withPrefix ? 'Rp ' : '';
+  if (abs === 0) return `${prefix}0`;
+
+  for (let i = 0; i < COMPACT_UNITS.length; i++) {
+    const { divisor, suffix } = COMPACT_UNITS[i];
+    if (abs < divisor) continue;
+    const scaled = abs / divisor;
+    const rounded = scaled >= 100 ? Math.round(scaled) : Math.round(scaled * 10) / 10;
+    if (rounded >= 1000 && i > 0) {
+      return `${prefix}1${COMPACT_UNITS[i - 1].suffix}`;
+    }
+    return `${prefix}${String(rounded).replace('.', ',')}${suffix}`;
+  }
+
+  return `${prefix}${Math.round(abs)}`;
+};
+
+/**
+ * Resolves unified cloud sync Ionicons name and tint color across Header & Transaction rows.
+ */
+export const getSyncStatusIcon = ({ isLoggedIn = false, isSynced = false } = {}) => {
+  if (!isLoggedIn) {
+    return { name: 'cloud-offline-outline', color: '#94A3B8' };
+  }
+  if (!isSynced) {
+    return { name: 'cloud-upload-outline', color: '#D97706' };
+  }
+  return { name: 'cloud-done-outline', color: '#059669' };
+};
+
 /**
  * Parses a formatted currency string into a raw number.
  * @param {string} str - Formatted string (e.g. "Rp 50.000" or "-Rp 50.000").

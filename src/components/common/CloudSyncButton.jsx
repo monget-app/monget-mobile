@@ -2,6 +2,7 @@ import React from 'react';
 import { TouchableOpacity, View, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppStore } from '../../store';
+import { getSyncStatusIcon } from '../../utils';
 
 /**
  * Tombol Status Sinkronisasi Cloud di Header
@@ -22,18 +23,10 @@ export const CloudSyncButton = ({ onPress }) => {
           ? riwayatTransaksi.filter((t) => t.sync_status === 0 || t.is_synced === 0).length
           : 0);
 
-  let iconName = 'cloud-offline-outline';
-  let iconColor = '#94A3B8'; // Slate 400 saat belum login / offline
-
-  if (isLoggedIn) {
-    if (unsyncedCount > 0) {
-      iconName = 'cloud-upload-outline';
-      iconColor = '#D97706'; // Amber 600 jika ada mutasi menunggu sync
-    } else {
-      iconName = 'cloud-done-outline';
-      iconColor = '#059669'; // Emerald 600 jika semua beres tersinkron
-    }
-  }
+  const { name: iconName, color: iconColor } = getSyncStatusIcon({
+    isLoggedIn,
+    isSynced: unsyncedCount === 0,
+  });
 
   return (
     <TouchableOpacity

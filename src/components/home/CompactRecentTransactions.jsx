@@ -1,7 +1,8 @@
 import React from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { formatRupiah } from '../../utils';
+import { formatRupiah, getSyncStatusIcon } from '../../utils';
+import { useAppStore } from '../../store';
 import { EmptyState } from '../common';
 
 /**
@@ -16,10 +17,11 @@ export const CompactRecentTransactions = ({
   onViewAll,
   onItemPress,
 }) => {
+  const isLoggedIn = useAppStore((state) => state.isLoggedIn);
   const displayTransactions = transactions.slice(0, maxItems);
 
   return (
-    <View className="mt-4">
+    <View className="mt-3.5">
       {/* Header Ringkas */}
       <View className="flex-row items-center justify-between mb-2">
         <View className="flex-row items-center flex-1 mr-2">
@@ -60,6 +62,10 @@ export const CompactRecentTransactions = ({
           {displayTransactions.map((tx, index) => {
             const isLast = index === displayTransactions.length - 1;
             const isExpense = tx.type === 'expense';
+            const isOffline = tx.sync_status !== 1;
+            const syncIcon = isOffline
+              ? getSyncStatusIcon({ isLoggedIn, isSynced: false })
+              : null;
             const title =
               tx.note ||
               tx.category_name ||
@@ -73,7 +79,7 @@ export const CompactRecentTransactions = ({
                 key={tx.id || index}
                 activeOpacity={0.7}
                 onPress={() => onItemPress && onItemPress(tx)}
-                className={`py-3 flex-row items-center justify-between ${
+                className={`py-2.5 flex-row items-center justify-between ${
                   !isLast ? 'border-b border-slate-100/80' : ''
                 }`}
               >
@@ -95,8 +101,16 @@ export const CompactRecentTransactions = ({
                   </Text>
                 </View>
 
-                {/* Nominal & Status Kanan */}
-                <View className="items-end">
+                {/* Kanan: Ikon status sync (tanpa teks) sejajar di kiri nominal agar ramping */}
+                <View className="flex-row items-center flex-shrink-0">
+                  {syncIcon && (
+                    <Ionicons
+                      name={syncIcon.name}
+                      size={14}
+                      color={syncIcon.color}
+                      style={{ marginRight: 6 }}
+                    />
+                  )}
                   <Text
                     className={`font-inter-bold text-[14px] font-bold ${
                       isExpense ? 'text-[#F43F5E]' : 'text-[#059669]'
@@ -104,16 +118,6 @@ export const CompactRecentTransactions = ({
                   >
                     {`${isExpense ? '-' : '+'}Rp ${formatRupiah(tx.amount, false)}`}
                   </Text>
-                  <View className="flex-row items-center mt-0.5">
-                    <Ionicons
-                      name={tx.sync_status === 1 ? 'cloud-done' : 'cloud-offline-outline'}
-                      size={11}
-                      color={tx.sync_status === 1 ? '#059669' : '#94A3B8'}
-                    />
-                    <Text className="text-[10px] font-outfit text-slate-400 ml-1">
-                      {tx.sync_status === 1 ? 'Tersinkron' : 'Offline'}
-                    </Text>
-                  </View>
                 </View>
               </TouchableOpacity>
             );

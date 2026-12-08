@@ -1562,6 +1562,32 @@ export const getHomeData = async () => {
   };
 };
 
+const queryPeriodCashFlow = async (db, yearMonth = null, cycleStartDay = 1) => {
+  const summaryFilter = buildCycleDateFilter('', yearMonth, cycleStartDay);
+  const summary = await db.getFirstAsync(
+    `SELECT 
+       COALESCE(SUM(CASE WHEN type = 'income' THEN amount ELSE 0 END), 0) AS totalIncome,
+       COALESCE(SUM(CASE WHEN type = 'expense' THEN amount ELSE 0 END), 0) AS totalExpense
+     FROM transactions
+     WHERE ${summaryFilter.clause};`,
+    summaryFilter.params
+  );
+
+  return {
+    yearMonth: summaryFilter.targetYM,
+    totalIncome: Number(summary?.totalIncome) || 0,
+    totalExpense: Number(summary?.totalExpense) || 0,
+  };
+};
+
+/**
+ * Mengambil ringkasan total pemasukan & pengeluaran untuk siklus aktif saat ini di Beranda.
+ */
+export const getCycleCashFlowSummary = async (cycleStartDay = 1) => {
+  const db = await getDatabase();
+  return queryPeriodCashFlow(db, null, cycleStartDay);
+};
+
 /**
  * Mengambil data agregasi analitik pengeluaran & pemasukan per bulan dari SQLite:
  * 1. Menghitung totalIncome dan totalExpense untuk bulan tertentu (format 'YYYY-MM')
@@ -1574,22 +1600,12 @@ export const getHomeData = async () => {
  */
 export const getAnalyticsData = async (yearMonth = null, cycleStartDay = 1) => {
   const db = await getDatabase();
-  const summaryFilter = buildCycleDateFilter('', yearMonth, cycleStartDay);
-  const categoryFilter = buildCycleDateFilter('t', yearMonth, cycleStartDay);
-  const ym = summaryFilter.targetYM;
-
-  // 1. Ambil total pemasukan & pengeluaran bulan terpilih
-  const summary = await db.getFirstAsync(
-    `SELECT 
-       COALESCE(SUM(CASE WHEN type = 'income' THEN amount ELSE 0 END), 0) AS totalIncome,
-       COALESCE(SUM(CASE WHEN type = 'expense' THEN amount ELSE 0 END), 0) AS totalExpense
-     FROM transactions
-     WHERE ${summaryFilter.clause};`,
-    summaryFilter.params
+  const { yearMonth: ym, totalIncome, totalExpense } = await queryPeriodCashFlow(
+    db,
+    yearMonth,
+    cycleStartDay
   );
-
-  const totalIncome = Number(summary?.totalIncome) || 0;
-  const totalExpense = Number(summary?.totalExpense) || 0;
+  const categoryFilter = buildCycleDateFilter('t', yearMonth, cycleStartDay);
 
   // 2. Ambil rincian kategori beserta JUMLAH TRANSAKSINYA (COUNT)
   const rows = await db.getAllAsync(

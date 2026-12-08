@@ -45,6 +45,7 @@ export default function HomeScreen() {
     categories,
     daftarBudget,
     goals,
+    activeCycleSummary,
     refreshHomeData,
     setEditingTransaction,
     deleteTransaction,
@@ -153,16 +154,24 @@ export default function HomeScreen() {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{
             paddingHorizontal: 20,
-            paddingTop: 12,
+            paddingTop: 10,
             paddingBottom: 96,
           }}
         >
-          {/* Main Balance Card (State saldoUtama / saldo dompet dari Zustand) */}
+          {/* Main Balance Card + Strip Arus Kas Periode Berjalan */}
           <BalanceCard
             amount={formatRupiah(displayedBalance)}
             isBalanceHidden={isBalanceHidden}
             onToggleBalance={handleToggleBalance}
-            className="mt-1 mb-3"
+            periodLabel={activeCycleRange.compactRangeLabel}
+            isCustomCycle={cycleStartDay > 1}
+            periodIncome={activeCycleSummary?.totalIncome || 0}
+            periodExpense={activeCycleSummary?.totalExpense || 0}
+            onPeriodPress={() => {
+              setReturnToBudgetDetailId(null);
+              setIsCycleSheetVisible(true);
+            }}
+            className="mt-0.5 mb-3"
           />
 
           {/* Rincian Dompet: Gaya Horizontal Scroll (Kartu) & Tombol Kelola */}
@@ -187,7 +196,7 @@ export default function HomeScreen() {
           />
 
           {/* Section: Budgetmu */}
-          <View className="mt-4">
+          <View className="mt-3.5">
             <View className="flex-row items-center justify-between mb-3">
               <View>
                 <Text className="font-outfit-bold text-[18px] font-bold text-slate-900">

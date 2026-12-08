@@ -11,6 +11,7 @@ import {
   updateCategory,
   softDeleteCategory,
   getAnalyticsData,
+  getCycleCashFlowSummary,
   getMonthlyBudgets,
   updateTransaction as dbUpdateTransaction,
   deleteTransaction as dbDeleteTransaction,
@@ -49,6 +50,13 @@ export const useAppStore = create((set, get) => ({
     expenseRatio: 0,
     chartData: [],     // Maksimal 4 item (Top 3 + Lainnya) khusus untuk Donut Chart & Legend
     categoryList: [],  // Semua kategori aktif yang ada pengeluarannya untuk list di bawah
+  },
+
+  // Ringkasan arus kas siklus aktif saat ini untuk strip kartu saldo di Beranda
+  activeCycleSummary: {
+    yearMonth: null,
+    totalIncome: 0,
+    totalExpense: 0,
   },
 
   // Alias untuk kompatibilitas
@@ -500,6 +508,7 @@ export const useAppStore = create((set, get) => ({
       const goalList = await getGoals();
       const currentYM = get().analyticsData?.yearMonth || null;
       const analyticsRes = await getAnalyticsData(currentYM, cycleStartDay);
+      const cycleSummaryRes = await getCycleCashFlowSummary(cycleStartDay);
       const syncStatus = await getPendingSyncStatus();
       const pendingCount = syncStatus?.total || 0;
 
@@ -517,6 +526,7 @@ export const useAppStore = create((set, get) => ({
           daftarBudget: Array.isArray(budgetList) ? budgetList : [],
           goals: Array.isArray(goalList) ? goalList : [],
           analyticsData: analyticsRes || get().analyticsData,
+          activeCycleSummary: cycleSummaryRes || get().activeCycleSummary,
           pendingSyncCount: pendingCount,
           pendingSyncStatus: syncStatus,
           totalBalance: balance,
@@ -530,6 +540,7 @@ export const useAppStore = create((set, get) => ({
           daftarBudget: Array.isArray(budgetList) ? budgetList : [],
           goals: Array.isArray(goalList) ? goalList : [],
           analyticsData: analyticsRes || get().analyticsData,
+          activeCycleSummary: cycleSummaryRes || get().activeCycleSummary,
           pendingSyncCount: pendingCount,
           pendingSyncStatus: syncStatus,
           isDataReady: true,
