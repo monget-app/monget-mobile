@@ -1,8 +1,7 @@
 import React from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { formatRupiah, getSyncStatusIcon } from '../../utils';
-import { useAppStore } from '../../store';
+import { formatRupiah } from '../../utils';
 import { EmptyState } from '../common';
 
 /**
@@ -17,7 +16,6 @@ export const CompactRecentTransactions = ({
   onViewAll,
   onItemPress,
 }) => {
-  const isLoggedIn = useAppStore((state) => state.isLoggedIn);
   const displayTransactions = transactions.slice(0, maxItems);
 
   return (
@@ -62,10 +60,6 @@ export const CompactRecentTransactions = ({
           {displayTransactions.map((tx, index) => {
             const isLast = index === displayTransactions.length - 1;
             const isExpense = tx.type === 'expense';
-            const isOffline = tx.sync_status !== 1;
-            const syncIcon = isOffline
-              ? getSyncStatusIcon({ isLoggedIn, isSynced: false })
-              : null;
             const title =
               tx.note ||
               tx.category_name ||
@@ -101,24 +95,14 @@ export const CompactRecentTransactions = ({
                   </Text>
                 </View>
 
-                {/* Kanan: Ikon status sync (tanpa teks) sejajar di kiri nominal agar ramping */}
-                <View className="flex-row items-center flex-shrink-0">
-                  {syncIcon && (
-                    <Ionicons
-                      name={syncIcon.name}
-                      size={14}
-                      color={syncIcon.color}
-                      style={{ marginRight: 6 }}
-                    />
-                  )}
-                  <Text
-                    className={`font-inter-bold text-[14px] font-bold ${
-                      isExpense ? 'text-[#F43F5E]' : 'text-[#059669]'
-                    }`}
-                  >
-                    {`${isExpense ? '-' : '+'}Rp ${formatRupiah(tx.amount, false)}`}
-                  </Text>
-                </View>
+                {/* Kanan: Nominal rata kanan bersih */}
+                <Text
+                  className={`font-inter-bold text-[14px] font-bold flex-shrink-0 ${
+                    isExpense ? 'text-[#F43F5E]' : 'text-[#059669]'
+                  }`}
+                >
+                  {`${isExpense ? '-' : '+'}Rp ${formatRupiah(tx.amount, false)}`}
+                </Text>
               </TouchableOpacity>
             );
           })}

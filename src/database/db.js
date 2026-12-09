@@ -7,6 +7,11 @@ import {
   normalizeCycleStartDay,
 } from '../utils/period';
 
+const WALLET_TX_JOIN =
+  "LEFT JOIN transactions t ON (w.id = t.wallet_id OR (t.type = 'transfer' AND w.id = t.to_wallet_id))";
+const WALLET_BALANCE_SUM_EXPR =
+  "COALESCE(SUM(CASE WHEN t.type = 'income' THEN t.amount WHEN t.type = 'transfer' AND t.to_wallet_id = w.id THEN t.amount ELSE -t.amount END), 0)";
+
 const buildCycleDateFilter = (alias, yearMonth = null, cycleStartDay = 1) => {
   const safeDay = normalizeCycleStartDay(cycleStartDay);
   const targetYM = yearMonth || getCycleYearMonthForDate(new Date(), safeDay);
@@ -488,14 +493,14 @@ export const deleteWalletWithBalance = async (walletId, mode, targetWalletId = n
     return newCatId;
   };
 
-  // 1. Ambil data dompet dan kalkulasi saldo saat ini menggunakan pola GROUP BY getWalletsWithBalance
+  // 1. Ambil data dompet dan kalkulasi saldo saat ini (termasuk transfer masuk via to_wallet_id)
   const walletRow = await db.getFirstAsync(
     `SELECT 
       w.id, 
       w.name, 
-      COALESCE(SUM(CASE WHEN t.type = 'income' THEN t.amount ELSE -t.amount END), 0) AS balance
+      ${WALLET_BALANCE_SUM_EXPR} AS balance
      FROM wallets w
-     LEFT JOIN transactions t ON w.id = t.wallet_id
+     ${WALLET_TX_JOIN}
      WHERE w.id = ?
      GROUP BY w.id, w.name;`,
     [walletId]
@@ -696,9 +701,9 @@ export const getWalletsWithBalance = async () => {
       w.id AS wallet_id,
       w.name AS wallet_name,
       w.color_hex,
-      COALESCE(SUM(CASE WHEN t.type = 'income' THEN t.amount ELSE -t.amount END), 0) AS balance
+      ${WALLET_BALANCE_SUM_EXPR} AS balance
     FROM wallets w
-    LEFT JOIN transactions t ON w.id = t.wallet_id
+    ${WALLET_TX_JOIN}
     WHERE w.is_active = 1
     GROUP BY w.id, w.name, w.color_hex, w.created_at
     ORDER BY w.created_at ASC;
@@ -851,16 +856,16 @@ export const updateWallet = async (id, newName, newBalance = null, colorHex = nu
   const now = new Date().toISOString();
   const escapedName = cleanName.replace(/'/g, "''");
 
-  // 1. Ambil data saldo kalkulasi saat ini dari transactions
+  // 1. Ambil data saldo kalkulasi saat ini dari transactions (termasuk transfer masuk)
   const walletRow = await db.getFirstAsync(
     `SELECT 
       w.id, 
       w.name, 
       w.balance AS raw_balance,
       w.color_hex,
-      COALESCE(SUM(CASE WHEN t.type = 'income' THEN t.amount ELSE -t.amount END), 0) AS calculated_balance
+      ${WALLET_BALANCE_SUM_EXPR} AS calculated_balance
      FROM wallets w
-     LEFT JOIN transactions t ON w.id = t.wallet_id
+     ${WALLET_TX_JOIN}
      WHERE w.id = ?
      GROUP BY w.id, w.name, w.color_hex;`,
     [id]
@@ -1527,10 +1532,17 @@ export const deleteTransaction = async (txId) => {
 export const getHomeData = async () => {
   const db = await getDatabase();
 
-  // 1. Total saldo dari semua dompet yang aktif
-  const balanceRow = await db.getFirstAsync(
-    'SELECT COALESCE(SUM(balance), 0) as total_balance FROM wallets WHERE is_active = 1;'
-  );
+  // 1. Total saldo dari semua dompet yang aktif (konsisten dengan getWalletsWithBalance)
+  const balanceRow = await db.getFirstAsync(`
+    SELECT COALESCE(SUM(wallet_balance), 0) AS total_balance
+    FROM (
+      SELECT ${WALLET_BALANCE_SUM_EXPR} AS wallet_balance
+      FROM wallets w
+      ${WALLET_TX_JOIN}
+      WHERE w.is_active = 1
+      GROUP BY w.id
+    );
+  `);
   const totalBalance = balanceRow ? Number(balanceRow.total_balance) : 0;
 
   // 2. Transaksi yang di-JOIN dengan tabel wallets & categories
