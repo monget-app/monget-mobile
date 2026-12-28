@@ -11,6 +11,7 @@ import {
   Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useColorScheme } from 'nativewind';
 import { useAppStore } from '../../store';
 import { formatInputRupiah, normalizeCycleStartDay, showAlert } from '../../utils';
 import { CycleStartBottomSheet } from '../profile/CycleStartBottomSheet';
@@ -27,6 +28,8 @@ const CategoryFormContent = ({
   onSuccess,
 }) => {
   const { categories, preferences, addCategory, editCategory } = useAppStore();
+  const { colorScheme } = useColorScheme();
+  const isDark = colorScheme === 'dark';
   const isEdit = mode === 'edit' && Boolean(category);
   const cycleStartDay = normalizeCycleStartDay(preferences?.cycleStartDay);
   const [isCycleSheetVisible, setIsCycleSheetVisible] = useState(false);
@@ -138,17 +141,17 @@ const CategoryFormContent = ({
         <View className="flex-1" />
       </TouchableWithoutFeedback>
 
-      <View className="bg-white rounded-t-[28px] px-6 pt-4 pb-7 shadow-2xl border-t border-slate-100 max-h-[90%]">
+      <View className="bg-white dark:bg-slate-900 rounded-t-[28px] px-6 pt-4 pb-7 shadow-2xl border-t border-slate-100 dark:border-slate-800 max-h-[90%]">
         {/* Drag Handle Indicator */}
-        <View className="w-10 h-1.5 bg-slate-200 rounded-full self-center mb-4" />
+        <View className="w-10 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full self-center mb-4" />
 
         {/* Header Bottom Sheet */}
         <View className="flex-row items-center justify-between mb-4">
           <View className="flex-1 pr-2">
-            <Text className="font-outfit-bold text-[18px] font-bold text-slate-900">
+            <Text className="font-outfit-bold text-[18px] font-bold text-slate-900 dark:text-slate-50">
               {isEdit ? 'Ubah Kategori' : 'Tambah Kategori Baru'}
             </Text>
-            <Text className="font-outfit text-[12px] text-slate-500 mt-0.5">
+            <Text className="font-outfit text-[12px] text-slate-500 dark:text-slate-400 mt-0.5">
               {isEdit
                 ? 'Sesuaikan nama, tipe, dan budget bulanan kategori ini.'
                 : 'Buat kategori untuk mempermudah pencatatan keuangan.'}
@@ -158,18 +161,18 @@ const CategoryFormContent = ({
           <TouchableOpacity
             activeOpacity={0.7}
             onPress={handleClose}
-            className="w-8 h-8 rounded-full bg-slate-100 items-center justify-center active:bg-slate-200"
+            className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 items-center justify-center active:bg-slate-200 dark:active:bg-slate-700"
           >
-            <Ionicons name="close" size={18} color="#64748B" />
+            <Ionicons name="close" size={18} color={isDark ? '#CBD5E1' : '#64748B'} />
           </TouchableOpacity>
         </View>
 
         <ScrollView showsVerticalScrollIndicator={false} className="mb-3">
           {/* Inline Error Message */}
           {errorMessage ? (
-            <View className="bg-rose-50 border border-rose-200 rounded-xl p-2.5 mb-3.5 flex-row items-center">
-              <Ionicons name="alert-circle" size={16} color="#E11D48" />
-              <Text className="font-outfit-medium text-[12px] font-medium text-rose-700 ml-2 flex-1">
+            <View className="bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 rounded-xl p-2.5 mb-3.5 flex-row items-center">
+              <Ionicons name="alert-circle" size={16} color={isDark ? '#FB7185' : '#E11D48'} />
+              <Text className="font-outfit-medium text-[12px] font-medium text-rose-700 dark:text-rose-300 ml-2 flex-1">
                 {errorMessage}
               </Text>
             </View>
@@ -177,10 +180,10 @@ const CategoryFormContent = ({
 
           {/* 1. Switcher Tipe Kategori */}
           <View className="mb-4">
-            <Text className="font-outfit-semibold text-[13px] font-semibold text-slate-700 mb-2">
+            <Text className="font-outfit-semibold text-[13px] font-semibold text-slate-700 dark:text-slate-300 mb-2">
               Tipe Kategori <Text className="font-outfit-bold text-rose-500">*</Text>
             </Text>
-            <View className="flex-row bg-slate-100 rounded-2xl p-1">
+            <View className="flex-row bg-slate-100 dark:bg-slate-800 rounded-2xl p-1">
               <TouchableOpacity
                 onPress={() => setCategoryType('expense')}
                 activeOpacity={0.8}
@@ -191,12 +194,12 @@ const CategoryFormContent = ({
                 <Ionicons
                   name="arrow-down-circle"
                   size={15}
-                  color={categoryType === 'expense' ? '#FFFFFF' : '#64748B'}
+                  color={categoryType === 'expense' ? '#FFFFFF' : (isDark ? '#94A3B8' : '#64748B')}
                   style={{ marginRight: 6 }}
                 />
                 <Text
                   className={`font-outfit-bold text-[13px] font-bold ${
-                    categoryType === 'expense' ? 'text-white' : 'text-slate-500'
+                    categoryType === 'expense' ? 'text-white' : 'text-slate-500 dark:text-slate-400'
                   }`}
                 >
                   Pengeluaran
@@ -207,18 +210,18 @@ const CategoryFormContent = ({
                 onPress={() => setCategoryType('income')}
                 activeOpacity={0.8}
                 className={`flex-1 py-2.5 rounded-xl flex-row items-center justify-center ${
-                  categoryType === 'income' ? 'bg-[#006A4E]' : 'bg-transparent'
+                  categoryType === 'income' ? 'bg-brand' : 'bg-transparent'
                 }`}
               >
                 <Ionicons
                   name="arrow-up-circle"
                   size={15}
-                  color={categoryType === 'income' ? '#FFFFFF' : '#64748B'}
+                  color={categoryType === 'income' ? '#FFFFFF' : (isDark ? '#94A3B8' : '#64748B')}
                   style={{ marginRight: 6 }}
                 />
                 <Text
                   className={`font-outfit-bold text-[13px] font-bold ${
-                    categoryType === 'income' ? 'text-white' : 'text-slate-500'
+                    categoryType === 'income' ? 'text-white' : 'text-slate-500 dark:text-slate-400'
                   }`}
                 >
                   Pemasukan
@@ -229,12 +232,12 @@ const CategoryFormContent = ({
 
           {/* 2. Field: Nama Kategori */}
           <View className="mb-3.5">
-            <Text className="font-outfit-semibold text-[13px] font-semibold text-slate-700 mb-2">
+            <Text className="font-outfit-semibold text-[13px] font-semibold text-slate-700 dark:text-slate-300 mb-2">
               Nama Kategori <Text className="font-outfit-bold text-rose-500">*</Text>
             </Text>
             <View
-              className={`bg-white rounded-2xl px-4 h-12 justify-center border ${
-                isNameFocused ? 'border-[#006A4E]' : 'border-slate-200'
+              className={`bg-white dark:bg-slate-800 rounded-2xl px-4 h-12 justify-center border ${
+                isNameFocused ? 'border-brand dark:border-emerald-500' : 'border-slate-200 dark:border-slate-700'
               }`}
             >
               <TextInput
@@ -247,9 +250,10 @@ const CategoryFormContent = ({
                   isEdit ? 'Nama Kategori' : 'Contoh: Belanja, Bensin, Freelance...'
                 }
                 placeholderTextColor="#94A3B8"
+                selectionColor={isDark ? '#34D399' : '#006A4E'}
                 onFocus={() => setIsNameFocused(true)}
                 onBlur={() => setIsNameFocused(false)}
-                className="flex-1 font-outfit-medium text-[14px] font-medium text-slate-900 p-0"
+                className="flex-1 font-outfit-medium text-[14px] font-medium text-slate-900 dark:text-slate-50 p-0"
                 style={Platform.OS === 'web' ? { outlineStyle: 'none' } : undefined}
                 maxLength={40}
               />
@@ -260,7 +264,7 @@ const CategoryFormContent = ({
           {categoryType === 'expense' && (
             <View className="mb-3">
               <View className="flex-row items-center justify-between mb-2">
-                <Text className="font-outfit-semibold text-[13px] font-semibold text-slate-700">
+                <Text className="font-outfit-semibold text-[13px] font-semibold text-slate-700 dark:text-slate-300">
                   Budget Bulanan (Opsional)
                 </Text>
                 <Text className="font-outfit text-[11px] text-slate-400">
@@ -268,11 +272,11 @@ const CategoryFormContent = ({
                 </Text>
               </View>
               <View
-                className={`bg-white rounded-2xl px-4 h-12 flex-row items-center border ${
-                  isBudgetFocused ? 'border-[#006A4E]' : 'border-slate-200'
+                className={`bg-white dark:bg-slate-800 rounded-2xl px-4 h-12 flex-row items-center border ${
+                  isBudgetFocused ? 'border-brand dark:border-emerald-500' : 'border-slate-200 dark:border-slate-700'
                 }`}
               >
-                <Text className="font-inter-bold text-[14px] font-bold text-slate-500 mr-2">
+                <Text className="font-inter-bold text-[14px] font-bold text-slate-500 dark:text-slate-400 mr-2">
                   Rp
                 </Text>
                 <TextInput
@@ -280,10 +284,11 @@ const CategoryFormContent = ({
                   onChangeText={handleBudgetChange}
                   placeholder="0"
                   placeholderTextColor="#94A3B8"
+                  selectionColor={isDark ? '#34D399' : '#006A4E'}
                   keyboardType="numeric"
                   onFocus={() => setIsBudgetFocused(true)}
                   onBlur={() => setIsBudgetFocused(false)}
-                  className="flex-1 font-inter-bold text-[14px] font-bold text-slate-900 p-0"
+                  className="flex-1 font-inter-bold text-[14px] font-bold text-slate-900 dark:text-slate-50 p-0"
                   style={Platform.OS === 'web' ? { outlineStyle: 'none' } : undefined}
                   maxLength={15}
                 />
@@ -294,12 +299,12 @@ const CategoryFormContent = ({
                 onPress={() => setIsCycleSheetVisible(true)}
                 className="mt-2 flex-row items-center self-start"
               >
-                <Text className="font-outfit text-[11.5px] text-slate-500">
+                <Text className="font-outfit text-[11.5px] text-slate-500 dark:text-slate-400">
                   Berlaku per siklus mulai tgl{' '}
-                  <Text className="font-inter-bold font-bold text-slate-700">
+                  <Text className="font-inter-bold font-bold text-slate-700 dark:text-slate-200">
                     {cycleStartDay}
                   </Text>{' '}
-                  <Text className="font-outfit-semibold font-semibold text-[#006A4E]">
+                  <Text className="font-outfit-semibold font-semibold text-brand dark:text-emerald-400">
                     (ubah di Siklus Bulanan)
                   </Text>
                 </Text>
@@ -321,8 +326,8 @@ const CategoryFormContent = ({
           activeOpacity={0.85}
           className={`py-3.5 rounded-2xl items-center justify-center flex-row ${
             isSubmitting || !categoryName.trim()
-              ? 'bg-slate-300'
-              : 'bg-[#006A4E] active:bg-[#00523C]'
+              ? 'bg-slate-300 dark:bg-slate-700'
+              : 'bg-brand active:bg-brand-pressed'
           }`}
         >
           <Ionicons

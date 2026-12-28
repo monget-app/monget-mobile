@@ -15,11 +15,8 @@ import {
 } from '../components/home';
 import { BottomTabBar, AppHeader } from '../components/navigation';
 import { AddTransactionModal, TransactionDetailModal } from '../components/transaction';
-import { ManageWalletsModal, AddWalletBottomSheet } from '../components/wallet';
-import {
-  ManageCategoriesModal,
-  EditCategoryBottomSheet,
-} from '../components/category';
+import { AddWalletBottomSheet } from '../components/wallet';
+import { EditCategoryBottomSheet } from '../components/category';
 import { GoalFundBottomSheet, GoalFormBottomSheet } from '../components/goals';
 import { HistoryView } from '../components/history';
 import { AnalyticsView } from '../components/analytics';
@@ -34,6 +31,8 @@ import {
   normalizeCycleStartDay,
 } from '../utils';
 import { useAppStore } from '../store';
+import { useAdaptiveLayout } from '../hooks';
+import { colors } from '../theme/colors';
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -54,20 +53,22 @@ export default function HomeScreen() {
     preferences,
     activeTab: globalActiveTab,
     setActiveTab: setGlobalActiveTab,
-    isManageCategoriesModalOpen,
-    setIsManageCategoriesModalOpen,
     isSyncModalOpen,
     setIsSyncModalOpen,
   } = useAppStore();
 
+  const { contentContainerStyle: adaptiveContainerStyle } = useAdaptiveLayout();
   const [selectedWallet, setSelectedWallet] = useState('semua');
   const currentTab = globalActiveTab || 'beranda';
   const setCurrentTab = (tab) => setGlobalActiveTab(tab);
 
   const [isTransactionModalVisible, setIsTransactionModalVisible] = useState(false);
-  const [isManageWalletsVisible, setIsManageWalletsVisible] = useState(false);
-  const isManageCategoriesVisible = isManageCategoriesModalOpen;
-  const setIsManageCategoriesVisible = (open) => setIsManageCategoriesModalOpen(open);
+  const setIsManageWalletsVisible = (open) => {
+    if (open) router.push('/wallets');
+  };
+  const setIsManageCategoriesVisible = (open) => {
+    if (open) router.push('/categories');
+  };
 
   const [isAddWalletVisible, setIsAddWalletVisible] = useState(false);
   const isSyncSettingsVisible = isSyncModalOpen;
@@ -138,7 +139,7 @@ export default function HomeScreen() {
   };
 
   return (
-    <SafeAreaView edges={['top', 'left', 'right']} className="flex-1 bg-slate-50">
+    <SafeAreaView edges={['top', 'left', 'right']} className="flex-1 bg-canvas dark:bg-slate-950">
       {/* 1. Fixed Sticky AppHeader (Consistent & Pinned at the top across all tabs) */}
       <AppHeader
         currentTab={currentTab}
@@ -152,11 +153,14 @@ export default function HomeScreen() {
       {currentTab === 'beranda' && (
         <ScrollView
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{
-            paddingHorizontal: 20,
-            paddingTop: 10,
-            paddingBottom: 96,
-          }}
+          contentContainerStyle={[
+            {
+              paddingHorizontal: 20,
+              paddingTop: 10,
+              paddingBottom: 96,
+            },
+            adaptiveContainerStyle,
+          ]}
         >
           {/* Main Balance Card + Strip Arus Kas Periode Berjalan */}
           <BalanceCard
@@ -199,27 +203,12 @@ export default function HomeScreen() {
           <View className="mt-3.5">
             <View className="flex-row items-center justify-between mb-3">
               <View>
-                <Text className="font-outfit-bold text-[18px] font-bold text-slate-900">
+                <Text className="font-outfit-bold text-[18px] font-bold text-slate-900 dark:text-slate-50">
                   Budgetmu
                 </Text>
-                <TouchableOpacity
-                  activeOpacity={0.7}
-                  onPress={() => {
-                    setReturnToBudgetDetailId(null);
-                    setIsCycleSheetVisible(true);
-                  }}
-                  className="flex-row items-center mt-0.5 self-start"
-                >
-                  <Text className="font-inter text-[11.5px] text-slate-400">
-                    {activeCycleRange.compactRangeLabel}
-                  </Text>
-                  <Ionicons
-                    name="chevron-down"
-                    size={12}
-                    color={cycleStartDay > 1 ? '#059669' : '#94A3B8'}
-                    style={{ marginLeft: 3, marginTop: 1 }}
-                  />
-                </TouchableOpacity>
+                <Text className="font-inter text-[11.5px] text-slate-400 mt-0.5">
+                  {activeCycleRange.compactRangeLabel}
+                </Text>
               </View>
               <TouchableOpacity
                 onPress={() => setIsManageCategoriesVisible(true)}
@@ -229,7 +218,7 @@ export default function HomeScreen() {
                 <Text className="text-[13px] font-outfit-semibold font-semibold text-[#059669] mr-0.5">
                   Atur
                 </Text>
-                <Ionicons name="chevron-forward" size={13} color="#059669" style={{ marginTop: 1.5 }} />
+                <Ionicons name="chevron-forward" size={13} color={colors.primary} style={{ marginTop: 1.5 }} />
               </TouchableOpacity>
             </View>
 
@@ -257,7 +246,7 @@ export default function HomeScreen() {
           {/* Section: Goals */}
           <View className="mt-4">
             <View className="flex-row items-center justify-between mb-3">
-              <Text className="font-outfit-bold text-[18px] font-bold text-slate-900">
+              <Text className="font-outfit-bold text-[18px] font-bold text-slate-900 dark:text-slate-50">
                 Goals
               </Text>
               <TouchableOpacity
@@ -268,7 +257,7 @@ export default function HomeScreen() {
                 <Text className="text-[13px] font-outfit-semibold font-semibold text-[#059669] mr-0.5">
                   Atur
                 </Text>
-                <Ionicons name="chevron-forward" size={13} color="#059669" style={{ marginTop: 1.5 }} />
+                <Ionicons name="chevron-forward" size={13} color={colors.primary} style={{ marginTop: 1.5 }} />
               </TouchableOpacity>
             </View>
 
@@ -351,25 +340,10 @@ export default function HomeScreen() {
         preselectedCategoryId={preselectedCategoryId}
       />
 
-      {/* 8. Modal Kelola Dompet */}
-      <ManageWalletsModal
-        visible={isManageWalletsVisible}
-        onClose={() => setIsManageWalletsVisible(false)}
-      />
-
-      {/* 9. Bottom Sheet Shortcut Tambah Dompet Langsung dari Beranda */}
+      {/* 8. Bottom Sheet Shortcut Tambah Dompet Langsung dari Beranda */}
       <AddWalletBottomSheet
         visible={isAddWalletVisible}
         onClose={() => setIsAddWalletVisible(false)}
-      />
-
-      {/* 10. Modal Kelola Kategori (Atur Budget Bulan Ini) */}
-      <ManageCategoriesModal
-        visible={isManageCategoriesVisible}
-        onClose={() => {
-          setIsManageCategoriesVisible(false);
-          refreshHomeData();
-        }}
       />
 
       {/* 11. Modal Detail Ringkas Transaksi (Opsi Ubah & Hapus) */}

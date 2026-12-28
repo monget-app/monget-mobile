@@ -21,7 +21,7 @@ export const AppText = ({
     roastingNote: 'font-outfit text-xs text-slate-500 leading-relaxed',
     // Additional Supporting Scales
     caption: 'font-outfit-medium text-xs text-slate-600',
-    labelSmall: 'font-outfit-semibold text-[10px] text-slate-400 uppercase tracking-wider',
+    labelSmall: 'font-outfit-semibold text-[11px] text-slate-400 uppercase tracking-wider',
   };
 
   const selectedClass = variantClassMap[variant] || variantClassMap.bodyRegular;

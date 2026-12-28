@@ -1,15 +1,15 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
   Modal,
   TouchableOpacity,
   TouchableWithoutFeedback,
-  Platform,
-  Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useColorScheme } from 'nativewind';
 import { formatRupiah } from '../../utils';
+import { colors } from '../../theme/colors';
 
 /**
  * Bottom Sheet Detail Ringkas Transaksi
@@ -23,6 +23,10 @@ export const TransactionDetailModal = ({
   onEdit,
   onDelete,
 }) => {
+  const { colorScheme } = useColorScheme();
+  const isDark = colorScheme === 'dark';
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+
   if (!transaction) return null;
 
   const isExpense = transaction.type === 'expense';
@@ -52,35 +56,33 @@ export const TransactionDetailModal = ({
     minute: '2-digit',
   });
 
-  // Handler konfirmasi hapus
-  const handleDeletePress = () => {
-    const title = isClosure ? 'Hapus Riwayat Penutupan?' : 'Hapus Transaksi?';
-    const message = isClosure
-      ? 'Transaksi penutupan dompet tidak dapat diubah. Jika dihapus, catatan riwayat penutupan ini akan hilang permanen tanpa memulihkan saldo ke dompet yang sudah ditutup.'
-      : 'Saldo dompet terkait akan otomatis disesuaikan kembali seperti sebelum transaksi ini dicatat.';
+  const deleteTitle = isClosure ? 'Hapus Riwayat Penutupan?' : 'Hapus Transaksi?';
+  const deleteMessage = isClosure
+    ? 'Transaksi penutupan dompet tidak dapat diubah. Jika dihapus, catatan riwayat penutupan ini akan hilang permanen tanpa memulihkan saldo ke dompet yang sudah ditutup.'
+    : 'Saldo dompet terkait akan otomatis disesuaikan kembali seperti sebelum transaksi ini dicatat.';
 
-    if (Platform.OS === 'web') {
-      const confirmed = window.confirm(
-        `${title}\n\n${message}`
-      );
-      if (confirmed && onDelete) {
-        onDelete(transaction);
-      }
-    } else {
-      Alert.alert(
-        title,
-        message,
-        [
-          { text: 'Batal', style: 'cancel' },
-          {
-            text: 'Hapus',
-            style: 'destructive',
-            onPress: () => {
-              if (onDelete) onDelete(transaction);
-            },
-          },
-        ]
-      );
+  const handleClose = () => {
+    setShowDeleteConfirm(false);
+    if (onClose) onClose();
+  };
+
+  const handleRequestClose = () => {
+    if (showDeleteConfirm) {
+      setShowDeleteConfirm(false);
+      return;
+    }
+    handleClose();
+  };
+
+  // Handler konfirmasi hapus (in-app modal)
+  const handleDeletePress = () => {
+    setShowDeleteConfirm(true);
+  };
+
+  const handleConfirmDelete = () => {
+    setShowDeleteConfirm(false);
+    if (onDelete) {
+      onDelete(transaction);
     }
   };
 
@@ -95,38 +97,38 @@ export const TransactionDetailModal = ({
       visible={visible}
       transparent
       animationType="slide"
-      onRequestClose={onClose}
+      onRequestClose={handleRequestClose}
     >
-      <TouchableWithoutFeedback onPress={onClose}>
+      <TouchableWithoutFeedback onPress={handleRequestClose}>
         <View className="flex-1 bg-slate-900/50 justify-end">
           <TouchableWithoutFeedback>
-            <View className="bg-white rounded-t-[32px] px-5 pt-3 pb-8 shadow-2xl">
+            <View className="bg-white dark:bg-slate-900 border-t border-transparent dark:border-slate-800 rounded-t-[32px] px-5 pt-3 pb-8 shadow-2xl">
               {/* Drag Handle Indicator */}
-              <View className="w-12 h-1.5 bg-slate-200 rounded-full self-center mb-3" />
+              <View className="w-12 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full self-center mb-3" />
 
               {/* Header: Title & Close Button */}
-              <View className="flex-row items-center justify-between pb-3 border-b border-slate-100 mb-4">
-                <Text className="text-[17px] font-outfit-bold font-bold text-slate-900">
+              <View className="flex-row items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 mb-4">
+                <Text className="text-[17px] font-outfit-bold font-bold text-slate-900 dark:text-slate-50">
                   Rincian Transaksi
                 </Text>
                 <TouchableOpacity
-                  onPress={onClose}
+                  onPress={handleClose}
                   hitSlop={8}
-                  className="w-8 h-8 rounded-full bg-slate-100 items-center justify-center"
+                  className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 items-center justify-center"
                 >
-                  <Ionicons name="close" size={18} color="#64748B" />
+                  <Ionicons name="close" size={18} color={isDark ? '#CBD5E1' : '#64748B'} />
                 </TouchableOpacity>
               </View>
 
               {/* Nominal & Type Card */}
-              <View className="bg-slate-50 border border-slate-100 rounded-2xl p-4 items-center mb-4">
+              <View className="bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700 rounded-2xl p-4 items-center mb-4">
                 <View
                   className={`px-3 py-1 rounded-full mb-2 flex-row items-center ${
                     isExpense
-                      ? 'bg-rose-100'
+                      ? 'bg-rose-100 dark:bg-rose-950/70'
                       : isIncome
-                      ? 'bg-emerald-100'
-                      : 'bg-indigo-100'
+                      ? 'bg-emerald-100 dark:bg-emerald-950/70'
+                      : 'bg-indigo-100 dark:bg-indigo-950/70'
                   }`}
                 >
                   <Ionicons
@@ -140,20 +142,20 @@ export const TransactionDetailModal = ({
                     size={14}
                     color={
                       isExpense
-                        ? '#E11D48'
+                        ? isDark ? '#FB7185' : '#E11D48'
                         : isIncome
-                        ? '#059669'
-                        : '#4F46E5'
+                        ? isDark ? '#34D399' : colors.primary
+                        : isDark ? '#818CF8' : '#4F46E5'
                     }
                     style={{ marginRight: 5 }}
                   />
                   <Text
                     className={`text-[11px] font-outfit-bold font-bold uppercase tracking-wider ${
                       isExpense
-                        ? 'text-rose-700'
+                        ? 'text-rose-700 dark:text-rose-300'
                         : isIncome
-                        ? 'text-emerald-800'
-                        : 'text-indigo-700'
+                        ? 'text-emerald-800 dark:text-emerald-300'
+                        : 'text-indigo-700 dark:text-indigo-300'
                     }`}
                   >
                     {isExpense
@@ -167,10 +169,10 @@ export const TransactionDetailModal = ({
                 <Text
                   className={`text-[32px] font-inter-bold font-bold ${
                     isExpense
-                      ? 'text-rose-600'
+                      ? 'text-rose-600 dark:text-rose-400'
                       : isIncome
-                      ? 'text-[#006A4E]'
-                      : 'text-indigo-600'
+                      ? 'text-brand dark:text-emerald-400'
+                      : 'text-indigo-600 dark:text-indigo-400'
                   }`}
                 >
                   {isExpense ? '-' : isIncome ? '+' : '⇄'} {formatRupiah(numericAmount)}
@@ -178,7 +180,7 @@ export const TransactionDetailModal = ({
               </View>
 
               {/* Detail Info List Card */}
-              <View className="bg-white border border-slate-100 rounded-2xl p-4 mb-5 shadow-xs gap-y-3">
+              <View className="bg-white dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700 rounded-2xl p-4 mb-5 shadow-xs gap-y-3">
                 {/* 1. Kategori (Jika bukan transfer) */}
                 {!isTransfer && (
                   <View className="flex-row items-center justify-between">
@@ -186,17 +188,17 @@ export const TransactionDetailModal = ({
                       <Ionicons
                         name="pricetag-outline"
                         size={16}
-                        color="#64748B"
+                        color={isDark ? '#94A3B8' : '#64748B'}
                         style={{ marginRight: 8 }}
                       />
-                      <Text className="text-[13px] font-outfit text-slate-500">
+                      <Text className="text-[13px] font-outfit text-slate-500 dark:text-slate-400">
                         Kategori
                       </Text>
                     </View>
                     <Text
                       numberOfLines={1}
                       ellipsizeMode="tail"
-                      className="text-[13px] font-outfit-semibold font-semibold text-slate-900 max-w-[65%]"
+                      className="text-[13px] font-outfit-semibold font-semibold text-slate-900 dark:text-slate-50 max-w-[65%]"
                     >
                       {transaction.category_name || 'Umum'}
                     </Text>
@@ -209,17 +211,17 @@ export const TransactionDetailModal = ({
                     <Ionicons
                       name="wallet-outline"
                       size={16}
-                      color="#64748B"
+                      color={isDark ? '#94A3B8' : '#64748B'}
                       style={{ marginRight: 8 }}
                     />
-                    <Text className="text-[13px] font-outfit text-slate-500">
+                    <Text className="text-[13px] font-outfit text-slate-500 dark:text-slate-400">
                       {isTransfer ? 'Alur Transfer' : 'Dompet Sumber'}
                     </Text>
                   </View>
                   <Text
                     numberOfLines={1}
                     ellipsizeMode="tail"
-                    className="text-[13px] font-outfit-semibold font-semibold text-slate-900 max-w-[65%]"
+                    className="text-[13px] font-outfit-semibold font-semibold text-slate-900 dark:text-slate-50 max-w-[65%]"
                   >
                     {isTransfer
                       ? `${transaction.wallet_name || 'Dompet Asal'} ➔ ${
@@ -235,15 +237,15 @@ export const TransactionDetailModal = ({
                     <Ionicons
                       name="document-text-outline"
                       size={16}
-                      color="#64748B"
+                      color={isDark ? '#94A3B8' : '#64748B'}
                       style={{ marginRight: 8 }}
                     />
-                    <Text className="text-[13px] font-outfit text-slate-500">
+                    <Text className="text-[13px] font-outfit text-slate-500 dark:text-slate-400">
                       Catatan
                     </Text>
                   </View>
                   <Text
-                    className="text-[13px] font-outfit-medium text-slate-800 max-w-[60%] text-right"
+                    className="text-[13px] font-outfit-medium text-slate-800 dark:text-slate-200 max-w-[60%] text-right"
                     numberOfLines={2}
                   >
                     {transaction.note || transaction.notes || '-'}
@@ -256,14 +258,14 @@ export const TransactionDetailModal = ({
                     <Ionicons
                       name="time-outline"
                       size={16}
-                      color="#64748B"
+                      color={isDark ? '#94A3B8' : '#64748B'}
                       style={{ marginRight: 8 }}
                     />
-                    <Text className="text-[13px] font-outfit text-slate-500">
+                    <Text className="text-[13px] font-outfit text-slate-500 dark:text-slate-400">
                       Waktu
                     </Text>
                   </View>
-                  <Text className="text-[12px] font-outfit text-slate-700">
+                  <Text className="text-[12px] font-outfit text-slate-700 dark:text-slate-300">
                     {formattedDate} • {formattedTime}
                   </Text>
                 </View>
@@ -273,14 +275,14 @@ export const TransactionDetailModal = ({
               <View className="gap-y-2.5">
                 {/* Info Penutupan Dompet atau Tombol Ubah Transaksi */}
                 {isClosure ? (
-                  <Text className="text-[12px] font-outfit text-slate-500 text-center py-2 px-3 leading-4">
+                  <Text className="text-[12px] font-outfit text-slate-500 dark:text-slate-400 text-center py-2 px-3 leading-4">
                     Transaksi penutupan dompet tidak dapat diubah karena dompet terkait sudah dinonaktifkan.
                   </Text>
                 ) : (
                   <TouchableOpacity
                     activeOpacity={0.85}
                     onPress={handleEditPress}
-                    className="w-full py-3.5 bg-[#006A4E] rounded-2xl flex-row items-center justify-center shadow-sm active:opacity-90"
+                    className="w-full py-3.5 bg-brand rounded-2xl flex-row items-center justify-center shadow-sm active:opacity-90"
                   >
                     <Ionicons
                       name="pencil"
@@ -298,21 +300,70 @@ export const TransactionDetailModal = ({
                 <TouchableOpacity
                   activeOpacity={0.7}
                   onPress={handleDeletePress}
-                  className="w-full py-3 rounded-2xl flex-row items-center justify-center border border-rose-200 bg-rose-50/70 active:bg-rose-100"
+                  className="w-full py-3 rounded-2xl flex-row items-center justify-center border border-rose-200 dark:border-rose-800 bg-rose-50/70 dark:bg-rose-950/50 active:bg-rose-100 dark:active:bg-rose-950"
                 >
                   <Ionicons
                     name="trash-outline"
                     size={17}
-                    color="#E11D48"
+                    color={isDark ? '#FB7185' : '#E11D48'}
                     style={{ marginRight: 6 }}
                   />
-                  <Text className="text-rose-600 font-outfit-semibold font-semibold text-[14px]">
+                  <Text className="text-rose-600 dark:text-rose-400 font-outfit-semibold font-semibold text-[14px]">
                     Hapus Transaksi
                   </Text>
                 </TouchableOpacity>
               </View>
             </View>
           </TouchableWithoutFeedback>
+
+          {/* Modal Konfirmasi Hapus Transaksi (In-App) */}
+          {showDeleteConfirm && (
+            <View className="absolute inset-0 bg-slate-900/60 items-center justify-center p-6 z-50">
+              <TouchableWithoutFeedback onPress={() => setShowDeleteConfirm(false)}>
+                <View className="absolute inset-0" />
+              </TouchableWithoutFeedback>
+
+              <View className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-[28px] p-6 w-full max-w-[360px] shadow-2xl">
+                <View className="w-12 h-12 rounded-2xl bg-rose-50 dark:bg-rose-950/60 border border-rose-100 dark:border-rose-800 items-center justify-center self-center mb-3.5">
+                  <Ionicons
+                    name="trash-outline"
+                    size={24}
+                    color={isDark ? '#FB7185' : '#E11D48'}
+                  />
+                </View>
+
+                <Text className="font-outfit-bold text-[17px] font-bold text-slate-900 dark:text-slate-50 text-center mb-1.5">
+                  {deleteTitle}
+                </Text>
+
+                <Text className="font-outfit text-[13px] text-slate-500 dark:text-slate-400 text-center leading-relaxed mb-5">
+                  {deleteMessage}
+                </Text>
+
+                <View className="flex-row gap-x-2.5">
+                  <TouchableOpacity
+                    activeOpacity={0.8}
+                    onPress={() => setShowDeleteConfirm(false)}
+                    className="flex-1 bg-slate-100 dark:bg-slate-800 active:bg-slate-200 dark:active:bg-slate-700 py-3 rounded-xl items-center justify-center"
+                  >
+                    <Text className="font-outfit-bold text-[14px] font-bold text-slate-700 dark:text-slate-200">
+                      Batal
+                    </Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    activeOpacity={0.85}
+                    onPress={handleConfirmDelete}
+                    className="flex-1 bg-[#E11D48] active:bg-[#BE123C] py-3 rounded-xl items-center justify-center"
+                  >
+                    <Text className="font-outfit-bold text-[14px] font-bold text-white">
+                      Ya, Hapus
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            </View>
+          )}
         </View>
       </TouchableWithoutFeedback>
     </Modal>

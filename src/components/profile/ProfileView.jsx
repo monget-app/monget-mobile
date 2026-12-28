@@ -7,11 +7,10 @@ import { FinancialSettingsCard } from './FinancialSettingsCard';
 import { PreferencesSettingsCard } from './PreferencesSettingsCard';
 import { FeedbackCommunityCard } from './FeedbackCommunityCard';
 import { AppVersionFooter } from './AppVersionFooter';
-import { ManageWalletsModal } from '../wallet';
-import { ManageCategoriesModal } from '../category';
 import { SyncSettingsModal } from '../sync';
 import { ExportReportModal } from './ExportReportModal';
 import { useAppStore } from '../../store';
+import { useAdaptiveLayout } from '../../hooks';
 
 export const ProfileView = ({
   showHeader = false,
@@ -19,6 +18,7 @@ export const ProfileView = ({
   onNotificationPress,
 }) => {
   const router = useRouter();
+  const { contentContainerStyle: adaptiveContainerStyle } = useAdaptiveLayout();
   const {
     isLoggedIn,
     user,
@@ -30,8 +30,6 @@ export const ProfileView = ({
     showToast,
   } = useAppStore();
 
-  const [isManageWalletsVisible, setIsManageWalletsVisible] = useState(false);
-  const [isManageCategoriesVisible, setIsManageCategoriesVisible] = useState(false);
   const [isSyncSettingsVisible, setIsSyncSettingsVisible] = useState(false);
   const [isExportModalVisible, setIsExportModalVisible] = useState(false);
 
@@ -54,10 +52,10 @@ export const ProfileView = ({
   const handleFinancialItemPress = (id) => {
     switch (id) {
       case 'dompet':
-        setIsManageWalletsVisible(true);
+        router.push('/wallets');
         break;
       case 'kategori':
-        setIsManageCategoriesVisible(true);
+        router.push('/categories');
         break;
       case 'investasi':
         showToast('Kelola Investasi akan segera hadir');
@@ -81,11 +79,14 @@ export const ProfileView = ({
     <>
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{
-          paddingHorizontal: 20,
-          paddingTop: showHeader ? 8 : 14,
-          paddingBottom: 36,
-        }}
+        contentContainerStyle={[
+          {
+            paddingHorizontal: 20,
+            paddingTop: showHeader ? 8 : 14,
+            paddingBottom: 36,
+          },
+          adaptiveContainerStyle,
+        ]}
       >
         {/* 1. Header with Profile Outline & Cloud/Bell Icons (Optional) */}
         {showHeader && (
@@ -121,18 +122,6 @@ export const ProfileView = ({
 
         {/* 6. Version & Tagline Footer */}
         <AppVersionFooter />
-
-        {/* 7. Modal Kelola Dompet */}
-        <ManageWalletsModal
-          visible={isManageWalletsVisible}
-          onClose={() => setIsManageWalletsVisible(false)}
-        />
-
-        {/* 8. Modal Kelola Kategori (Pengeluaran & Pemasukan) */}
-        <ManageCategoriesModal
-          visible={isManageCategoriesVisible}
-          onClose={() => setIsManageCategoriesVisible(false)}
-        />
       </ScrollView>
 
       {/* 9. Modal Pengaturan Sinkronisasi & Login */}

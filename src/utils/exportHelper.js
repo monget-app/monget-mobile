@@ -3,6 +3,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import { Platform } from 'react-native';
 import { getTransactionsForExport } from '../database';
+import { colors } from '../theme/colors';
 
 // Helper format Rupiah
 const formatRp = (num) => 'Rp ' + Number(num || 0).toLocaleString('id-ID');
@@ -148,7 +149,7 @@ export const handleExportReport = async ({
           const isExpense = r.type === 'expense';
           const isTransfer = r.type === 'transfer';
 
-          const color = isIncome ? '#059669' : isExpense ? '#E11D48' : '#2563EB';
+          const color = isIncome ? colors.primary : isExpense ? '#E11D48' : '#2563EB';
           const prefix = isIncome ? '+' : isExpense ? '-' : '⇄';
 
           let detailsText = r.category_name || r.category || 'Umum';
@@ -307,7 +308,7 @@ export const handleExportReport = async ({
               </div>
               <div class="card">
                 <div class="card-label">Arus Kas Bersih</div>
-                <div class="card-val" style="color: ${netBalance >= 0 ? '#006A4E' : '#E11D48'};">
+                <div class="card-val" style="color: ${netBalance >= 0 ? colors.brand : '#E11D48'};">
                   ${netBalance >= 0 ? '+' : ''}${formatRp(netBalance)}
                 </div>
               </div>

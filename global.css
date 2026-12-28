@@ -16,14 +16,20 @@
   font-weight: 700;
 }
 
-/* Hilangkan kotak hitam / default browser focus outline saat input diklik di platform Web */
-input, textarea, select, [contenteditable="true"] {
-  outline: none !important;
-  outline-style: none !important;
-}
-
-input:focus, textarea:focus, select:focus {
+/* Hilangkan default outline hanya pada klik mouse, tetap tampilkan ring fokus untuk navigasi keyboard */
+input:focus:not(:focus-visible),
+textarea:focus:not(:focus-visible),
+select:focus:not(:focus-visible),
+[contenteditable="true"]:focus:not(:focus-visible) {
   outline: none !important;
   outline-style: none !important;
   box-shadow: none !important;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+[contenteditable="true"]:focus-visible {
+  outline: 2px solid #059669 !important;
+  outline-offset: 2px;
 }

@@ -10,9 +10,11 @@ import {
   Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useColorScheme } from 'nativewind';
 import Svg, { Path } from 'react-native-svg';
 import { MonGetLogoIcon } from '../common/branding';
 import { useAppStore } from '../../store';
+import { colors } from '../../theme/colors';
 
 /**
  * 4-Color Official Google 'G' Logo SVG
@@ -67,6 +69,8 @@ const SYNC_OPTIONS = [
 ];
 
 export const SyncSettingsModal = ({ visible, onClose }) => {
+  const { colorScheme } = useColorScheme();
+  const isDark = colorScheme === 'dark';
   const {
     isLoggedIn,
     user,
@@ -143,74 +147,66 @@ export const SyncSettingsModal = ({ visible, onClose }) => {
       <TouchableWithoutFeedback onPress={onClose}>
         <View className="flex-1 bg-slate-900/50 justify-end">
           <TouchableWithoutFeedback>
-            <View className="bg-white rounded-t-[32px] px-5 pt-3 pb-8 shadow-2xl max-h-[92%]">
+            <View className="bg-white dark:bg-slate-900 border-t border-transparent dark:border-slate-800 rounded-t-[32px] px-5 pt-3 pb-8 shadow-2xl max-h-[92%]">
               {/* Drag Handle Bar */}
-              <View className="w-12 h-1.5 bg-slate-200 rounded-full self-center mb-3" />
+              <View className="w-12 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full self-center mb-3" />
 
               {!isLoggedIn ? (
                 /* ========================================================
                  * 1. TAMPILAN BEFORE LOGIN: BY GOOGLE ONLY (Bottom Sheet)
                  * ======================================================== */
                 <View>
-                  {/* Header Row: Logo Squircle + Title & Badge + Close Button */}
+                  {/* Baris Atas: Logo MonGet Asli + Tombol Tutup */}
                   <View className="flex-row items-center justify-between mb-3">
-                    <View className="flex-row items-center flex-1 mr-3">
-                      <View className="w-12 h-12 rounded-2xl bg-[#E8F8F0] border border-[#BCE8D3]/70 items-center justify-center mr-3">
-                        <MonGetLogoIcon size={30} primaryColor="#006A4E" secondaryColor="#1E293B" />
-                      </View>
-
-                      <View className="flex-1">
-                        <Text className="text-[18px] font-outfit-bold font-bold text-slate-900 leading-tight">
-                          Backup Catatanmu
-                        </Text>
-                        <View className="flex-row items-center self-start mt-1 bg-emerald-50 border border-emerald-100 px-2 py-0.5 rounded-full">
-                          <Ionicons name="checkmark" size={11} color="#006A4E" style={{ marginRight: 3 }} />
-                          <Text className="text-[10px] font-outfit-bold font-bold text-[#006A4E]">
-                            Auto Backup
-                          </Text>
-                        </View>
-                      </View>
-                    </View>
+                    <MonGetLogoIcon
+                      size={42}
+                      primaryColor="#00BC5C"
+                      secondaryColor="#333A4C"
+                    />
 
                     <TouchableOpacity
                       onPress={onClose}
                       hitSlop={8}
-                      className="w-8 h-8 rounded-full bg-slate-100 items-center justify-center active:bg-slate-200"
+                      accessibilityRole="button"
+                      accessibilityLabel="Tutup"
+                      className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800/80 items-center justify-center active:bg-slate-200 dark:active:bg-slate-700"
                     >
-                      <Ionicons name="close" size={16} color="#64748B" />
+                      <Ionicons name="close" size={16} color={isDark ? '#CBD5E1' : '#64748B'} />
                     </TouchableOpacity>
                   </View>
 
-                  {/* Subtitle */}
-                  <Text className="text-[12.5px] font-outfit text-slate-500 mb-5 leading-relaxed">
-                    Hubungkan akun Google agar catatan keuanganmu tersimpan aman dan tetap ada saat ganti Perangkat.
-                  </Text>
+                  {/* Judul & Deskripsi */}
+                  <View className="mb-5">
+                    <Text className="text-[20px] font-outfit-bold font-bold text-slate-900 dark:text-slate-50 tracking-tight leading-tight">
+                      Backup Catatanmu
+                    </Text>
+                    <Text className="text-[13.5px] font-outfit text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
+                      Hubungkan akun Google agar catatan keuanganmu tersimpan otomatis dan tetap aman saat ganti perangkat.
+                    </Text>
+                  </View>
 
                   {/* Tombol Utama: Lanjutkan dengan Google */}
                   <TouchableOpacity
                     activeOpacity={0.85}
                     onPress={handleGoogleLogin}
                     disabled={isLoggingIn}
-                    className="w-full border border-slate-200 rounded-2xl py-3.5 flex-row items-center justify-center bg-white active:bg-slate-50 shadow-xs mb-4"
+                    className="w-full rounded-2xl py-3.5 flex-row items-center justify-center bg-white border border-slate-200/90 dark:border-transparent active:bg-slate-100 shadow-xs"
                   >
                     {isLoggingIn ? (
-                      <ActivityIndicator size="small" color="#006A4E" />
+                      <ActivityIndicator size="small" color={colors.brand} />
                     ) : (
                       <>
                         <GoogleLogoIcon size={19} />
-                        <Text className="font-outfit-bold font-bold text-[14px] text-slate-800 ml-2.5">
+                        <Text className="font-outfit-bold font-bold text-[14px] text-slate-900 ml-2.5">
                           Lanjutkan dengan Google
                         </Text>
                       </>
                     )}
                   </TouchableOpacity>
 
-                  {/* Divider Tipis */}
-                  <View className="h-[1px] bg-slate-100 mb-3" />
-
                   {/* Catatan Kaki Penenang Pengguna Offline */}
-                  <Text className="text-[11.5px] font-outfit text-slate-400 text-center mb-1">
-                    Catatan lokalmu tetap aman & langsung ikut tersimpan.
+                  <Text className="text-[12px] font-outfit text-slate-400 dark:text-slate-500 text-center mt-4 mb-1">
+                    Catatan lokalmu tetap aman &amp; langsung ikut tersimpan.
                   </Text>
                 </View>
               ) : (
@@ -220,15 +216,15 @@ export const SyncSettingsModal = ({ visible, onClose }) => {
                 <View>
                   {/* Header Modal */}
                   <View className="flex-row items-center justify-between pb-1">
-                    <Text className="text-[18px] font-outfit-bold font-bold text-slate-900">
+                    <Text className="text-[18px] font-outfit-bold font-bold text-slate-900 dark:text-slate-50">
                       Pengaturan Sinkronisasi
                     </Text>
                     <TouchableOpacity
                       onPress={onClose}
                       hitSlop={8}
-                      className="w-8 h-8 rounded-full bg-slate-100 items-center justify-center active:bg-slate-200"
+                      className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 items-center justify-center active:bg-slate-200 dark:active:bg-slate-700"
                     >
-                      <Ionicons name="close" size={16} color="#64748B" />
+                      <Ionicons name="close" size={16} color={isDark ? '#CBD5E1' : '#64748B'} />
                     </TouchableOpacity>
                   </View>
 
@@ -239,7 +235,7 @@ export const SyncSettingsModal = ({ visible, onClose }) => {
 
                   <ScrollView showsVerticalScrollIndicator={false} className="mb-2">
                     {/* Kartu Akun Terhubung & Status Cloud */}
-                    <View className="border border-slate-200/90 rounded-2xl p-4 mb-4 bg-white">
+                    <View className="border border-slate-200/90 dark:border-slate-700 rounded-2xl p-4 mb-4 bg-white dark:bg-slate-800/70">
                       {/* Baris Akun & Tombol Aksi Keluar Akun */}
                       <View className="flex-row items-center justify-between pb-3">
                         <View className="flex-row items-center flex-1 mr-2">
@@ -247,7 +243,7 @@ export const SyncSettingsModal = ({ visible, onClose }) => {
                           <Text
                             numberOfLines={1}
                             ellipsizeMode="tail"
-                            className="font-outfit-bold font-bold text-[13px] text-slate-800 ml-2.5"
+                            className="font-outfit-bold font-bold text-[13px] text-slate-800 dark:text-slate-100 ml-2.5"
                           >
                             {user?.email || 'sipalinghemat@gmail.com'}
                           </Text>
@@ -257,21 +253,21 @@ export const SyncSettingsModal = ({ visible, onClose }) => {
                         <TouchableOpacity
                           activeOpacity={0.7}
                           onPress={handleConfirmLogout}
-                          className="px-3 py-1 rounded-full bg-rose-50 border border-rose-200/80 active:bg-rose-100"
+                          className="px-3 py-1 rounded-full bg-rose-50 dark:bg-rose-950/60 border border-rose-200/80 dark:border-rose-800 active:bg-rose-100 dark:active:bg-rose-950"
                         >
-                          <Text className="font-outfit-bold font-bold text-[11px] text-rose-600">
+                          <Text className="font-outfit-bold font-bold text-[11px] text-rose-600 dark:text-rose-400">
                             Keluar
                           </Text>
                         </TouchableOpacity>
                       </View>
 
                       {/* Garis Horizontal Pemisah Akun vs Status Cloud */}
-                      <View className="h-[1px] bg-slate-100 mb-3" />
+                      <View className="h-[1px] bg-slate-100 dark:bg-slate-700 mb-3" />
 
                       {/* Info Status Cloud & Tombol Sync Sekarang */}
                       <View className="flex-row items-center justify-between">
                         <View className="flex-1 mr-3">
-                          <Text className="text-[10px] font-outfit-bold font-bold text-slate-400 uppercase tracking-wider">
+                          <Text className="text-[11px] font-outfit-bold font-bold text-slate-400 uppercase tracking-wider">
                             STATUS CLOUD
                           </Text>
                           <View className="flex-row items-center mt-0.5">
@@ -280,11 +276,11 @@ export const SyncSettingsModal = ({ visible, onClose }) => {
                                 unsyncedCount > 0 ? 'bg-amber-500' : 'bg-[#00BC5C]'
                               }`}
                             />
-                            <Text className="font-outfit-bold text-[14px] font-bold text-slate-900">
+                            <Text className="font-outfit-bold text-[14px] font-bold text-slate-900 dark:text-slate-50">
                               {statusLabel}
                             </Text>
                           </View>
-                          <Text className="text-[11px] font-outfit text-slate-500 mt-0.5">
+                          <Text className="text-[11px] font-outfit text-slate-500 dark:text-slate-400 mt-0.5">
                             Terakhir backup: {lastSyncTime || '10.52 WIB'}
                           </Text>
                         </View>
@@ -296,26 +292,26 @@ export const SyncSettingsModal = ({ visible, onClose }) => {
                           disabled={isSyncing}
                           className={`rounded-xl flex-row items-center justify-center self-center active:opacity-90 ${
                             unsyncedCount > 0
-                              ? 'bg-[#006A4E] px-4 py-2.5 shadow-xs'
-                              : 'bg-[#E8F8F0] border border-[#BCE8D3] px-3.5 py-2 active:bg-emerald-100/60'
+                              ? 'bg-brand px-4 py-2.5 shadow-xs'
+                              : 'bg-[#E8F8F0] dark:bg-emerald-950/70 border border-[#BCE8D3] dark:border-emerald-800 px-3.5 py-2 active:bg-emerald-100/60 dark:active:bg-emerald-950'
                           }`}
                         >
                           {isSyncing ? (
                             <ActivityIndicator
                               size="small"
-                              color={unsyncedCount > 0 ? '#FFFFFF' : '#006A4E'}
+                              color={unsyncedCount > 0 ? '#FFFFFF' : isDark ? '#34D399' : colors.brand}
                             />
                           ) : (
                             <>
                               <Ionicons
                                 name="sync-outline"
                                 size={14}
-                                color={unsyncedCount > 0 ? '#FFFFFF' : '#006A4E'}
+                                color={unsyncedCount > 0 ? '#FFFFFF' : isDark ? '#34D399' : colors.brand}
                                 style={{ marginRight: 5 }}
                               />
                               <Text
                                 className={`font-outfit-bold text-[12px] font-bold ${
-                                  unsyncedCount > 0 ? 'text-white' : 'text-[#006A4E]'
+                                  unsyncedCount > 0 ? 'text-white' : 'text-brand dark:text-emerald-300'
                                 }`}
                               >
                                 Sync Sekarang
@@ -331,8 +327,8 @@ export const SyncSettingsModal = ({ visible, onClose }) => {
                       <Text className="text-[11px] font-outfit-bold font-bold text-slate-400 uppercase tracking-wider">
                         JADWAL SINKRONISASI
                       </Text>
-                      <View className="bg-emerald-50 border border-emerald-100 px-2 py-0.5 rounded-full">
-                        <Text className="text-[10px] font-outfit font-medium text-[#006A4E]">
+                      <View className="bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-100 dark:border-emerald-800 px-2 py-0.5 rounded-full">
+                        <Text className="text-[11px] font-outfit font-medium text-brand dark:text-emerald-300">
                           Otomatis di latar belakang
                         </Text>
                       </View>
@@ -349,8 +345,8 @@ export const SyncSettingsModal = ({ visible, onClose }) => {
                             onPress={() => setSyncFrequency(item.id)}
                             className={`p-3.5 rounded-2xl border flex-row items-center justify-between ${
                               isActive
-                                ? 'bg-emerald-50/50 border-[#006A4E]'
-                                : 'bg-white border-slate-200/80 active:bg-slate-50'
+                                ? 'bg-emerald-50/50 dark:bg-emerald-950/40 border-brand dark:border-emerald-500'
+                                : 'bg-white dark:bg-slate-800/70 border-slate-200/80 dark:border-slate-700 active:bg-slate-50 dark:active:bg-slate-800'
                             }`}
                           >
                             {/* Wadah Ikon Lembut di Kiri & Deskripsi */}
@@ -358,14 +354,14 @@ export const SyncSettingsModal = ({ visible, onClose }) => {
                               <View
                                 className={`w-10 h-10 rounded-2xl items-center justify-center mr-3 border ${
                                   isActive
-                                    ? 'bg-emerald-100/80 border-[#BCE8D3]'
-                                    : 'bg-slate-50 border-slate-200/70'
+                                    ? 'bg-emerald-100/80 dark:bg-emerald-950/80 border-[#BCE8D3] dark:border-emerald-800'
+                                    : 'bg-slate-50 dark:bg-slate-800 border-slate-200/70 dark:border-slate-700'
                                 }`}
                               >
                                 <Ionicons
                                   name={item.icon}
                                   size={19}
-                                  color={isActive ? '#006A4E' : '#64748B'}
+                                  color={isActive ? (isDark ? '#34D399' : colors.brand) : (isDark ? '#94A3B8' : '#64748B')}
                                 />
                               </View>
 
@@ -373,14 +369,14 @@ export const SyncSettingsModal = ({ visible, onClose }) => {
                                 <View className="flex-row items-center">
                                   <Text
                                     className={`text-[13px] font-outfit-bold font-bold ${
-                                      isActive ? 'text-[#006A4E]' : 'text-slate-800'
+                                      isActive ? 'text-brand dark:text-emerald-300' : 'text-slate-800 dark:text-slate-100'
                                     }`}
                                   >
                                     {item.label}
                                   </Text>
                                   {item.badge && (
-                                    <View className="bg-[#006A4E] px-2 py-0.5 rounded-full ml-2">
-                                      <Text className="text-[9px] font-outfit-bold font-bold text-white">
+                                    <View className="bg-brand px-2 py-0.5 rounded-full ml-2">
+                                      <Text className="text-[11px] font-outfit-bold font-bold text-white">
                                         {item.badge}
                                       </Text>
                                     </View>
@@ -396,12 +392,12 @@ export const SyncSettingsModal = ({ visible, onClose }) => {
                             <View
                               className={`w-5 h-5 rounded-full border items-center justify-center ${
                                 isActive
-                                  ? 'border-2 border-[#006A4E] bg-white'
-                                  : 'border border-slate-300 bg-white'
+                                  ? 'border-2 border-brand dark:border-emerald-400 bg-white dark:bg-slate-900'
+                                  : 'border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900'
                               }`}
                             >
                               {isActive && (
-                                <View className="w-2.5 h-2.5 rounded-full bg-[#006A4E]" />
+                                <View className="w-2.5 h-2.5 rounded-full bg-brand dark:bg-emerald-400" />
                               )}
                             </View>
                           </TouchableOpacity>
@@ -411,11 +407,11 @@ export const SyncSettingsModal = ({ visible, onClose }) => {
                   </ScrollView>
 
                   {/* Bottom Action: Simpan Full-Width */}
-                  <View className="pt-3 border-t border-slate-100">
+                  <View className="pt-3 border-t border-slate-100 dark:border-slate-800">
                     <TouchableOpacity
                       activeOpacity={0.85}
                       onPress={onClose}
-                      className="w-full py-3.5 rounded-2xl items-center justify-center bg-[#006A4E] shadow-xs active:opacity-90"
+                      className="w-full py-3.5 rounded-2xl items-center justify-center bg-brand shadow-xs active:opacity-90"
                     >
                       <Text className="text-[13.5px] font-outfit-bold font-bold text-white">
                         Simpan
@@ -430,19 +426,19 @@ export const SyncSettingsModal = ({ visible, onClose }) => {
           {/* Modal / Dialog Konfirmasi Keluar Akun */}
           {showLogoutConfirm && (
             <View className="absolute inset-0 bg-black/60 items-center justify-center p-6 z-50">
-              <View className="bg-white w-full max-w-sm rounded-[28px] p-6 shadow-2xl items-center">
+              <View className="bg-white dark:bg-slate-900 border border-transparent dark:border-slate-800 w-full max-w-sm rounded-[28px] p-6 shadow-2xl items-center">
                 {/* Ikon Peringatan Keluar Akun */}
-                <View className="w-14 h-14 rounded-full bg-rose-50 border border-rose-100 items-center justify-center mb-4">
-                  <Ionicons name="log-out-outline" size={26} color="#E11D48" />
+                <View className="w-14 h-14 rounded-full bg-rose-50 dark:bg-rose-950/60 border border-rose-100 dark:border-rose-800 items-center justify-center mb-4">
+                  <Ionicons name="log-out-outline" size={26} color={isDark ? '#FB7185' : '#E11D48'} />
                 </View>
 
                 {/* Judul Konfirmasi */}
-                <Text className="text-[18px] font-outfit-bold font-bold text-slate-900 text-center mb-2">
+                <Text className="text-[18px] font-outfit-bold font-bold text-slate-900 dark:text-slate-50 text-center mb-2">
                   Keluar dari Akun?
                 </Text>
 
                 {/* Pesan Konfirmasi */}
-                <Text className="text-[13px] font-outfit text-slate-500 text-center leading-relaxed mb-6">
+                <Text className="text-[13px] font-outfit text-slate-500 dark:text-slate-400 text-center leading-relaxed mb-6">
                   Apakah Anda yakin ingin keluar akun? Catatan keuangan lokal di HP ini tetap aman, namun backup cloud otomatis akan dinonaktifkan.
                 </Text>
 
@@ -451,9 +447,9 @@ export const SyncSettingsModal = ({ visible, onClose }) => {
                   <TouchableOpacity
                     activeOpacity={0.7}
                     onPress={() => setShowLogoutConfirm(false)}
-                    className="flex-1 py-3.5 rounded-2xl bg-slate-100 items-center justify-center active:bg-slate-200"
+                    className="flex-1 py-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 items-center justify-center active:bg-slate-200 dark:active:bg-slate-700"
                   >
-                    <Text className="text-[13px] font-outfit-bold font-bold text-slate-700">
+                    <Text className="text-[13px] font-outfit-bold font-bold text-slate-700 dark:text-slate-200">
                       Batal
                     </Text>
                   </TouchableOpacity>

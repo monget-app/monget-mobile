@@ -11,11 +11,14 @@ import {
   Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useColorScheme } from 'nativewind';
 import { useAppStore } from '../../store';
 import { formatInputRupiah, formatRupiah, showAlert } from '../../utils';
 
 export const AddWalletBottomSheet = ({ visible, onClose, onSuccess }) => {
   const { wallets, addWallet } = useAppStore();
+  const { colorScheme } = useColorScheme();
+  const isDark = colorScheme === 'dark';
 
   const [newWalletName, setNewWalletName] = useState('');
   const [newWalletBalance, setNewWalletBalance] = useState('0');
@@ -105,17 +108,17 @@ export const AddWalletBottomSheet = ({ visible, onClose, onSuccess }) => {
           <View className="flex-1" />
         </TouchableWithoutFeedback>
 
-        <View className="bg-white rounded-t-[28px] p-6 shadow-2xl border-t border-slate-100 max-h-[90%]">
+        <View className="bg-white dark:bg-slate-900 rounded-t-[28px] p-6 shadow-2xl border-t border-slate-100 dark:border-slate-800 max-h-[90%]">
           {/* Drag Handle Indicator */}
-          <View className="w-10 h-1.5 bg-slate-200 rounded-full self-center mb-4" />
+          <View className="w-10 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full self-center mb-4" />
 
           {/* Header Bottom Sheet */}
           <View className="flex-row items-center justify-between mb-4">
             <View className="flex-1 pr-2">
-              <Text className="font-outfit-bold text-[19px] font-bold text-slate-900">
+              <Text className="font-outfit-bold text-[19px] font-bold text-slate-900 dark:text-slate-50">
                 Tambah Dompet Baru
               </Text>
-              <Text className="text-[12px] font-outfit text-slate-500 mt-0.5">
+              <Text className="text-[12px] font-outfit text-slate-500 dark:text-slate-400 mt-0.5">
                 Buat akun atau tempat penyimpanan uang baru.
               </Text>
             </View>
@@ -123,18 +126,18 @@ export const AddWalletBottomSheet = ({ visible, onClose, onSuccess }) => {
             <TouchableOpacity
               activeOpacity={0.7}
               onPress={handleClose}
-              className="w-8 h-8 rounded-full bg-slate-100 items-center justify-center"
+              className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 active:bg-slate-200 dark:active:bg-slate-700 items-center justify-center"
             >
-              <Ionicons name="close" size={18} color="#64748B" />
+              <Ionicons name="close" size={18} color={isDark ? '#CBD5E1' : '#64748B'} />
             </TouchableOpacity>
           </View>
 
           <ScrollView showsVerticalScrollIndicator={false} className="mb-2">
             {/* Inline Error Message Banner */}
             {errorMessage ? (
-              <View className="bg-rose-50 border border-rose-200/80 rounded-2xl p-3 mb-3.5 flex-row items-center">
-                <Ionicons name="alert-circle" size={18} color="#E11D48" />
-                <Text className="text-[12px] font-outfit-medium text-rose-700 flex-1 ml-2">
+              <View className="bg-rose-50 dark:bg-rose-950/60 border border-rose-200/80 dark:border-rose-800 rounded-2xl p-3 mb-3.5 flex-row items-center">
+                <Ionicons name="alert-circle" size={18} color={isDark ? '#FB7185' : '#E11D48'} />
+                <Text className="text-[12px] font-outfit-medium text-rose-700 dark:text-rose-300 flex-1 ml-2">
                   {errorMessage}
                 </Text>
               </View>
@@ -142,12 +145,12 @@ export const AddWalletBottomSheet = ({ visible, onClose, onSuccess }) => {
 
             {/* 1. Field: Nama Dompet */}
             <View className="mb-4">
-              <Text className="text-[13px] font-outfit-semibold font-semibold text-slate-700 mb-2">
+              <Text className="text-[13px] font-outfit-semibold font-semibold text-slate-700 dark:text-slate-300 mb-2">
                 Nama Dompet <Text className="text-red-500">*</Text>
               </Text>
               <View
-                className={`bg-[#F1F3F9] rounded-2xl px-4 py-3 border ${
-                  isInputFocused ? 'border-emerald-600/70 bg-white' : 'border-slate-200/60'
+                className={`bg-[#F1F3F9] dark:bg-slate-800 rounded-2xl px-4 py-3 border ${
+                  isInputFocused ? 'border-emerald-600/70 dark:border-emerald-500 bg-white dark:bg-slate-900' : 'border-slate-200/60 dark:border-slate-700'
                 }`}
               >
                 <TextInput
@@ -157,8 +160,8 @@ export const AddWalletBottomSheet = ({ visible, onClose, onSuccess }) => {
                   onBlur={() => setIsInputFocused(false)}
                   placeholder="Contoh: BCA, Dompet Fisik, GoPay..."
                   placeholderTextColor="#94A3B8"
-                  selectionColor="#006A4E"
-                  className="text-[14px] text-slate-900 font-outfit p-0"
+                  selectionColor={isDark ? '#34D399' : '#006A4E'}
+                  className="text-[14px] text-slate-900 dark:text-slate-50 font-outfit p-0"
                   style={Platform.OS === 'web' ? { outlineStyle: 'none' } : undefined}
                   autoFocus
                 />
@@ -167,16 +170,16 @@ export const AddWalletBottomSheet = ({ visible, onClose, onSuccess }) => {
 
             {/* 2. Field: Nominal / Saldo Awal (Default Rp 0) */}
             <View className="mb-4">
-              <Text className="text-[13px] font-outfit-semibold font-semibold text-slate-700 mb-2">
+              <Text className="text-[13px] font-outfit-semibold font-semibold text-slate-700 dark:text-slate-300 mb-2">
                 Saldo Awal
               </Text>
 
               <View
-                className={`bg-[#F1F3F9] rounded-2xl px-4 py-3 flex-row items-center border ${
-                  isBalanceInputFocused ? 'border-emerald-600/70 bg-white' : 'border-slate-200/60'
+                className={`bg-[#F1F3F9] dark:bg-slate-800 rounded-2xl px-4 py-3 flex-row items-center border ${
+                  isBalanceInputFocused ? 'border-emerald-600/70 dark:border-emerald-500 bg-white dark:bg-slate-900' : 'border-slate-200/60 dark:border-slate-700'
                 }`}
               >
-                <Text className="font-inter-bold text-[15px] font-bold text-slate-800 mr-2">
+                <Text className="font-inter-bold text-[15px] font-bold text-slate-800 dark:text-slate-100 mr-2">
                   Rp
                 </Text>
                 <TextInput
@@ -187,8 +190,8 @@ export const AddWalletBottomSheet = ({ visible, onClose, onSuccess }) => {
                   placeholder="0"
                   placeholderTextColor="#94A3B8"
                   keyboardType="numeric"
-                  selectionColor="#006A4E"
-                  className="text-[15px] font-inter-bold font-bold text-slate-900 p-0 flex-1"
+                  selectionColor={isDark ? '#34D399' : '#006A4E'}
+                  className="text-[15px] font-inter-bold font-bold text-slate-900 dark:text-slate-50 p-0 flex-1"
                   style={Platform.OS === 'web' ? { outlineStyle: 'none' } : undefined}
                 />
               </View>
@@ -212,9 +215,9 @@ export const AddWalletBottomSheet = ({ visible, onClose, onSuccess }) => {
                         setNewWalletBalance(String(current + chip.value));
                       }
                     }}
-                    className="bg-slate-100 active:bg-slate-200 px-3 py-1.5 rounded-full"
+                    className="bg-slate-100 dark:bg-slate-800 active:bg-slate-200 dark:active:bg-slate-700 px-3 py-1.5 rounded-full"
                   >
-                    <Text className="text-[11px] font-outfit-medium text-slate-600">
+                    <Text className="text-[11px] font-outfit-medium text-slate-600 dark:text-slate-300">
                       {chip.label}
                     </Text>
                   </TouchableOpacity>
@@ -223,9 +226,9 @@ export const AddWalletBottomSheet = ({ visible, onClose, onSuccess }) => {
 
               {/* Helper teks halus saat saldo awal > 0 */}
               {parseInt(newWalletBalance, 10) > 0 && (
-                <Text className="text-[11.5px] font-outfit text-slate-500 mt-3 leading-relaxed">
-                  Saldo awal <Text className="font-inter-semibold font-semibold text-slate-700">{formatRupiah(parseInt(newWalletBalance, 10))}</Text> otomatis dicatat sebagai pemasukan{' '}
-                  <Text className="font-outfit-semibold font-semibold text-slate-700">Saldo Awal</Text>.
+                <Text className="text-[11.5px] font-outfit text-slate-500 dark:text-slate-400 mt-3 leading-relaxed">
+                  Saldo awal <Text className="font-inter-semibold font-semibold text-slate-700 dark:text-slate-200">{formatRupiah(parseInt(newWalletBalance, 10))}</Text> otomatis dicatat sebagai pemasukan{' '}
+                  <Text className="font-outfit-semibold font-semibold text-slate-700 dark:text-slate-200">Saldo Awal</Text>.
                 </Text>
               )}
             </View>
@@ -236,9 +239,9 @@ export const AddWalletBottomSheet = ({ visible, onClose, onSuccess }) => {
             <TouchableOpacity
               activeOpacity={0.7}
               onPress={handleClose}
-              className="flex-1 py-3.5 rounded-2xl bg-slate-100 items-center justify-center active:bg-slate-200"
+              className="flex-1 py-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 items-center justify-center active:bg-slate-200 dark:active:bg-slate-700"
             >
-              <Text className="font-outfit-semibold text-[14px] font-semibold text-slate-700">
+              <Text className="font-outfit-semibold text-[14px] font-semibold text-slate-700 dark:text-slate-200">
                 Batal
               </Text>
             </TouchableOpacity>
@@ -249,8 +252,8 @@ export const AddWalletBottomSheet = ({ visible, onClose, onSuccess }) => {
               onPress={handleAddWallet}
               className={`flex-1 py-3.5 rounded-2xl items-center justify-center ${
                 isSubmitting || !newWalletName.trim()
-                  ? 'bg-[#006A4E]/60 opacity-70'
-                  : 'bg-[#006A4E] active:bg-[#00523C]'
+                  ? 'bg-brand/60 opacity-70'
+                  : 'bg-brand active:bg-brand-pressed'
               }`}
             >
               <Text className="font-outfit-bold text-[14px] font-semibold text-white">

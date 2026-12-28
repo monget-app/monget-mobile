@@ -15,6 +15,17 @@ module.exports = {
           light: '#ECFDF5',   // bg-emerald-50
           dark: '#047857',    // bg-emerald-700
         },
+        brand: {
+          DEFAULT: '#006A4E',
+          pressed: '#00523C',
+          accent: '#059669',
+          hover: '#047857',
+          tint: '#ECFDF5',
+        },
+        warning: {
+          DEFAULT: '#D97706',
+          light: '#FFFBEB',
+        },
         main: '#0F172A',      // bg-slate-900 (Main Text / Headings)
         secondary: '#64748B', // bg-slate-500 (Secondary Text / Muted)
         surface: '#FFFFFF',   // bg-white (Card & Surface)

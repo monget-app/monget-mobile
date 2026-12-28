@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { useColorScheme } from 'nativewind';
 import { useAppStore } from '../../store';
 import {
   formatRupiah,
@@ -21,13 +22,16 @@ import { EmptyState, InfoModal } from '../common';
 import { CycleStartBottomSheet } from '../profile/CycleStartBottomSheet';
 import { AddCategoryBottomSheet } from './AddCategoryBottomSheet';
 import { EditCategoryBottomSheet } from './EditCategoryBottomSheet';
+import { colors } from '../../theme/colors';
 
 /**
  * Komponen Kelola Kategori (ManageCategoriesModal)
  * Mengikuti DESIGN_SYSTEM.md: Tailwind NativeWind, warna brand #006A4E,
  * tipografi Outfit (UI) & Inter (angka/nominal), serta kartu #FFFFFF di atas kanvas #F8FAFC.
  */
-export const ManageCategoriesModal = ({ visible, onClose }) => {
+export const ManageCategoriesModal = ({ visible = true, onClose, asScreen = false }) => {
+  const { colorScheme } = useColorScheme();
+  const isDark = colorScheme === 'dark';
   const {
     categories,
     preferences,
@@ -101,17 +105,11 @@ export const ManageCategoriesModal = ({ visible, onClose }) => {
     }
   };
 
-  return (
-    <Modal
-      visible={visible}
-      animationType="slide"
-      presentationStyle="pageSheet"
-      onRequestClose={onClose}
+  const content = (
+    <SafeAreaView
+      edges={['top', 'bottom', 'left', 'right']}
+      className="flex-1 bg-canvas dark:bg-slate-950"
     >
-      <SafeAreaView
-        edges={['top', 'bottom', 'left', 'right']}
-        className="flex-1 bg-[#F8FAFC]"
-      >
         {/* 1. Header Bar Konsisten */}
         <SubScreenHeader
           title="Kategori & Budget"
@@ -127,13 +125,13 @@ export const ManageCategoriesModal = ({ visible, onClose }) => {
             <RefreshControl
               refreshing={isRefreshing}
               onRefresh={handleRefresh}
-              colors={['#006A4E']}
+              colors={[colors.brand]}
             />
           }
         >
           {/* Segmented Filter Tab: Pengeluaran vs Pemasukan */}
           <View
-            className={`flex-row bg-slate-200/80 rounded-2xl p-1 mx-5 mt-4 ${
+            className={`flex-row bg-slate-200/80 dark:bg-slate-800 rounded-2xl p-1 mx-5 mt-4 ${
               activeTab === 'expense' ? 'mb-2.5' : 'mb-3'
             }`}
           >
@@ -141,24 +139,24 @@ export const ManageCategoriesModal = ({ visible, onClose }) => {
               onPress={() => setActiveTab('expense')}
               activeOpacity={0.8}
               className={`flex-1 flex-row items-center justify-center py-2.5 rounded-xl ${
-                activeTab === 'expense' ? 'bg-white shadow-xs' : 'bg-transparent'
+                activeTab === 'expense' ? 'bg-white dark:bg-slate-900 shadow-xs' : 'bg-transparent'
               }`}
             >
               <Text
                 className={`font-outfit-bold text-[13px] font-bold mr-1.5 ${
-                  activeTab === 'expense' ? 'text-slate-900' : 'text-slate-500'
+                  activeTab === 'expense' ? 'text-slate-900 dark:text-slate-50' : 'text-slate-500 dark:text-slate-400'
                 }`}
               >
                 Pengeluaran
               </Text>
               <View
                 className={`px-1.5 py-0.5 rounded-full ${
-                  activeTab === 'expense' ? 'bg-rose-100' : 'bg-slate-300'
+                  activeTab === 'expense' ? 'bg-rose-100 dark:bg-rose-950/70' : 'bg-slate-300 dark:bg-slate-700'
                 }`}
               >
                 <Text
                   className={`font-inter-bold text-[11px] font-bold ${
-                    activeTab === 'expense' ? 'text-rose-600' : 'text-slate-600'
+                    activeTab === 'expense' ? 'text-rose-600 dark:text-rose-400' : 'text-slate-600 dark:text-slate-300'
                   }`}
                 >
                   {expenseCategories.length}
@@ -170,24 +168,24 @@ export const ManageCategoriesModal = ({ visible, onClose }) => {
               onPress={() => setActiveTab('income')}
               activeOpacity={0.8}
               className={`flex-1 flex-row items-center justify-center py-2.5 rounded-xl ${
-                activeTab === 'income' ? 'bg-white shadow-xs' : 'bg-transparent'
+                activeTab === 'income' ? 'bg-white dark:bg-slate-900 shadow-xs' : 'bg-transparent'
               }`}
             >
               <Text
                 className={`font-outfit-bold text-[13px] font-bold mr-1.5 ${
-                  activeTab === 'income' ? 'text-slate-900' : 'text-slate-500'
+                  activeTab === 'income' ? 'text-slate-900 dark:text-slate-50' : 'text-slate-500 dark:text-slate-400'
                 }`}
               >
                 Pemasukan
               </Text>
               <View
                 className={`px-1.5 py-0.5 rounded-full ${
-                  activeTab === 'income' ? 'bg-emerald-100' : 'bg-slate-300'
+                  activeTab === 'income' ? 'bg-emerald-100 dark:bg-emerald-950/70' : 'bg-slate-300 dark:bg-slate-700'
                 }`}
               >
                 <Text
                   className={`font-inter-bold text-[11px] font-bold ${
-                    activeTab === 'income' ? 'text-[#059669]' : 'text-slate-600'
+                    activeTab === 'income' ? 'text-[#059669] dark:text-emerald-400' : 'text-slate-600 dark:text-slate-300'
                   }`}
                 >
                   {incomeCategories.length}
@@ -206,16 +204,16 @@ export const ManageCategoriesModal = ({ visible, onClose }) => {
               <Ionicons
                 name="calendar-outline"
                 size={13}
-                color="#64748B"
+                color={isDark ? '#94A3B8' : '#64748B'}
                 style={{ marginRight: 5 }}
               />
-              <Text className="font-outfit text-[12px] text-slate-500">
+              <Text className="font-outfit text-[12px] text-slate-500 dark:text-slate-400">
                 Budget di-reset tiap tanggal{' '}
-                <Text className="font-inter-semibold font-semibold text-slate-700">
+                <Text className="font-inter-semibold font-semibold text-slate-700 dark:text-slate-200">
                   {cycleStartDay}
                 </Text>
                 {' • '}
-                <Text className="font-outfit-bold font-bold text-[#006A4E]">
+                <Text className="font-outfit-bold font-bold text-brand dark:text-emerald-400">
                   Ubah
                 </Text>
               </Text>
@@ -226,7 +224,9 @@ export const ManageCategoriesModal = ({ visible, onClose }) => {
           <TouchableOpacity
             onPress={() => setIsAddSheetVisible(true)}
             activeOpacity={0.85}
-            className="bg-[#006A4E] active:bg-[#00523C] rounded-2xl py-3 px-4 mx-5 flex-row items-center justify-center shadow-sm"
+            accessibilityRole="button"
+            accessibilityLabel={`Tambah kategori ${activeTab === 'expense' ? 'pengeluaran' : 'pemasukan'}`}
+            className="bg-brand active:bg-brand-pressed rounded-2xl py-3 px-4 mx-5 flex-row items-center justify-center shadow-sm"
           >
             <Ionicons name="add-circle" size={19} color="#FFFFFF" />
             <Text className="font-outfit-bold text-[14px] font-bold text-white ml-2">
@@ -236,11 +236,11 @@ export const ManageCategoriesModal = ({ visible, onClose }) => {
 
           {/* Section Header: Daftar Kategori */}
           <View className="flex-row items-center justify-between mx-5 mt-5 mb-2.5">
-            <Text className="font-outfit-bold text-[16px] font-bold text-slate-900">
+            <Text className="font-outfit-bold text-[16px] font-bold text-slate-900 dark:text-slate-50">
               Daftar Kategori
             </Text>
-            <View className="bg-emerald-50 border border-emerald-100 px-2.5 py-0.5 rounded-full">
-              <Text className="font-inter-bold text-[11px] font-bold text-[#006A4E]">
+            <View className="bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-100 dark:border-emerald-800 px-2.5 py-0.5 rounded-full">
+              <Text className="font-inter-bold text-[11px] font-bold text-brand dark:text-emerald-300">
                 {currentList.length} Kategori
               </Text>
             </View>
@@ -260,7 +260,7 @@ export const ManageCategoriesModal = ({ visible, onClose }) => {
             currentList.map((item) => (
               <View
                 key={item.id}
-                className="bg-white rounded-[20px] px-4 py-3 mx-5 mb-2 border border-slate-100 flex-row items-center justify-between shadow-2xs"
+                className="bg-white dark:bg-slate-900 rounded-[20px] px-4 py-3 mx-5 mb-2 border border-slate-100 dark:border-slate-800 flex-row items-center justify-between shadow-2xs"
               >
                 <View className="flex-1 mr-3">
                   <View className="flex-row items-center">
@@ -270,7 +270,7 @@ export const ManageCategoriesModal = ({ visible, onClose }) => {
                       }`}
                     />
                     <Text
-                      className="font-outfit-bold text-[15px] font-bold text-slate-900 flex-1"
+                      className="font-outfit-bold text-[15px] font-bold text-slate-900 dark:text-slate-50 flex-1"
                       numberOfLines={1}
                       ellipsizeMode="tail"
                     >
@@ -291,16 +291,20 @@ export const ManageCategoriesModal = ({ visible, onClose }) => {
                   <TouchableOpacity
                     onPress={() => setEditingCategory(item)}
                     activeOpacity={0.7}
-                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Ubah kategori ${item.name}`}
+                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                     className="p-1.5 mr-1"
                   >
-                    <Ionicons name="pencil-outline" size={18} color="#475569" />
+                    <Ionicons name="pencil-outline" size={18} color={isDark ? '#CBD5E1' : '#475569'} />
                   </TouchableOpacity>
 
                   <TouchableOpacity
                     onPress={() => handleDeletePress(item)}
                     activeOpacity={0.7}
-                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Hapus kategori ${item.name}`}
+                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                     className="p-1.5"
                   >
                     <Ionicons name="trash-outline" size={18} color="#E11D48" />
@@ -347,16 +351,16 @@ export const ManageCategoriesModal = ({ visible, onClose }) => {
           onRequestClose={() => setCannotDeleteWarning(false)}
         >
           <View className="flex-1 bg-slate-900/55 items-center justify-center p-6">
-            <View className="bg-white rounded-[24px] p-6 w-full max-w-[360px] items-center shadow-2xl border border-slate-100">
-              <View className="w-12 h-12 rounded-full bg-amber-50 border border-amber-100 items-center justify-center mb-3.5">
-                <Ionicons name="warning" size={26} color="#D97706" />
+            <View className="bg-white dark:bg-slate-900 rounded-[24px] p-6 w-full max-w-[360px] items-center shadow-2xl border border-slate-100 dark:border-slate-800">
+              <View className="w-12 h-12 rounded-full bg-amber-50 dark:bg-amber-950/60 border border-amber-100 dark:border-amber-800 items-center justify-center mb-3.5">
+                <Ionicons name="warning" size={26} color={isDark ? '#FBBF24' : '#D97706'} />
               </View>
 
-              <Text className="font-outfit-bold text-[17px] font-bold text-slate-900 text-center mb-1.5">
+              <Text className="font-outfit-bold text-[17px] font-bold text-slate-900 dark:text-slate-50 text-center mb-1.5">
                 Tidak Bisa Menghapus
               </Text>
 
-              <Text className="font-outfit text-[13px] text-slate-500 text-center leading-relaxed mb-5">
+              <Text className="font-outfit text-[13px] text-slate-500 dark:text-slate-400 text-center leading-relaxed mb-5">
                 Kamu membutuhkan minimal 1 kategori{' '}
                 {activeTab === 'expense' ? 'pengeluaran' : 'pemasukan'} aktif.
                 Silakan tambahkan kategori lain terlebih dahulu jika ingin
@@ -366,7 +370,7 @@ export const ManageCategoriesModal = ({ visible, onClose }) => {
               <TouchableOpacity
                 onPress={() => setCannotDeleteWarning(false)}
                 activeOpacity={0.85}
-                className="bg-[#006A4E] active:bg-[#00523C] py-3 px-6 rounded-xl w-full items-center"
+                className="bg-brand active:bg-brand-pressed py-3 px-6 rounded-xl w-full items-center"
               >
                 <Text className="font-outfit-bold text-[14px] font-bold text-white">
                   Saya Mengerti
@@ -384,16 +388,16 @@ export const ManageCategoriesModal = ({ visible, onClose }) => {
           onRequestClose={() => !isDeleting && setCategoryToDelete(null)}
         >
           <View className="flex-1 bg-slate-900/55 items-center justify-center p-6">
-            <View className="bg-white rounded-[24px] p-6 w-full max-w-[360px] shadow-2xl border border-slate-100">
-              <View className="w-12 h-12 rounded-full bg-rose-50 border border-rose-100 items-center justify-center self-center mb-3.5">
-                <Ionicons name="trash-outline" size={24} color="#E11D48" />
+            <View className="bg-white dark:bg-slate-900 rounded-[24px] p-6 w-full max-w-[360px] shadow-2xl border border-slate-100 dark:border-slate-800">
+              <View className="w-12 h-12 rounded-full bg-rose-50 dark:bg-rose-950/60 border border-rose-100 dark:border-rose-800 items-center justify-center self-center mb-3.5">
+                <Ionicons name="trash-outline" size={24} color={isDark ? '#FB7185' : '#E11D48'} />
               </View>
 
-              <Text className="font-outfit-bold text-[17px] font-bold text-slate-900 text-center mb-1.5">
+              <Text className="font-outfit-bold text-[17px] font-bold text-slate-900 dark:text-slate-50 text-center mb-1.5">
                 {`Hapus Kategori "${categoryToDelete?.name || ''}"?`}
               </Text>
 
-              <Text className="font-outfit text-[13px] text-slate-500 text-center leading-relaxed mb-5">
+              <Text className="font-outfit text-[13px] text-slate-500 dark:text-slate-400 text-center leading-relaxed mb-5">
                 Kategori ini akan dinonaktifkan (soft delete).
                 {categoryToDelete?.transaction_count > 0
                   ? ` Sebanyak ${categoryToDelete.transaction_count} transaksi yang menggunakan kategori ini akan tetap aman tersimpan di riwayat.`
@@ -405,9 +409,9 @@ export const ManageCategoriesModal = ({ visible, onClose }) => {
                   onPress={() => setCategoryToDelete(null)}
                   disabled={isDeleting}
                   activeOpacity={0.8}
-                  className="flex-1 bg-slate-100 active:bg-slate-200 py-3 rounded-xl items-center justify-center"
+                  className="flex-1 bg-slate-100 dark:bg-slate-800 active:bg-slate-200 dark:active:bg-slate-700 py-3 rounded-xl items-center justify-center"
                 >
-                  <Text className="font-outfit-bold text-[14px] font-bold text-slate-600">
+                  <Text className="font-outfit-bold text-[14px] font-bold text-slate-600 dark:text-slate-200">
                     Batal
                   </Text>
                 </TouchableOpacity>
@@ -443,6 +447,18 @@ export const ManageCategoriesModal = ({ visible, onClose }) => {
           ]}
         />
       </SafeAreaView>
+  );
+
+  if (asScreen) return content;
+
+  return (
+    <Modal
+      visible={visible}
+      animationType="slide"
+      presentationStyle="pageSheet"
+      onRequestClose={onClose}
+    >
+      {content}
     </Modal>
   );
 };

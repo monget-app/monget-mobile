@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { View, Text, ScrollView, Alert, TouchableOpacity } from 'react-native';
+import { View, Text, SectionList, Alert, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { HistoryHeader } from './HistoryHeader';
@@ -22,6 +22,8 @@ import {
   summarizeTransactionMonths,
 } from '../../utils';
 import { useAppStore } from '../../store';
+import { useAdaptiveLayout } from '../../hooks';
+import { colors } from '../../theme/colors';
 
 /**
  * Helper untuk mengekstrak format 'YYYY-MM' dari nama periode (contoh: "November 2026" -> "2026-11")
@@ -70,6 +72,7 @@ export const HistoryView = ({
     categories = [],
     preferences,
   } = useAppStore();
+  const { contentContainerStyle: adaptiveContainerStyle } = useAdaptiveLayout();
   const cycleStartDay = normalizeCycleStartDay(preferences?.cycleStartDay);
 
   const [selectedPeriodYM, setSelectedPeriodYM] = useState(() => {
@@ -396,8 +399,8 @@ export const HistoryView = ({
     activeFilter,
   ]);
 
-  // 6. Pengelompokan transaksi berdasarkan tanggal secara dinamis
-  const dateGroups = useMemo(() => {
+  // 6. Pengelompokan transaksi berdasarkan tanggal secara dinamis (format SectionList)
+  const dateSections = useMemo(() => {
     const groups = {};
     filteredTransactions.forEach((tx) => {
       const txDate = tx.date ? new Date(tx.date) : new Date();
@@ -427,12 +430,12 @@ export const HistoryView = ({
           key: groupKey,
           label: groupLabel,
           sub: groupSub,
-          items: [],
+          data: [],
         };
       }
-      groups[groupKey].items.push(tx);
+      groups[groupKey].data.push(tx);
     });
-    return groups;
+    return Object.values(groups);
   }, [filteredTransactions]);
 
   const periodSummary = useMemo(
@@ -561,27 +564,19 @@ export const HistoryView = ({
     router.push('/notifications');
   };
 
-  return (
+  const listHeaderElement = (
     <>
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{
-          paddingHorizontal: 20,
-          paddingTop: showHeader ? 8 : 14,
-          paddingBottom: 36,
-        }}
-      >
-        {/* 1. Header with Badge & Title (Optional) */}
-        {showHeader && (
-          <HistoryHeader
-            onCloudPress={onCloudPress ?? handleCloudSync}
-            onNotificationPress={onNotificationPress ?? handleNotification}
-          />
-        )}
+      {/* 1. Header with Badge & Title (Optional) */}
+      {showHeader && (
+        <HistoryHeader
+          onCloudPress={onCloudPress ?? handleCloudSync}
+          onNotificationPress={onNotificationPress ?? handleNotification}
+        />
+      )}
 
-        {/* 2. Active Period Selector Card (Morphing ke Search Bar saat isSearching aktif) */}
-        <PeriodSelectorCard
-          period={selectedPeriod}
+      {/* 2. Active Period Selector Card (Morphing ke Search Bar saat isSearching aktif) */}
+      <PeriodSelectorCard
+        period={selectedPeriod}
           canStepPeriod={Boolean(selectedPeriodYM)}
           canGoPrev={canGoPrevPeriod}
           canGoNext={canGoNextPeriod}
@@ -602,8 +597,8 @@ export const HistoryView = ({
           <View className="bg-emerald-50/70 border border-emerald-200/80 rounded-2xl px-3.5 py-2.5 mb-3 shadow-2xs">
             <View className="flex-row items-center justify-between mb-1.5">
               <View className="flex-row items-center">
-                <Ionicons name="funnel" size={12} color="#006A4E" style={{ marginRight: 5 }} />
-                <Text className="text-[11px] font-outfit-bold font-bold text-[#006A4E] uppercase tracking-wider">
+                <Ionicons name="funnel" size={12} color={colors.brand} style={{ marginRight: 5 }} />
+                <Text className="text-[11px] font-outfit-bold font-bold text-brand uppercase tracking-wider">
                   Filter Aktif
                 </Text>
               </View>
@@ -624,7 +619,7 @@ export const HistoryView = ({
               {/* Chip Kategori (contoh: Makan ✕) */}
               {selectedCategoryId && (
                 <View className="bg-white border border-emerald-200 px-2.5 py-1 rounded-full flex-row items-center mr-1.5 my-0.5 shadow-2xs">
-                  <Text className="text-[12px] font-outfit-bold font-bold text-[#006A4E] mr-1.5">
+                  <Text className="text-[12px] font-outfit-bold font-bold text-brand mr-1.5">
                     {categories.find((c) => c.id === selectedCategoryId)?.name || 'Kategori'}
                   </Text>
                   <TouchableOpacity
@@ -632,7 +627,7 @@ export const HistoryView = ({
                     hitSlop={6}
                     activeOpacity={0.7}
                   >
-                    <Ionicons name="close-circle" size={14} color="#006A4E" />
+                    <Ionicons name="close-circle" size={14} color={colors.brand} />
                   </TouchableOpacity>
                 </View>
               )}
@@ -640,7 +635,7 @@ export const HistoryView = ({
               {/* Chip Periode */}
               {Boolean(selectedPeriodYM) && (
                 <View className="bg-white border border-emerald-200 px-2.5 py-1 rounded-full flex-row items-center mr-1.5 my-0.5 shadow-2xs">
-                  <Text className="text-[12px] font-outfit-bold font-bold text-[#006A4E] mr-1.5">
+                  <Text className="text-[12px] font-outfit-bold font-bold text-brand mr-1.5">
                     {cycleStartDay > 1
                       ? selectedPeriod
                       : formatShortPeriod(selectedPeriod)}
@@ -650,7 +645,7 @@ export const HistoryView = ({
                     hitSlop={6}
                     activeOpacity={0.7}
                   >
-                    <Ionicons name="close-circle" size={14} color="#006A4E" />
+                    <Ionicons name="close-circle" size={14} color={colors.brand} />
                   </TouchableOpacity>
                 </View>
               )}
@@ -658,7 +653,7 @@ export const HistoryView = ({
               {/* Chip Tipe Transaksi (contoh: Pengeluaran ✕) */}
               {activeFilter !== 'semua' && (
                 <View className="bg-white border border-emerald-200 px-2.5 py-1 rounded-full flex-row items-center mr-1.5 my-0.5 shadow-2xs">
-                  <Text className="text-[12px] font-outfit-bold font-bold text-[#006A4E] mr-1.5">
+                  <Text className="text-[12px] font-outfit-bold font-bold text-brand mr-1.5">
                     {activeFilter === 'pengeluaran'
                       ? 'Pengeluaran'
                       : activeFilter === 'pemasukan'
@@ -672,7 +667,7 @@ export const HistoryView = ({
                     hitSlop={6}
                     activeOpacity={0.7}
                   >
-                    <Ionicons name="close-circle" size={14} color="#006A4E" />
+                    <Ionicons name="close-circle" size={14} color={colors.brand} />
                   </TouchableOpacity>
                 </View>
               )}
@@ -680,7 +675,7 @@ export const HistoryView = ({
               {/* Chip Dompet */}
               {selectedWalletId && (
                 <View className="bg-white border border-emerald-200 px-2.5 py-1 rounded-full flex-row items-center mr-1.5 my-0.5 shadow-2xs">
-                  <Text className="text-[12px] font-outfit-bold font-bold text-[#006A4E] mr-1.5">
+                  <Text className="text-[12px] font-outfit-bold font-bold text-brand mr-1.5">
                     {wallets.find((w) => w.id === selectedWalletId)?.name || 'Dompet'}
                   </Text>
                   <TouchableOpacity
@@ -688,7 +683,7 @@ export const HistoryView = ({
                     hitSlop={6}
                     activeOpacity={0.7}
                   >
-                    <Ionicons name="close-circle" size={14} color="#006A4E" />
+                    <Ionicons name="close-circle" size={14} color={colors.brand} />
                   </TouchableOpacity>
                 </View>
               )}
@@ -711,35 +706,51 @@ export const HistoryView = ({
           onSelectFilter={handleSelectTabFilter}
           counts={tabCounts}
         />
+    </>
+  );
 
-        {/* 5. Daftar Transaksi Dikelompokkan Tanggal (Live SQLite via Zustand) */}
-        {Object.values(dateGroups).map((group) => (
-          <View key={group.key} className="mb-3">
-            <View className="flex-row items-center justify-between mb-2.5">
-              <Text className="font-outfit-bold text-[12px] font-bold text-slate-500 tracking-wider uppercase">
-                {group.label}
-              </Text>
-              <Text className="font-outfit-medium text-[12px] text-slate-500">
-                {group.sub}
-              </Text>
-            </View>
-            {group.items.map((item) => (
-              <TransactionHistoryCard
-                key={item.id}
-                title={item.title}
-                category={item.category}
-                amount={item.amount}
-                isExpense={item.isExpense}
-                isTransfer={item.isTransfer}
-                isSynced={item.isSynced}
-                onPress={() => onTransactionPress && onTransactionPress(item.rawTx || item)}
-              />
-            ))}
+  return (
+    <>
+      <SectionList
+        sections={dateSections}
+        keyExtractor={(item) => String(item.id)}
+        showsVerticalScrollIndicator={false}
+        stickySectionHeadersEnabled={false}
+        keyboardShouldPersistTaps="handled"
+        initialNumToRender={15}
+        maxToRenderPerBatch={15}
+        windowSize={7}
+        contentContainerStyle={[
+          {
+            paddingHorizontal: 20,
+            paddingTop: showHeader ? 8 : 14,
+            paddingBottom: 36,
+          },
+          adaptiveContainerStyle,
+        ]}
+        ListHeaderComponent={listHeaderElement}
+        renderSectionHeader={({ section }) => (
+          <View className="flex-row items-center justify-between mb-2.5 mt-1">
+            <Text className="font-outfit-bold text-[12px] font-bold text-slate-500 tracking-wider uppercase">
+              {section.label}
+            </Text>
+            <Text className="font-outfit-medium text-[12px] text-slate-500">
+              {section.sub}
+            </Text>
           </View>
-        ))}
-
-        {/* Empty State when filter or search yields 0 items */}
-        {filteredTransactions.length === 0 && (
+        )}
+        renderItem={({ item }) => (
+          <TransactionHistoryCard
+            title={item.title}
+            category={item.category}
+            amount={item.amount}
+            isExpense={item.isExpense}
+            isTransfer={item.isTransfer}
+            isSynced={item.isSynced}
+            onPress={() => onTransactionPress && onTransactionPress(item.rawTx || item)}
+          />
+        )}
+        ListEmptyComponent={
           <EmptyState
             className="my-6"
             icon={searchQuery || hasActiveFilters ? 'search-outline' : 'receipt-outline'}
@@ -750,8 +761,8 @@ export const HistoryView = ({
                 : 'Catatan transaksimu pada periode ini akan tampil di sini.'
             }
           />
-        )}
-      </ScrollView>
+        }
+      />
 
       {/* 6b. Bottom Sheet Pemilih Periode */}
       <PeriodPickerBottomSheet

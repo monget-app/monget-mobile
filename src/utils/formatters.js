@@ -2,6 +2,7 @@
  * Utilities for formatting numbers, currency, and dates consistently across MonGet.
  */
 import { getCycleYearMonthForDate } from './period';
+import { colors } from '../theme/colors';
 
 /**
  * Formats a number or numeric string to Indonesian Rupiah.
@@ -63,7 +64,7 @@ export const getSyncStatusIcon = ({ isLoggedIn = false, isSynced = false } = {})
   if (!isSynced) {
     return { name: 'cloud-upload-outline', color: '#D97706' };
   }
-  return { name: 'cloud-done-outline', color: '#059669' };
+  return { name: 'cloud-done-outline', color: colors.primary };
 };
 
 /**

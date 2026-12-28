@@ -20,7 +20,7 @@ export const MonthlySummaryBanner = ({
   const displayLabel = label || 'Keuangan Bulan Ini';
 
   return (
-    <View className="bg-white rounded-[22px] p-4 border border-slate-100 shadow-sm mb-3.5">
+    <View className="bg-white dark:bg-slate-900 rounded-[22px] p-4 border border-slate-100 dark:border-slate-800 shadow-sm mb-3.5">
       {/* 1. Baris Atas: Label Periode / Filter Dinamis & Keuangan Bulan Ini */}
       <View className="mb-1">
         <Text
@@ -32,7 +32,7 @@ export const MonthlySummaryBanner = ({
         </Text>
         <Text
           className={`font-inter-bold text-[24px] font-bold tracking-tight mt-0.5 ${
-            isNetPositive ? 'text-slate-900' : 'text-rose-600'
+            isNetPositive ? 'text-slate-900 dark:text-slate-50' : 'text-rose-600 dark:text-rose-400'
           }`}
         >
           {isNetPositive ? '+' : '-'}Rp {formatRupiah(Math.abs(netCashFlow), false)}
@@ -40,7 +40,7 @@ export const MonthlySummaryBanner = ({
       </View>
 
       {/* 2. Baris Bawah: Dua Kolom Ramping Pemasukan & Pengeluaran */}
-      <View className="flex-row items-center justify-between pt-3 mt-2.5 border-t border-slate-100">
+      <View className="flex-row items-center justify-between pt-3 mt-2.5 border-t border-slate-100 dark:border-slate-800">
         {/* Kolom Pemasukan */}
         <View className="flex-1 pr-2">
           <View className="flex-row items-center mb-0.5">

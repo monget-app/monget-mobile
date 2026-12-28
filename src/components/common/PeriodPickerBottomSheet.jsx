@@ -7,6 +7,7 @@ import {
   TouchableWithoutFeedback,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useColorScheme } from 'nativewind';
 import {
   MONTH_NAMES_ID,
   MONTH_SHORT_NAMES_ID,
@@ -15,6 +16,7 @@ import {
   getPeriodRange,
   getPeriodRangeByYearMonth,
 } from '../../utils';
+import { colors } from '../../theme/colors';
 
 const MONTH_ROWS = [
   [0, 1, 2],
@@ -36,6 +38,9 @@ const PeriodPickerContent = ({
   onSelectPeriod,
   onClose,
 }) => {
+  const { colorScheme } = useColorScheme();
+  const isDark = colorScheme === 'dark';
+
   const initialYear = useMemo(() => {
     if (selectedYearMonth && /^\d{4}-\d{2}$/.test(selectedYearMonth)) {
       return parseInt(selectedYearMonth.slice(0, 4), 10);
@@ -79,23 +84,23 @@ const PeriodPickerContent = ({
     <TouchableWithoutFeedback onPress={onClose}>
       <View className="flex-1 justify-end bg-slate-900/50">
         <TouchableWithoutFeedback onPress={() => {}}>
-          <View className="bg-white rounded-t-[28px] px-6 pt-4 pb-8 shadow-2xl border-t border-slate-100">
+          <View className="bg-white dark:bg-slate-900 rounded-t-[28px] px-6 pt-4 pb-8 shadow-2xl border-t border-slate-100 dark:border-slate-800">
             {/* Drag Handle Indicator */}
-            <View className="w-10 h-1.5 bg-slate-200 rounded-full self-center mb-4" />
+            <View className="w-10 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full self-center mb-4" />
 
             {/* Header */}
             <View className="flex-row items-center justify-between mb-4">
               <View className="flex-1 pr-3">
-                <Text className="font-outfit-bold text-[18px] font-bold text-slate-900">
+                <Text className="font-outfit-bold text-[18px] font-bold text-slate-900 dark:text-slate-50">
                   {title}
                 </Text>
                 {Boolean(subtitle) && (
-                  <Text className="font-outfit text-[12px] text-slate-500 mt-0.5">
+                  <Text className="font-outfit text-[12px] text-slate-500 dark:text-slate-400 mt-0.5">
                     {subtitle}
                   </Text>
                 )}
                 {cycleStartDay > 1 && (
-                  <Text className="font-inter text-[11px] text-[#006A4E] mt-1">
+                  <Text className="font-inter text-[11px] text-brand dark:text-emerald-400 mt-1">
                     Mengikuti siklus mulai Tgl {cycleStartDay} setiap bulan
                   </Text>
                 )}
@@ -104,9 +109,12 @@ const PeriodPickerContent = ({
               <TouchableOpacity
                 activeOpacity={0.7}
                 onPress={onClose}
-                className="w-8 h-8 rounded-full bg-slate-100 items-center justify-center active:bg-slate-200"
+                accessibilityRole="button"
+                accessibilityLabel="Tutup"
+                hitSlop={10}
+                className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 items-center justify-center active:bg-slate-200 dark:active:bg-slate-700"
               >
-                <Ionicons name="close" size={18} color="#64748B" />
+                <Ionicons name="close" size={18} color={isDark ? '#CBD5E1' : '#64748B'} />
               </TouchableOpacity>
             </View>
 
@@ -122,28 +130,28 @@ const PeriodPickerContent = ({
                 }}
                 className={`px-4 py-3 rounded-2xl border flex-row items-center justify-between mb-4 ${
                   isAllSelected
-                    ? 'bg-emerald-50/70 border-[#006A4E]'
-                    : 'bg-white border-slate-200/80 active:bg-slate-50'
+                    ? 'bg-emerald-50/70 dark:bg-emerald-950/50 border-brand dark:border-emerald-500'
+                    : 'bg-white dark:bg-slate-800/70 border-slate-200/80 dark:border-slate-700 active:bg-slate-50 dark:active:bg-slate-800'
                 }`}
               >
                 <View className="flex-row items-center flex-1 mr-3">
                   <View
                     className={`w-9 h-9 rounded-xl items-center justify-center mr-3 ${
                       isAllSelected
-                        ? 'bg-emerald-100/80 border border-emerald-200/70'
-                        : 'bg-slate-50 border border-slate-200/60'
+                        ? 'bg-emerald-100/80 dark:bg-emerald-950/80 border border-emerald-200/70 dark:border-emerald-800'
+                        : 'bg-slate-50 dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700'
                     }`}
                   >
                     <Ionicons
                       name="albums-outline"
                       size={18}
-                      color={isAllSelected ? '#006A4E' : '#64748B'}
+                      color={isAllSelected ? (isDark ? '#34D399' : colors.brand) : (isDark ? '#94A3B8' : '#64748B')}
                     />
                   </View>
                   <View className="flex-1">
                     <Text
                       className={`font-outfit-bold text-[14px] font-bold ${
-                        isAllSelected ? 'text-[#006A4E]' : 'text-slate-900'
+                        isAllSelected ? 'text-brand dark:text-emerald-300' : 'text-slate-900 dark:text-slate-100'
                       }`}
                     >
                       Semua Periode
@@ -157,31 +165,31 @@ const PeriodPickerContent = ({
                 </View>
 
                 {isAllSelected ? (
-                  <Ionicons name="checkmark-circle" size={20} color="#006A4E" />
+                  <Ionicons name="checkmark-circle" size={20} color={isDark ? '#34D399' : colors.brand} />
                 ) : (
-                  <View className="w-5 h-5 rounded-full border border-slate-300 bg-white" />
+                  <View className="w-5 h-5 rounded-full border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900" />
                 )}
               </TouchableOpacity>
             )}
 
             {/* Year Stepper Bar (Skalabel untuk data bertahun-tahun) */}
-            <View className="flex-row items-center justify-between bg-slate-50 border border-slate-200/80 rounded-2xl p-1.5 mb-3">
+            <View className="flex-row items-center justify-between bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 rounded-2xl p-1.5 mb-3">
               <TouchableOpacity
                 activeOpacity={0.7}
                 disabled={!canGoPrev}
                 onPress={() => setDisplayYear((y) => Math.max(minYear, y - 1))}
-                className={`w-9 h-9 rounded-xl bg-white border border-slate-200/70 items-center justify-center ${
-                  !canGoPrev ? 'opacity-35' : 'active:bg-slate-100'
+                className={`w-9 h-9 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-700 items-center justify-center ${
+                  !canGoPrev ? 'opacity-35' : 'active:bg-slate-100 dark:active:bg-slate-800'
                 }`}
               >
-                <Ionicons name="chevron-back" size={18} color="#334155" />
+                <Ionicons name="chevron-back" size={18} color={isDark ? '#CBD5E1' : '#334155'} />
               </TouchableOpacity>
 
               <View className="items-center">
-                <Text className="font-inter-bold text-[15px] font-bold text-slate-900">
+                <Text className="font-inter-bold text-[15px] font-bold text-slate-900 dark:text-slate-50">
                   {displayYear}
                 </Text>
-                <Text className="font-inter text-[10.5px] text-slate-400">
+                <Text className="font-inter text-[11px] text-slate-400">
                   {yearTotalCount > 0
                     ? `${yearTotalCount} transaksi`
                     : 'Belum ada transaksi'}
@@ -192,11 +200,11 @@ const PeriodPickerContent = ({
                 activeOpacity={0.7}
                 disabled={!canGoNext}
                 onPress={() => setDisplayYear((y) => Math.min(maxYear, y + 1))}
-                className={`w-9 h-9 rounded-xl bg-white border border-slate-200/70 items-center justify-center ${
-                  !canGoNext ? 'opacity-35' : 'active:bg-slate-100'
+                className={`w-9 h-9 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-700 items-center justify-center ${
+                  !canGoNext ? 'opacity-35' : 'active:bg-slate-100 dark:active:bg-slate-800'
                 }`}
               >
-                <Ionicons name="chevron-forward" size={18} color="#334155" />
+                <Ionicons name="chevron-forward" size={18} color={isDark ? '#CBD5E1' : '#334155'} />
               </TouchableOpacity>
             </View>
 
@@ -231,16 +239,21 @@ const PeriodPickerContent = ({
                         key={ym}
                         activeOpacity={0.75}
                         onPress={() => handleSelectMonth(monthIdx)}
+                        accessibilityRole="button"
+                        accessibilityLabel={
+                          rangeSubText ? `${titleText}, ${rangeSubText}` : titleText
+                        }
+                        accessibilityState={{ selected: isSelected }}
                         className={`flex-1 relative ${
                           isCustomCycle ? 'min-h-[66px] py-2' : 'min-h-[54px] py-2.5'
                         } px-1.5 rounded-2xl border items-center justify-center ${
                           isSelected
-                            ? 'bg-[#006A4E] border-[#006A4E]'
+                            ? 'bg-brand border-brand'
                             : isActiveCycle
-                            ? 'bg-emerald-50/45 border-[#059669]/65 active:bg-emerald-50'
+                            ? 'bg-emerald-50/45 dark:bg-emerald-950/40 border-[#059669]/65 dark:border-emerald-500/70 active:bg-emerald-50 dark:active:bg-emerald-950/60'
                             : count > 0
-                            ? 'bg-white border-slate-200/90 active:bg-slate-50'
-                            : 'bg-slate-50/70 border-slate-200/60 active:bg-slate-100'
+                            ? 'bg-white dark:bg-slate-800 border-slate-200/90 dark:border-slate-700 active:bg-slate-50 dark:active:bg-slate-700'
+                            : 'bg-slate-50/70 dark:bg-slate-800/40 border-slate-200/60 dark:border-slate-800 active:bg-slate-100 dark:active:bg-slate-800'
                         }`}
                       >
                         {isActiveCycle && (
@@ -256,8 +269,8 @@ const PeriodPickerContent = ({
                             isSelected
                               ? 'text-white'
                               : isActiveCycle || count > 0
-                              ? 'text-slate-800'
-                              : 'text-slate-400'
+                              ? 'text-slate-800 dark:text-slate-100'
+                              : 'text-slate-400 dark:text-slate-500'
                           }`}
                         >
                           {titleText}
@@ -265,14 +278,14 @@ const PeriodPickerContent = ({
                         {Boolean(rangeSubText) && (
                           <Text
                             numberOfLines={1}
-                            className={`font-inter text-[10px] mt-0.5 ${
+                            className={`font-inter text-[11px] mt-0.5 ${
                               isSelected
                                 ? 'text-emerald-100'
                                 : isActiveCycle
-                                ? 'text-[#047857]'
+                                ? 'text-[#047857] dark:text-emerald-300'
                                 : count > 0
-                                ? 'text-slate-500'
-                                : 'text-slate-400'
+                                ? 'text-slate-500 dark:text-slate-400'
+                                : 'text-slate-400 dark:text-slate-500'
                             }`}
                           >
                             {rangeSubText}
@@ -281,10 +294,10 @@ const PeriodPickerContent = ({
                         {(count > 0 || isActiveCycle) && (
                           <Text
                             numberOfLines={1}
-                            className={`font-inter text-[10px] mt-0.5 ${
+                            className={`font-inter text-[11px] mt-0.5 ${
                               isSelected
                                 ? 'text-emerald-200 font-semibold'
-                                : 'text-[#059669] font-medium'
+                                : 'text-[#059669] dark:text-emerald-400 font-medium'
                             }`}
                           >
                             {count > 0 ? `${count} catatan` : 'Periode aktif'}

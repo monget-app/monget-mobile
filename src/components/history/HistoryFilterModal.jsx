@@ -8,6 +8,8 @@ import {
   ScrollView,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useColorScheme } from 'nativewind';
+import { colors } from '../../theme/colors';
 
 const sortOptions = [
   { id: 'newest', label: 'Terbaru', icon: 'time-outline' },
@@ -31,6 +33,9 @@ const FilterSheetContent = ({
   onApply,
   onReset,
 }) => {
+  const { colorScheme } = useColorScheme();
+  const isDark = colorScheme === 'dark';
+
   // Sesuaikan kategori yang tampil dengan tab riwayat yang sedang aktif:
   // - Tab Transfer: Mutasi transfer antar-dompet tidak memiliki kategori pengeluaran/pemasukan
   // - Tab Pengeluaran: Sembunyikan kategori Pemasukan
@@ -117,14 +122,14 @@ const FilterSheetContent = ({
   const incomeCategories = categories.filter((c) => c.type === 'income');
 
   return (
-    <View className="bg-white rounded-t-[32px] px-5 pt-3 pb-8 shadow-2xl max-h-[85%]">
+    <View className="bg-white dark:bg-slate-900 border-t border-transparent dark:border-slate-800 rounded-t-[32px] px-5 pt-3 pb-8 shadow-2xl max-h-[85%]">
       {/* Drag Handle Indicator */}
-      <View className="w-12 h-1.5 bg-slate-200 rounded-full self-center mb-3" />
+      <View className="w-12 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full self-center mb-3" />
 
       {/* Header */}
-      <View className="flex-row items-center justify-between pb-3 border-b border-slate-100 mb-4">
+      <View className="flex-row items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 mb-4">
         <View>
-          <Text className="text-[17px] font-outfit-bold font-bold text-slate-900">
+          <Text className="text-[17px] font-outfit-bold font-bold text-slate-900 dark:text-slate-50">
             Filter Lanjutan
           </Text>
           <Text className="text-[12px] font-outfit text-slate-400 mt-0.5">
@@ -135,16 +140,16 @@ const FilterSheetContent = ({
         <TouchableOpacity
           onPress={onClose}
           hitSlop={8}
-          className="w-8 h-8 rounded-full bg-slate-100 items-center justify-center"
+          className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 active:bg-slate-200 dark:active:bg-slate-700 items-center justify-center"
         >
-          <Ionicons name="close" size={18} color="#64748B" />
+          <Ionicons name="close" size={18} color={isDark ? '#CBD5E1' : '#64748B'} />
         </TouchableOpacity>
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} className="mb-4">
         {/* 1. Filter Dompet */}
         <View className="mb-5">
-          <Text className="text-[12px] font-outfit-bold font-bold text-slate-500 uppercase tracking-wider mb-2.5">
+          <Text className="text-[12px] font-outfit-bold font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2.5">
             {isTransferTab ? 'Dompet Asal / Terkait' : 'Dompet / Sumber Dana'}
           </Text>
           <View className="flex-row flex-wrap gap-2">
@@ -153,15 +158,15 @@ const FilterSheetContent = ({
               onPress={() => setDraftWalletId(null)}
               className={`px-3.5 py-2 rounded-xl border ${
                 draftWalletId === null
-                  ? 'bg-[#006A4E] border-[#006A4E]'
-                  : 'bg-slate-50 border-slate-200/80 active:bg-slate-100'
+                  ? 'bg-brand border-brand'
+                  : 'bg-slate-50 dark:bg-slate-800 border-slate-200/80 dark:border-slate-700 active:bg-slate-100 dark:active:bg-slate-700'
               }`}
             >
               <Text
                 className={`text-[12px] font-outfit-medium ${
                   draftWalletId === null
                     ? 'text-white font-semibold'
-                    : 'text-slate-700'
+                    : 'text-slate-700 dark:text-slate-200'
                 }`}
               >
                 Semua Dompet
@@ -177,15 +182,15 @@ const FilterSheetContent = ({
                   onPress={() => setDraftWalletId(w.id)}
                   className={`px-3.5 py-2 rounded-xl border ${
                     isSelected
-                      ? 'bg-[#006A4E] border-[#006A4E]'
-                      : 'bg-slate-50 border-slate-200/80 active:bg-slate-100'
+                      ? 'bg-brand border-brand'
+                      : 'bg-slate-50 dark:bg-slate-800 border-slate-200/80 dark:border-slate-700 active:bg-slate-100 dark:active:bg-slate-700'
                   }`}
                 >
                   <Text
                     className={`text-[12px] font-outfit-medium ${
                       isSelected
                         ? 'text-white font-semibold'
-                        : 'text-slate-700'
+                        : 'text-slate-700 dark:text-slate-200'
                     }`}
                   >
                     {w.name}
@@ -198,15 +203,15 @@ const FilterSheetContent = ({
 
         {/* 2. Filter Kategori (Jika tab Transfer aktif, tampilkan info mutasi antar-dompet) */}
         {isTransferTab ? (
-          <View className="mb-5 bg-slate-50 border border-slate-200/80 rounded-2xl p-4 flex-row items-center">
-            <View className="w-9 h-9 rounded-full bg-emerald-50 border border-emerald-200/60 items-center justify-center mr-3">
-              <Ionicons name="swap-horizontal" size={18} color="#006A4E" />
+          <View className="mb-5 bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700 rounded-2xl p-4 flex-row items-center">
+            <View className="w-9 h-9 rounded-full bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200/60 dark:border-emerald-800 items-center justify-center mr-3">
+              <Ionicons name="swap-horizontal" size={18} color={isDark ? '#34D399' : colors.brand} />
             </View>
             <View className="flex-1">
-              <Text className="text-[13px] font-outfit-bold font-bold text-slate-800">
+              <Text className="text-[13px] font-outfit-bold font-bold text-slate-800 dark:text-slate-100">
                 Mutasi Transfer Antar-Dompet
               </Text>
-              <Text className="text-[11px] font-outfit text-slate-500 mt-0.5 leading-relaxed">
+              <Text className="text-[11px] font-outfit text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">
                 Transaksi transfer tidak menggunakan kategori pengeluaran maupun pemasukan. Anda dapat memfilter dompet asal/tujuan di atas dan urutan nominal di bawah.
               </Text>
             </View>
@@ -214,21 +219,21 @@ const FilterSheetContent = ({
         ) : (
           <View className="mb-5">
             <View className="flex-row items-center justify-between mb-2.5">
-              <Text className="text-[12px] font-outfit-bold font-bold text-slate-500 uppercase tracking-wider">
+              <Text className="text-[12px] font-outfit-bold font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                 Kategori Transaksi
               </Text>
               {activeTabType === 'pengeluaran' && (
-                <View className="bg-rose-50 px-2 py-0.5 rounded-md border border-rose-100 flex-row items-center">
+                <View className="bg-rose-50 dark:bg-rose-950/60 px-2 py-0.5 rounded-md border border-rose-100 dark:border-rose-800 flex-row items-center">
                   <View className="w-1.5 h-1.5 rounded-full bg-rose-500 mr-1" />
-                  <Text className="text-[10px] font-outfit-medium text-rose-700">
+                  <Text className="text-[11px] font-outfit-medium text-rose-700 dark:text-rose-300">
                     Tab: Pengeluaran
                   </Text>
                 </View>
               )}
               {activeTabType === 'pemasukan' && (
-                <View className="bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-100 flex-row items-center">
+                <View className="bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-md border border-emerald-100 dark:border-emerald-800 flex-row items-center">
                   <View className="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1" />
-                  <Text className="text-[10px] font-outfit-medium text-[#006A4E]">
+                  <Text className="text-[11px] font-outfit-medium text-brand dark:text-emerald-300">
                     Tab: Pemasukan
                   </Text>
                 </View>
@@ -242,15 +247,15 @@ const FilterSheetContent = ({
                 onPress={() => setDraftCategoryId(null)}
                 className={`px-3.5 py-2 rounded-xl border ${
                   draftCategoryId === null
-                    ? 'bg-[#006A4E] border-[#006A4E]'
-                    : 'bg-slate-50 border-slate-200/80 active:bg-slate-100'
+                    ? 'bg-brand border-brand'
+                    : 'bg-slate-50 dark:bg-slate-800 border-slate-200/80 dark:border-slate-700 active:bg-slate-100 dark:active:bg-slate-700'
                 }`}
               >
                 <Text
                   className={`text-[12px] font-outfit-medium ${
                     draftCategoryId === null
                       ? 'text-white font-semibold'
-                      : 'text-slate-700'
+                      : 'text-slate-700 dark:text-slate-200'
                   }`}
                 >
                   Semua Kategori
@@ -278,8 +283,8 @@ const FilterSheetContent = ({
                         onPress={() => setDraftCategoryId(c.id)}
                         className={`px-3 py-1.5 rounded-xl border flex-row items-center ${
                           isSelected
-                            ? 'bg-[#006A4E] border-[#006A4E]'
-                            : 'bg-slate-50 border-slate-200/80 active:bg-slate-100'
+                            ? 'bg-brand border-brand'
+                            : 'bg-slate-50 dark:bg-slate-800 border-slate-200/80 dark:border-slate-700 active:bg-slate-100 dark:active:bg-slate-700'
                         }`}
                       >
                         <View
@@ -291,7 +296,7 @@ const FilterSheetContent = ({
                           className={`text-[12px] font-outfit-medium ${
                             isSelected
                               ? 'text-white font-semibold'
-                              : 'text-slate-700'
+                              : 'text-slate-700 dark:text-slate-200'
                           }`}
                         >
                           {label}
@@ -323,8 +328,8 @@ const FilterSheetContent = ({
                         onPress={() => setDraftCategoryId(c.id)}
                         className={`px-3 py-1.5 rounded-xl border flex-row items-center ${
                           isSelected
-                            ? 'bg-[#006A4E] border-[#006A4E]'
-                            : 'bg-slate-50 border-slate-200/80 active:bg-slate-100'
+                            ? 'bg-brand border-brand'
+                            : 'bg-slate-50 dark:bg-slate-800 border-slate-200/80 dark:border-slate-700 active:bg-slate-100 dark:active:bg-slate-700'
                         }`}
                       >
                         <View
@@ -336,7 +341,7 @@ const FilterSheetContent = ({
                           className={`text-[12px] font-outfit-medium ${
                             isSelected
                               ? 'text-white font-semibold'
-                              : 'text-slate-700'
+                              : 'text-slate-700 dark:text-slate-200'
                           }`}
                         >
                           {label}
@@ -352,7 +357,7 @@ const FilterSheetContent = ({
 
         {/* 3. Urutkan (Sort By) */}
         <View className="mb-2">
-          <Text className="text-[12px] font-outfit-bold font-bold text-slate-500 uppercase tracking-wider mb-2.5">
+          <Text className="text-[12px] font-outfit-bold font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2.5">
             Urutkan Berdasarkan
           </Text>
           <View className="flex-row flex-wrap gap-2">
@@ -365,21 +370,21 @@ const FilterSheetContent = ({
                   onPress={() => setDraftSortBy(opt.id)}
                   className={`px-3.5 py-2 rounded-xl flex-row items-center border ${
                     isSelected
-                      ? 'bg-[#006A4E] border-[#006A4E]'
-                      : 'bg-slate-50 border-slate-200/80 active:bg-slate-100'
+                      ? 'bg-brand border-brand'
+                      : 'bg-slate-50 dark:bg-slate-800 border-slate-200/80 dark:border-slate-700 active:bg-slate-100 dark:active:bg-slate-700'
                   }`}
                 >
                   <Ionicons
                     name={opt.icon}
                     size={14}
-                    color={isSelected ? '#FFFFFF' : '#64748B'}
+                    color={isSelected ? '#FFFFFF' : (isDark ? '#94A3B8' : '#64748B')}
                     style={{ marginRight: 6 }}
                   />
                   <Text
                     className={`text-[12px] font-outfit-medium ${
                       isSelected
                         ? 'text-white font-semibold'
-                        : 'text-slate-700'
+                        : 'text-slate-700 dark:text-slate-200'
                     }`}
                   >
                     {opt.label}
@@ -392,18 +397,18 @@ const FilterSheetContent = ({
       </ScrollView>
 
       {/* Action Buttons: Reset & Terapkan */}
-      <View className="flex-row items-center gap-x-3 pt-2 border-t border-slate-100">
+      <View className="flex-row items-center gap-x-3 pt-2 border-t border-slate-100 dark:border-slate-800">
         <TouchableOpacity
           activeOpacity={0.7}
           onPress={handleReset}
           disabled={!hasAnyActive}
           className={`flex-1 py-3 rounded-2xl items-center justify-center border ${
             hasAnyActive
-              ? 'border-slate-300 bg-slate-50 active:bg-slate-100'
-              : 'border-slate-200 bg-slate-100 opacity-50'
+              ? 'border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 active:bg-slate-100 dark:active:bg-slate-700'
+              : 'border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800/60 opacity-50'
           }`}
         >
-          <Text className="text-[14px] font-outfit-semibold font-semibold text-slate-600">
+          <Text className="text-[14px] font-outfit-semibold font-semibold text-slate-600 dark:text-slate-300">
             Reset Filter
           </Text>
         </TouchableOpacity>
@@ -411,7 +416,7 @@ const FilterSheetContent = ({
         <TouchableOpacity
           activeOpacity={0.85}
           onPress={handleApply}
-          className="flex-1 py-3 rounded-2xl items-center justify-center bg-[#006A4E] shadow-sm active:opacity-90"
+          className="flex-1 py-3 rounded-2xl items-center justify-center bg-brand shadow-sm active:opacity-90"
         >
           <Text className="text-[14px] font-outfit-bold font-bold text-white">
             Terapkan Filter

@@ -8,6 +8,7 @@ import {
   ScrollView,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useColorScheme } from 'nativewind';
 import {
   extractLocalSQLDate,
   formatPeriodLabel,
@@ -18,6 +19,7 @@ import {
 } from '../../utils';
 import { useAppStore } from '../../store';
 import { EmptyState } from '../common';
+import { colors } from '../../theme/colors';
 
 /**
  * Bottom Sheet Detail Rincian Budget Kategori
@@ -38,6 +40,8 @@ export const BudgetDetailBottomSheet = ({
   onChangeCycle,
 }) => {
   const { riwayatTransaksi, preferences } = useAppStore();
+  const { colorScheme } = useColorScheme();
+  const isDark = colorScheme === 'dark';
   const cycleStartDay = normalizeCycleStartDay(preferences?.cycleStartDay);
 
   const range = getPeriodRange(cycleStartDay, 0);
@@ -90,13 +94,13 @@ export const BudgetDetailBottomSheet = ({
 
   // Tema status: Normal (< 80%), Warning (80% - 99%), Overbudget (>= 100%)
   let statusTheme = {
-    barColor: '#059669',
-    badgeBg: 'bg-emerald-50 border-emerald-100',
-    badgeText: 'text-[#059669]',
-    stripBg: 'bg-emerald-50/70 border-emerald-100/80',
+    barColor: colors.primary,
+    badgeBg: 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-100 dark:border-emerald-800',
+    badgeText: 'text-[#059669] dark:text-emerald-300',
+    stripBg: 'bg-emerald-50/70 dark:bg-emerald-950/50 border-emerald-100/80 dark:border-emerald-800',
     stripIcon: 'time-outline',
-    stripIconColor: '#059669',
-    stripText: 'text-[#047857]',
+    stripIconColor: isDark ? '#34D399' : colors.primary,
+    stripText: 'text-[#047857] dark:text-emerald-300',
     stripMessage: `Batas aman: ${formatRupiah(safeDailyBudget)}/hari • Sisa ${remainingDays} hari`,
   };
 
@@ -104,23 +108,23 @@ export const BudgetDetailBottomSheet = ({
     const overAmount = Math.abs(remaining);
     statusTheme = {
       barColor: '#EF4444',
-      badgeBg: 'bg-rose-50 border-rose-100',
-      badgeText: 'text-rose-600',
-      stripBg: 'bg-rose-50/70 border-rose-100/80',
+      badgeBg: 'bg-rose-50 dark:bg-rose-950/60 border-rose-100 dark:border-rose-800',
+      badgeText: 'text-rose-600 dark:text-rose-400',
+      stripBg: 'bg-rose-50/70 dark:bg-rose-950/50 border-rose-100/80 dark:border-rose-800',
       stripIcon: 'alert-circle-outline',
-      stripIconColor: '#E11D48',
-      stripText: 'text-rose-700',
+      stripIconColor: isDark ? '#FB7185' : '#E11D48',
+      stripText: 'text-rose-700 dark:text-rose-300',
       stripMessage: `Melebihi budget ${formatRupiah(overAmount)} • Sisa ${remainingDays} hari`,
     };
   } else if (isWarning) {
     statusTheme = {
       barColor: '#F59E0B',
-      badgeBg: 'bg-amber-50 border-amber-100',
-      badgeText: 'text-amber-700',
-      stripBg: 'bg-amber-50/70 border-amber-100/80',
+      badgeBg: 'bg-amber-50 dark:bg-amber-950/60 border-amber-100 dark:border-amber-800',
+      badgeText: 'text-amber-700 dark:text-amber-300',
+      stripBg: 'bg-amber-50/70 dark:bg-amber-950/50 border-amber-100/80 dark:border-amber-800',
       stripIcon: 'warning-outline',
-      stripIconColor: '#D97706',
-      stripText: 'text-amber-800',
+      stripIconColor: isDark ? '#FBBF24' : '#D97706',
+      stripText: 'text-amber-800 dark:text-amber-300',
       stripMessage: `Mendekati limit! Batas aman: ${formatRupiah(safeDailyBudget)}/hari • Sisa ${remainingDays} hari`,
     };
   }
@@ -147,17 +151,17 @@ export const BudgetDetailBottomSheet = ({
       <TouchableWithoutFeedback onPress={onClose}>
         <View className="flex-1 bg-slate-900/50 justify-end">
           <TouchableWithoutFeedback>
-            <View className="bg-white rounded-t-[32px] px-5 pt-3 pb-8 shadow-2xl max-h-[90%]">
+            <View className="bg-white dark:bg-slate-900 border-t border-transparent dark:border-slate-800 rounded-t-[32px] px-5 pt-3 pb-8 shadow-2xl max-h-[90%]">
               {/* 1. Drag Handle Pill Indicator */}
-              <View className="w-12 h-1.5 bg-slate-200 rounded-full self-center mb-3" />
+              <View className="w-12 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full self-center mb-3" />
 
               {/* 2. Header: Nama Kategori + Subtitle + Action Buttons */}
-              <View className="flex-row items-center justify-between pb-3.5 mb-3 border-b border-slate-100">
+              <View className="flex-row items-center justify-between pb-3.5 mb-3 border-b border-slate-100 dark:border-slate-800">
                 <View className="flex-1 mr-2">
                   <Text
                     numberOfLines={1}
                     ellipsizeMode="tail"
-                    className="font-outfit-bold text-[20px] font-bold text-slate-900"
+                    className="font-outfit-bold text-[20px] font-bold text-slate-900 dark:text-slate-50"
                   >
                     {budget.name}
                   </Text>
@@ -174,7 +178,7 @@ export const BudgetDetailBottomSheet = ({
                       <Ionicons
                         name="chevron-down"
                         size={12}
-                        color="#006A4E"
+                        color={isDark ? '#34D399' : colors.brand}
                         style={{ marginLeft: 4, marginTop: 1 }}
                       />
                     )}
@@ -187,18 +191,18 @@ export const BudgetDetailBottomSheet = ({
                     activeOpacity={0.7}
                     onPress={() => onEdit && onEdit(budget)}
                     hitSlop={6}
-                    className="w-9 h-9 rounded-full bg-slate-100 items-center justify-center mr-2 active:bg-slate-200"
+                    className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 items-center justify-center mr-2 active:bg-slate-200 dark:active:bg-slate-700"
                   >
-                    <Ionicons name="pencil" size={16} color="#475569" />
+                    <Ionicons name="pencil" size={16} color={isDark ? '#CBD5E1' : '#475569'} />
                   </TouchableOpacity>
 
                   <TouchableOpacity
                     activeOpacity={0.7}
                     onPress={onClose}
                     hitSlop={6}
-                    className="w-9 h-9 rounded-full bg-slate-100 items-center justify-center active:bg-slate-200"
+                    className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 items-center justify-center active:bg-slate-200 dark:active:bg-slate-700"
                   >
-                    <Ionicons name="close" size={18} color="#475569" />
+                    <Ionicons name="close" size={18} color={isDark ? '#CBD5E1' : '#475569'} />
                   </TouchableOpacity>
                 </View>
               </View>
@@ -208,10 +212,10 @@ export const BudgetDetailBottomSheet = ({
                 contentContainerStyle={{ paddingBottom: 12 }}
               >
                 {/* 3. Card Status Budget & Batas Aman Harian */}
-                <View className="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm mb-4">
+                <View className="bg-white dark:bg-slate-800/70 rounded-2xl p-4 border border-slate-100 dark:border-slate-700 shadow-sm mb-4">
                   {/* Baris Atas: Sisa Saldo & Badge Persentase */}
                   <View className="flex-row items-center justify-between">
-                    <Text className="font-inter-bold text-[20px] font-bold text-slate-900">
+                    <Text className="font-inter-bold text-[20px] font-bold text-slate-900 dark:text-slate-50">
                       {isOverBudget
                         ? `Lewat ${formatRupiah(Math.abs(remaining))}`
                         : `Sisa ${formatRupiah(remaining)}`}
@@ -228,7 +232,7 @@ export const BudgetDetailBottomSheet = ({
                   </View>
 
                   {/* Progress Bar Track & Fill */}
-                  <View className="w-full h-2 rounded-full bg-slate-100 overflow-hidden my-3">
+                  <View className="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-700 overflow-hidden my-3">
                     <View
                       className="h-full rounded-full"
                       style={{
@@ -240,10 +244,10 @@ export const BudgetDetailBottomSheet = ({
 
                   {/* Terpakai vs Total Limit */}
                   <View className="flex-row items-center justify-between mb-3">
-                    <Text className="text-[12px] font-outfit text-slate-500">
+                    <Text className="text-[12px] font-outfit text-slate-500 dark:text-slate-400">
                       Terpakai {formatRupiah(spentAmount)}
                     </Text>
-                    <Text className="text-[12px] font-outfit text-slate-500">
+                    <Text className="text-[12px] font-outfit text-slate-500 dark:text-slate-400">
                       dari {formatRupiah(budgetLimit)}
                     </Text>
                   </View>
@@ -268,7 +272,7 @@ export const BudgetDetailBottomSheet = ({
 
                 {/* 4. Section: Pengeluaran Bulan Ini / Periode Ini */}
                 <View className="flex-row items-center justify-between mb-2.5">
-                  <Text className="font-outfit-bold text-[16px] font-bold text-slate-900">
+                  <Text className="font-outfit-bold text-[16px] font-bold text-slate-900 dark:text-slate-50">
                     {sectionExpenseTitle}
                   </Text>
                   {displayTransactions.length > 0 && (
@@ -277,7 +281,7 @@ export const BudgetDetailBottomSheet = ({
                       onPress={() => onViewAll && onViewAll(budget)}
                       className="py-1 px-1 -mr-1"
                     >
-                      <Text className="font-outfit-semibold text-[13px] text-[#059669]">
+                      <Text className="font-outfit-semibold text-[13px] text-[#059669] dark:text-emerald-400">
                         Lihat Semua &gt;
                       </Text>
                     </TouchableOpacity>
@@ -285,7 +289,7 @@ export const BudgetDetailBottomSheet = ({
                 </View>
 
                 {/* Kontainer Daftar Transaksi Minimalis */}
-                <View className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden mb-5">
+                <View className="bg-white dark:bg-slate-800/70 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm overflow-hidden mb-5">
                   {displayTransactions.length === 0 ? (
                     <EmptyState
                       variant="plain"
@@ -309,7 +313,7 @@ export const BudgetDetailBottomSheet = ({
                             onSelectTransaction && onSelectTransaction(tx)
                           }
                           className={`py-3.5 px-4 flex-row items-center justify-between ${
-                            !isLast ? 'border-b border-slate-100' : ''
+                            !isLast ? 'border-b border-slate-100 dark:border-slate-700' : ''
                           }`}
                         >
                           {/* Sisi Kiri: Info Transaksi Bersih */}
@@ -317,7 +321,7 @@ export const BudgetDetailBottomSheet = ({
                             <Text
                               numberOfLines={1}
                               ellipsizeMode="tail"
-                              className="font-outfit-bold text-[15px] font-bold text-slate-900"
+                              className="font-outfit-bold text-[15px] font-bold text-slate-900 dark:text-slate-50"
                             >
                               {title}
                             </Text>

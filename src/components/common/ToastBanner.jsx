@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, Animated, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppStore } from '../../store';
+import { useReduceMotion } from '../../hooks';
 
 /**
  * Global non-blocking toast pill untuk informasi status / fitur "segera hadir".
@@ -10,6 +11,7 @@ import { useAppStore } from '../../store';
  */
 export const ToastBanner = () => {
   const insets = useSafeAreaInsets();
+  const reduceMotion = useReduceMotion();
   const toast = useAppStore((state) => state.toast);
   const hideToast = useAppStore((state) => state.hideToast);
 
@@ -18,6 +20,12 @@ export const ToastBanner = () => {
 
   useEffect(() => {
     if (!toast) return undefined;
+
+    if (reduceMotion) {
+      opacityAnim.setValue(1);
+      translateYAnim.setValue(0);
+      return undefined;
+    }
 
     opacityAnim.setValue(0);
     translateYAnim.setValue(12);
@@ -39,7 +47,7 @@ export const ToastBanner = () => {
     return () => {
       anim.stop();
     };
-  }, [toast, opacityAnim, translateYAnim]);
+  }, [toast, reduceMotion, opacityAnim, translateYAnim]);
 
   if (!toast?.message) return null;
 
@@ -64,6 +72,9 @@ export const ToastBanner = () => {
         <TouchableOpacity
           activeOpacity={0.9}
           onPress={hideToast}
+          accessibilityRole="alert"
+          accessibilityLiveRegion="polite"
+          accessibilityLabel={`Tutup notifikasi: ${toast.message}`}
           className="bg-slate-900 border border-slate-800 rounded-2xl px-4 py-3 shadow-lg flex-row items-center max-w-[360px]"
         >
           <Ionicons

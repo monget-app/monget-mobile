@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { formatRupiah } from '../../utils';
+import { colors } from '../../theme/colors';
 import { EmptyState } from '../common';
 
 /**
@@ -51,7 +52,7 @@ export const WalletCardsSection = ({
     <View className={`my-3 ${className}`}>
       {/* 1. Header Bar: 'Dompetmu' + Tombol Teks 'Kelola' */}
       <View className="flex-row items-center justify-between mb-2 px-0.5">
-        <Text className="font-outfit-bold text-[18px] font-bold text-slate-900 tracking-tight">
+        <Text className="font-outfit-bold text-[18px] font-bold text-slate-900 dark:text-slate-50 tracking-tight">
           Dompetmu
         </Text>
 
@@ -59,13 +60,15 @@ export const WalletCardsSection = ({
         <TouchableOpacity
           activeOpacity={0.7}
           onPress={onManagePress}
+          accessibilityRole="button"
+          accessibilityLabel="Kelola dompet"
           hitSlop={8}
           className="flex-row items-center py-1 pl-2"
         >
-          <Text className="font-outfit-semibold text-[13px] text-[#059669] mr-0.5">
+          <Text className="font-outfit-semibold text-[13px] text-primary mr-0.5">
             Kelola
           </Text>
-          <Ionicons name="chevron-forward" size={13} color="#059669" style={{ marginTop: 1.5 }} />
+          <Ionicons name="chevron-forward" size={13} color={colors.primary} style={{ marginTop: 1.5 }} />
         </TouchableOpacity>
       </View>
 
@@ -94,6 +97,9 @@ export const WalletCardsSection = ({
               <TouchableOpacity
                 key={wallet.id}
                 activeOpacity={0.8}
+                accessibilityRole="button"
+                accessibilityLabel={`Dompet ${wallet.name}, saldo ${isBalanceHidden ? 'tersembunyi' : formatRupiah(wallet.balance || 0)}`}
+                accessibilityState={{ selected: isSelected }}
                 onPress={() => {
                   if (onSelectWallet) {
                     // Jika diklik lagi, toggle kembali ke 'semua'

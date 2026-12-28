@@ -7,8 +7,10 @@ import {
   TouchableWithoutFeedback,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useColorScheme } from 'nativewind';
 import { useAppStore } from '../../store';
 import { getPeriodRange, normalizeCycleStartDay } from '../../utils';
+import { colors } from '../../theme/colors';
 
 const DAY_ROWS = [
   [1, 2, 3, 4, 5, 6, 7],
@@ -29,6 +31,8 @@ const CycleStartContent = ({
   onSaved,
 }) => {
   const setCycleStartDay = useAppStore((state) => state.setCycleStartDay);
+  const { colorScheme } = useColorScheme();
+  const isDark = colorScheme === 'dark';
   const normalizedInitialDay = normalizeCycleStartDay(initialDay);
   const [selectedDay, setSelectedDay] = useState(normalizedInitialDay);
 
@@ -66,17 +70,17 @@ const CycleStartContent = ({
         <View className="flex-1" />
       </TouchableWithoutFeedback>
 
-      <View className="bg-white rounded-t-[28px] px-5 pt-3 pb-7 shadow-2xl border-t border-slate-100">
+      <View className="bg-white dark:bg-slate-900 rounded-t-[28px] px-5 pt-3 pb-7 shadow-2xl border-t border-slate-100 dark:border-slate-800">
         {/* Drag Handle Indicator */}
-        <View className="w-11 h-1 bg-slate-200 rounded-full self-center mb-4" />
+        <View className="w-11 h-1 bg-slate-200 dark:bg-slate-700 rounded-full self-center mb-4" />
 
         {/* Header */}
         <View className="flex-row items-center justify-between mb-4">
           <View className="flex-1 pr-3">
-            <Text className="font-outfit-bold text-[18px] font-bold text-slate-900">
+            <Text className="font-outfit-bold text-[18px] font-bold text-slate-900 dark:text-slate-50">
               Siklus Bulanan
             </Text>
-            <Text className="font-outfit text-[12.5px] text-slate-500 mt-0.5">
+            <Text className="font-outfit text-[12.5px] text-slate-500 dark:text-slate-400 mt-0.5">
               Pilih tanggal awal periode keuanganmu
             </Text>
           </View>
@@ -84,9 +88,12 @@ const CycleStartContent = ({
           <TouchableOpacity
             activeOpacity={0.7}
             onPress={onClose}
-            className="w-8 h-8 rounded-full bg-slate-100 items-center justify-center active:bg-slate-200"
+            accessibilityRole="button"
+            accessibilityLabel="Tutup"
+            hitSlop={10}
+            className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 items-center justify-center active:bg-slate-200 dark:active:bg-slate-700"
           >
-            <Ionicons name="close" size={17} color="#64748B" />
+            <Ionicons name="close" size={17} color={isDark ? '#CBD5E1' : '#64748B'} />
           </TouchableOpacity>
         </View>
 
@@ -104,15 +111,18 @@ const CycleStartContent = ({
                     key={day}
                     activeOpacity={0.75}
                     onPress={() => setSelectedDay(day)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Tanggal ${day}`}
+                    accessibilityState={{ selected: isSelected }}
                     className={`flex-1 h-11 rounded-[14px] border items-center justify-center ${
                       isSelected
-                        ? 'bg-[#006A4E] border-[#006A4E]'
-                        : 'bg-white border-slate-200/80 active:bg-slate-50'
+                        ? 'bg-brand border-brand'
+                        : 'bg-white dark:bg-slate-800 border-slate-200/80 dark:border-slate-700 active:bg-slate-50 dark:active:bg-slate-700'
                     }`}
                     style={
                       isSelected
                         ? {
-                            shadowColor: '#006A4E',
+                            shadowColor: colors.brand,
                             shadowOffset: { width: 0, height: 3 },
                             shadowOpacity: 0.25,
                             shadowRadius: 6,
@@ -131,7 +141,7 @@ const CycleStartContent = ({
                       className={`text-[13.5px] ${
                         isSelected
                           ? 'font-inter-bold font-bold text-white'
-                          : 'font-inter-semibold font-semibold text-slate-800'
+                          : 'font-inter-semibold font-semibold text-slate-800 dark:text-slate-100'
                       }`}
                     >
                       {day}
@@ -144,34 +154,34 @@ const CycleStartContent = ({
         </View>
 
         {/* Kartu Live Preview */}
-        <View className="bg-[#ECFDF5] border border-emerald-200/80 rounded-[18px] px-3.5 py-3 flex-row items-center justify-between">
+        <View className="bg-[#ECFDF5] dark:bg-emerald-950/50 border border-emerald-200/80 dark:border-emerald-800 rounded-[18px] px-3.5 py-3 flex-row items-center justify-between">
           <View
-            className="w-10 h-10 rounded-full bg-white border border-emerald-100 items-center justify-center mr-3"
+            className="w-10 h-10 rounded-full bg-white dark:bg-slate-900 border border-emerald-100 dark:border-emerald-800 items-center justify-center mr-3"
             style={{
-              shadowColor: '#006A4E',
+              shadowColor: colors.brand,
               shadowOffset: { width: 0, height: 1 },
               shadowOpacity: 0.06,
               shadowRadius: 3,
               elevation: 1,
             }}
           >
-            <Ionicons name="calendar-outline" size={18} color="#006A4E" />
+            <Ionicons name="calendar-outline" size={18} color={isDark ? '#34D399' : colors.brand} />
           </View>
 
           <View className="flex-1 pr-2">
-            <Text className="font-outfit-medium text-[11.5px] font-medium text-[#059669]">
+            <Text className="font-outfit-medium text-[11.5px] font-medium text-[#059669] dark:text-emerald-400">
               Periode aktif saat ini
             </Text>
             <Text
               numberOfLines={1}
-              className="font-inter-bold text-[14px] font-bold text-slate-900 mt-0.5"
+              className="font-inter-bold text-[14px] font-bold text-slate-900 dark:text-slate-50 mt-0.5"
             >
               {previewRange.rangeWithYearLabel}
             </Text>
           </View>
 
-          <View className="bg-emerald-100/90 border border-emerald-200/70 px-2.5 py-1 rounded-full">
-            <Text className="font-inter-bold text-[11px] font-bold text-[#006A4E]">
+          <View className="bg-emerald-100/90 dark:bg-emerald-950/80 border border-emerald-200/70 dark:border-emerald-800 px-2.5 py-1 rounded-full">
+            <Text className="font-inter-bold text-[11px] font-bold text-brand dark:text-emerald-300">
               {previewRange.totalDays} Hari
             </Text>
           </View>
@@ -185,7 +195,7 @@ const CycleStartContent = ({
             color="#64748B"
             style={{ marginTop: 1.5, marginRight: 6 }}
           />
-          <Text className="flex-1 font-outfit text-[11.5px] text-slate-500 leading-relaxed">
+          <Text className="flex-1 font-outfit text-[11.5px] text-slate-500 dark:text-slate-400 leading-relaxed">
             Jika bulan lebih pendek (mis. Februari), periode otomatis menyesuaikan ke hari terakhir bulan tersebut.
           </Text>
         </View>
@@ -196,12 +206,12 @@ const CycleStartContent = ({
           disabled={isSubmitDisabled}
           onPress={() => setShowConfirmModal(true)}
           className={`w-full py-3.5 rounded-2xl items-center justify-center ${
-            isSubmitDisabled ? 'bg-slate-200' : 'bg-[#006A4E] active:bg-[#00523C]'
+            isSubmitDisabled ? 'bg-slate-200 dark:bg-slate-800' : 'bg-brand active:bg-brand-pressed'
           }`}
           style={
             !isSubmitDisabled
               ? {
-                  shadowColor: '#006A4E',
+                  shadowColor: colors.brand,
                   shadowOffset: { width: 0, height: 4 },
                   shadowOpacity: 0.22,
                   shadowRadius: 8,
@@ -212,7 +222,7 @@ const CycleStartContent = ({
         >
           <Text
             className={`font-outfit-bold text-[14.5px] font-bold ${
-              isSubmitDisabled ? 'text-slate-400' : 'text-white'
+              isSubmitDisabled ? 'text-slate-400 dark:text-slate-500' : 'text-white'
             }`}
           >
             {isSaving ? 'Menyimpan...' : 'Simpan Pengaturan'}
@@ -231,27 +241,27 @@ const CycleStartContent = ({
             <View className="absolute inset-0" />
           </TouchableWithoutFeedback>
 
-          <View className="bg-white rounded-[24px] p-6 w-full max-w-[360px] shadow-2xl border border-slate-100">
-            <Text className="font-outfit-bold text-[17px] font-bold text-slate-900 text-center mb-2">
+          <View className="bg-white dark:bg-slate-900 rounded-[24px] p-6 w-full max-w-[360px] shadow-2xl border border-slate-100 dark:border-slate-800">
+            <Text className="font-outfit-bold text-[17px] font-bold text-slate-900 dark:text-slate-50 text-center mb-2">
               Ubah Siklus Bulanan?
             </Text>
 
-            <Text className="font-outfit text-[13px] text-slate-500 text-center leading-relaxed mb-4">
+            <Text className="font-outfit text-[13px] text-slate-500 dark:text-slate-400 text-center leading-relaxed mb-4">
               Pengelompokan periode di Budget, Riwayat, dan Analitik akan dihitung ulang otomatis tanpa menghapus atau mengubah transaksi apa pun.
             </Text>
 
             {/* Ringkasan Perbandingan Siklus Lama -> Baru */}
-            <View className="bg-[#F8FAFC] border border-slate-200/80 rounded-2xl p-3.5 mb-5 flex-row items-center justify-between">
+            <View className="bg-[#F8FAFC] dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 rounded-2xl p-3.5 mb-5 flex-row items-center justify-between">
               <View className="flex-1 items-center">
-                <Text className="font-outfit text-[10.5px] text-slate-400">
+                <Text className="font-outfit text-[11px] text-slate-400">
                   Saat Ini
                 </Text>
-                <Text className="font-inter-bold text-[14px] font-bold text-slate-700 mt-0.5">
+                <Text className="font-inter-bold text-[14px] font-bold text-slate-700 dark:text-slate-200 mt-0.5">
                   Tgl {normalizedInitialDay}
                 </Text>
                 <Text
                   numberOfLines={1}
-                  className="font-inter text-[10.5px] text-slate-400 mt-0.5"
+                  className="font-inter text-[11px] text-slate-400 mt-0.5"
                 >
                   {currentRange.compactRangeLabel}
                 </Text>
@@ -260,20 +270,20 @@ const CycleStartContent = ({
               <Ionicons
                 name="arrow-forward"
                 size={16}
-                color="#006A4E"
+                color={isDark ? '#34D399' : colors.brand}
                 style={{ marginHorizontal: 8 }}
               />
 
               <View className="flex-1 items-center">
-                <Text className="font-outfit-semibold text-[10.5px] font-semibold text-[#006A4E]">
+                <Text className="font-outfit-semibold text-[11px] font-semibold text-brand dark:text-emerald-400">
                   Baru
                 </Text>
-                <Text className="font-inter-bold text-[14px] font-bold text-[#006A4E] mt-0.5">
+                <Text className="font-inter-bold text-[14px] font-bold text-brand dark:text-emerald-400 mt-0.5">
                   Tgl {selectedDay}
                 </Text>
                 <Text
                   numberOfLines={1}
-                  className="font-inter-medium text-[10.5px] text-[#059669] mt-0.5"
+                  className="font-inter-medium text-[11px] text-[#059669] dark:text-emerald-300 mt-0.5"
                 >
                   {previewRange.compactRangeLabel}
                 </Text>
@@ -285,9 +295,9 @@ const CycleStartContent = ({
                 onPress={() => setShowConfirmModal(false)}
                 disabled={isSaving}
                 activeOpacity={0.8}
-                className="flex-1 bg-slate-100 active:bg-slate-200 py-3 rounded-xl items-center justify-center"
+                className="flex-1 bg-slate-100 dark:bg-slate-800 active:bg-slate-200 dark:active:bg-slate-700 py-3 rounded-xl items-center justify-center"
               >
-                <Text className="font-outfit-bold text-[14px] font-bold text-slate-600">
+                <Text className="font-outfit-bold text-[14px] font-bold text-slate-600 dark:text-slate-200">
                   Batal
                 </Text>
               </TouchableOpacity>
@@ -297,7 +307,7 @@ const CycleStartContent = ({
                 disabled={isSaving}
                 activeOpacity={0.85}
                 className={`flex-1 py-3 rounded-xl items-center justify-center ${
-                  isSaving ? 'bg-slate-400' : 'bg-[#006A4E] active:bg-[#00523C]'
+                  isSaving ? 'bg-slate-400' : 'bg-brand active:bg-brand-pressed'
                 }`}
               >
                 <Text className="font-outfit-bold text-[14px] font-bold text-white">

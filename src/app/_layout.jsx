@@ -1,6 +1,7 @@
 import '../../global.css';
 import React, { useState, useEffect, useCallback } from 'react';
-import { View } from 'react-native';
+import { View, Appearance } from 'react-native';
+import { useColorScheme } from 'nativewind';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -43,9 +44,65 @@ SplashScreen.preventAutoHideAsync().catch(() => {
   // Cegah unhandled rejection jika platform sudah menahannya
 });
 
+function resolveSystemScheme() {
+  if (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function'
+  ) {
+    return window.matchMedia('(prefers-color-scheme: dark)').matches
+      ? 'dark'
+      : 'light';
+  }
+  return Appearance.getColorScheme() === 'dark' ? 'dark' : 'light';
+}
+
 export default function RootLayout() {
+  const { colorScheme, setColorScheme } = useColorScheme();
+  const isDark = colorScheme === 'dark';
   const [appIsReady, setAppIsReady] = useState(false);
   const refreshHomeData = useAppStore((state) => state.refreshHomeData);
+  const themeMode = useAppStore((state) => state.preferences?.themeMode || 'system');
+
+  useEffect(() => {
+    if (typeof setColorScheme !== 'function') return undefined;
+
+    const applyScheme = (scheme) => {
+      setColorScheme(scheme === 'dark' ? 'dark' : 'light');
+    };
+
+    if (themeMode !== 'system') {
+      applyScheme(themeMode);
+      return undefined;
+    }
+
+    // Saat mode 'system', resolve eksplisit ke 'light' / 'dark' agar
+    // class CSS Tailwind (.dark) dan state JS useColorScheme() selalu 100% sinkron.
+    applyScheme(resolveSystemScheme());
+
+    const sub = Appearance.addChangeListener(({ colorScheme: next }) => {
+      applyScheme(next);
+    });
+
+    let mediaQuery;
+    let onMediaChange;
+    if (
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function'
+    ) {
+      mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+      onMediaChange = (e) => applyScheme(e.matches ? 'dark' : 'light');
+      if (typeof mediaQuery.addEventListener === 'function') {
+        mediaQuery.addEventListener('change', onMediaChange);
+      }
+    }
+
+    return () => {
+      sub?.remove?.();
+      if (mediaQuery && onMediaChange && typeof mediaQuery.removeEventListener === 'function') {
+        mediaQuery.removeEventListener('change', onMediaChange);
+      }
+    };
+  }, [themeMode, setColorScheme]);
 
   useEffect(() => {
     async function prepareApp() {
@@ -62,10 +119,6 @@ export default function RootLayout() {
 
           // Tugas 2: Inisialisasi & penarikan data awal SQLite ke Zustand
           refreshHomeData(),
-
-          // Tugas 3: Waktu tunggu minimum splash screen (1.8 detik) agar animasi,
-          // logo, dan jargon MonGet sempat terlihat jelas & dinikmati pengguna secara elegan
-          new Promise((resolve) => setTimeout(resolve, 2000)),
         ]);
 
         // Jaminan ekstra untuk Web: tunggu browser selesai men-decode seluruh font face sebelum splash ditutup
@@ -111,11 +164,11 @@ export default function RootLayout() {
   return (
     <View style={{ flex: 1 }} onLayout={onLayoutRootView}>
       <SafeAreaProvider>
-        <StatusBar style="dark" />
+        <StatusBar style={isDark ? 'light' : 'dark'} />
         <Stack
           screenOptions={{
             headerShown: false,
-            contentStyle: { backgroundColor: colors.background },
+            contentStyle: { backgroundColor: isDark ? '#020617' : colors.background },
           }}
         />
         <ToastBanner />

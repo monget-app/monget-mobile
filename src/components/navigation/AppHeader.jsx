@@ -58,7 +58,7 @@ export const AppHeader = ({
   };
 
   return (
-    <View className="bg-slate-50 border-b border-slate-100/80 px-5 py-2.5 z-20">
+    <View className="bg-canvas dark:bg-slate-950 border-b border-slate-100/80 dark:border-slate-800 px-5 py-2.5 z-20">
       {renderHeaderContent()}
     </View>
   );

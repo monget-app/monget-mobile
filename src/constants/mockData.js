@@ -1,3 +1,4 @@
+import { colors } from '../theme/colors';
 /**
  * Centralized mock data and constants for the MonGet application.
  * Sesuai skema database: tidak ada kolom icon/emoji terpisah.
@@ -98,7 +99,7 @@ export const ANALYTICS_CATEGORIES = [
     portion: '60%',
     percentage: 60,
     amount: 250000,
-    barColor: '#059669',
+    barColor: colors.primary,
   },
   {
     id: 'hiburan',

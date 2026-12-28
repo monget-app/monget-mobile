@@ -4,9 +4,13 @@
  */
 export const colors = {
   // Core Tokens
+  brand: '#006A4E', // Primary CTA & active controls (Emerald Deep)
+  brandPressed: '#00523C', // Pressed primary CTA
   primary: '#059669', // bg-emerald-600 (Brand Accent)
   primaryLight: '#ECFDF5', // bg-emerald-50 (Brand Tint/Badge)
   primaryHover: '#047857', // bg-emerald-700
+  warning: '#D97706', // Pending sync & caution accent
+  warningLight: '#FFFBEB', // Caution surface tint
 
   textPrimary: '#0F172A', // bg-slate-900 (Headings, Main Text)
   textSecondary: '#64748B', // bg-slate-500 (Muted, Secondary Text)

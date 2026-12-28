@@ -157,7 +157,7 @@ function buildPeriodPayload(safeDay, startDate, nextPeriodStart, referenceDate =
     ? `${startDate.getDate()}–${endDate.getDate()} ${
         MONTH_SHORT_NAMES_ID[endDate.getMonth()]
       }`
-    : formatDateRangeID(startDate, endDate, { includeYear: 'auto' });
+    : formatDateRangeID(startDate, endDate, { includeYear: 'never' });
 
   return {
     cycleStartDay: safeDay,

@@ -7,19 +7,22 @@ import {
   TouchableOpacity,
   TouchableWithoutFeedback,
   ScrollView,
-  Alert,
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useColorScheme } from 'nativewind';
 import { useAppStore } from '../../store';
 import { formatInputRupiah, formatRupiah } from '../../utils';
+import { colors } from '../../theme/colors';
 
 /**
  * Konten Form Tambah / Edit Target Masa Depan
  */
 const GoalFormContent = ({ goal = null, onClose, onSuccess }) => {
   const { addGoal, editGoal, removeGoal } = useAppStore();
+  const { colorScheme } = useColorScheme();
+  const isDark = colorScheme === 'dark';
   const isEdit = Boolean(goal);
 
   const [name, setName] = useState(goal?.name || '');
@@ -34,6 +37,7 @@ const GoalFormContent = ({ goal = null, onClose, onSuccess }) => {
   const [focusedField, setFocusedField] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   const currentCollected = Number(goal?.collectedAmount) || 0;
   const targetNum = parseInt(targetAmount, 10) || 0;
@@ -124,6 +128,7 @@ const GoalFormContent = ({ goal = null, onClose, onSuccess }) => {
   };
 
   const executeDelete = async () => {
+    setShowDeleteConfirm(false);
     try {
       setIsSubmitting(true);
       await removeGoal(goal.id);
@@ -138,19 +143,7 @@ const GoalFormContent = ({ goal = null, onClose, onSuccess }) => {
   };
 
   const handleDeletePress = () => {
-    const title = 'Hapus Goal Ini?';
-    const message = `Goal "${goal?.name}" akan dihapus. Penghapusan ini hanya menghapus catatannya dan tidak mengubah saldo dompet harianmu.`;
-
-    if (Platform.OS === 'web') {
-      if (window.confirm(`${title}\n\n${message}`)) {
-        executeDelete();
-      }
-    } else {
-      Alert.alert(title, message, [
-        { text: 'Batal', style: 'cancel' },
-        { text: 'Hapus', style: 'destructive', onPress: executeDelete },
-      ]);
-    }
+    setShowDeleteConfirm(true);
   };
 
   return (
@@ -166,14 +159,14 @@ const GoalFormContent = ({ goal = null, onClose, onSuccess }) => {
         <View style={{ flex: 1 }} />
       </TouchableWithoutFeedback>
 
-      <View className="bg-white rounded-t-[32px] px-5 pt-3 pb-8 shadow-2xl max-h-[90%]">
+      <View className="bg-white dark:bg-slate-900 rounded-t-[32px] px-5 pt-3 pb-8 shadow-2xl border-t border-transparent dark:border-slate-800 max-h-[90%]">
         {/* Drag Handle */}
-        <View className="w-12 h-1.5 bg-slate-200 rounded-full self-center mb-3" />
+        <View className="w-12 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full self-center mb-3" />
 
         {/* Header */}
-        <View className="flex-row items-center justify-between pb-3 mb-4 border-b border-slate-100">
+        <View className="flex-row items-center justify-between pb-3 mb-4 border-b border-slate-100 dark:border-slate-800">
           <View>
-            <Text className="font-outfit-bold text-[19px] font-bold text-slate-900">
+            <Text className="font-outfit-bold text-[19px] font-bold text-slate-900 dark:text-slate-50">
               {isEdit ? 'Ubah Goal' : 'Tambah Goal Baru'}
             </Text>
             <Text className="font-outfit text-[12px] text-slate-400 mt-0.5">
@@ -185,9 +178,9 @@ const GoalFormContent = ({ goal = null, onClose, onSuccess }) => {
           <TouchableOpacity
             onPress={onClose}
             hitSlop={8}
-            className="w-9 h-9 rounded-full bg-slate-100 items-center justify-center active:bg-slate-200"
+            className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 items-center justify-center active:bg-slate-200 dark:active:bg-slate-700"
           >
-            <Ionicons name="close" size={18} color="#475569" />
+            <Ionicons name="close" size={18} color={isDark ? '#CBD5E1' : '#475569'} />
           </TouchableOpacity>
         </View>
 
@@ -197,14 +190,14 @@ const GoalFormContent = ({ goal = null, onClose, onSuccess }) => {
         >
           {/* Error / Validation Banner */}
           {Boolean(displayedError) && (
-            <View className="bg-rose-50 border border-rose-200 rounded-xl p-3 flex-row items-center mb-4">
+            <View className="bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 rounded-xl p-3 flex-row items-center mb-4">
               <Ionicons
                 name="alert-circle"
                 size={16}
-                color="#E11D48"
+                color={isDark ? '#FB7185' : '#E11D48'}
                 style={{ marginRight: 8 }}
               />
-              <Text className="text-[12.5px] font-outfit-medium text-rose-700 flex-1">
+              <Text className="text-[12.5px] font-outfit-medium text-rose-700 dark:text-rose-300 flex-1">
                 {displayedError}
               </Text>
             </View>
@@ -212,14 +205,14 @@ const GoalFormContent = ({ goal = null, onClose, onSuccess }) => {
 
           {/* Auto-Complete Notice jika target disamakan dengan dana terkumpul */}
           {!displayedError && Boolean(autoCompleteNotice) && (
-            <View className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 flex-row items-center mb-4">
+            <View className="bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 rounded-xl p-3 flex-row items-center mb-4">
               <Ionicons
                 name="checkmark-circle"
                 size={16}
-                color="#059669"
+                color={isDark ? '#34D399' : colors.primary}
                 style={{ marginRight: 8 }}
               />
-              <Text className="text-[12.5px] font-outfit-medium text-[#047857] flex-1">
+              <Text className="text-[12.5px] font-outfit-medium text-[#047857] dark:text-emerald-300 flex-1">
                 {autoCompleteNotice}
               </Text>
             </View>
@@ -227,7 +220,7 @@ const GoalFormContent = ({ goal = null, onClose, onSuccess }) => {
 
           {/* 1. Nama Goal */}
           <View className="mb-4">
-            <Text className="text-[12.5px] font-outfit-semibold font-semibold text-slate-700 mb-1.5">
+            <Text className="text-[12.5px] font-outfit-semibold font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
               Nama Goal
             </Text>
             <TextInput
@@ -240,26 +233,28 @@ const GoalFormContent = ({ goal = null, onClose, onSuccess }) => {
               onBlur={() => setFocusedField(null)}
               placeholder="Contoh: Dana Darurat, DP Rumah, Liburan"
               placeholderTextColor="#94A3B8"
-              className={`bg-slate-50 rounded-2xl px-4 py-3.5 font-outfit-medium text-[15px] text-slate-900 border ${
+              selectionColor={isDark ? '#34D399' : '#006A4E'}
+              style={Platform.OS === 'web' ? { outlineStyle: 'none' } : undefined}
+              className={`bg-slate-50 dark:bg-slate-800 rounded-2xl px-4 py-3.5 font-outfit-medium text-[15px] text-slate-900 dark:text-slate-50 border ${
                 focusedField === 'name'
-                  ? 'border-[#059669] bg-white'
-                  : 'border-slate-200'
+                  ? 'border-[#059669] dark:border-emerald-500 bg-white dark:bg-slate-900'
+                  : 'border-slate-200 dark:border-slate-700'
               }`}
             />
           </View>
 
           {/* 2. Target Dana (Rp) */}
           <View className="mb-4">
-            <Text className="text-[12.5px] font-outfit-semibold font-semibold text-slate-700 mb-1.5">
+            <Text className="text-[12.5px] font-outfit-semibold font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
               Nominal Target (Rp)
             </Text>
             <View
               className={`flex-row items-center rounded-2xl px-4 border ${
                 targetValidationError
-                  ? 'border-rose-400 bg-rose-50/30'
+                  ? 'border-rose-400 bg-rose-50/30 dark:bg-rose-950/30'
                   : focusedField === 'target'
-                  ? 'border-[#059669] bg-white'
-                  : 'border-slate-200 bg-slate-50'
+                  ? 'border-[#059669] dark:border-emerald-500 bg-white dark:bg-slate-900'
+                  : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800'
               }`}
             >
               <Text className="font-inter-bold text-[15px] font-bold text-slate-400 mr-2">
@@ -273,7 +268,9 @@ const GoalFormContent = ({ goal = null, onClose, onSuccess }) => {
                 keyboardType="numeric"
                 placeholder="10.000.000"
                 placeholderTextColor="#94A3B8"
-                className="flex-1 py-3.5 font-inter-bold text-[15px] font-bold text-slate-900"
+                selectionColor={isDark ? '#34D399' : '#006A4E'}
+                style={Platform.OS === 'web' ? { outlineStyle: 'none' } : undefined}
+                className="flex-1 py-3.5 font-inter-bold text-[15px] font-bold text-slate-900 dark:text-slate-50"
               />
             </View>
           </View>
@@ -281,14 +278,14 @@ const GoalFormContent = ({ goal = null, onClose, onSuccess }) => {
           {/* 3. Dana Awal (Hanya saat mode Buat Baru; mode Ubah fokus ke info target saja) */}
           {!isEdit && (
             <View className="mb-4">
-              <Text className="text-[12.5px] font-outfit-semibold font-semibold text-slate-700 mb-1.5">
+              <Text className="text-[12.5px] font-outfit-semibold font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                 Dana Awal (Opsional)
               </Text>
               <View
                 className={`flex-row items-center rounded-2xl px-4 border ${
                   focusedField === 'collected'
-                    ? 'border-[#059669] bg-white'
-                    : 'border-slate-200 bg-slate-50'
+                    ? 'border-[#059669] dark:border-emerald-500 bg-white dark:bg-slate-900'
+                    : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800'
                 }`}
               >
                 <Text className="font-inter-bold text-[15px] font-bold text-slate-400 mr-2">
@@ -302,7 +299,9 @@ const GoalFormContent = ({ goal = null, onClose, onSuccess }) => {
                   keyboardType="numeric"
                   placeholder="0"
                   placeholderTextColor="#94A3B8"
-                  className="flex-1 py-3.5 font-inter-bold text-[15px] font-bold text-slate-900"
+                  selectionColor={isDark ? '#34D399' : '#006A4E'}
+                  style={Platform.OS === 'web' ? { outlineStyle: 'none' } : undefined}
+                  className="flex-1 py-3.5 font-inter-bold text-[15px] font-bold text-slate-900 dark:text-slate-50"
                 />
               </View>
             </View>
@@ -310,7 +309,7 @@ const GoalFormContent = ({ goal = null, onClose, onSuccess }) => {
 
           {/* 4. Tahun Target (Opsional) */}
           <View className="mb-6">
-            <Text className="text-[12.5px] font-outfit-semibold font-semibold text-slate-700 mb-1.5">
+            <Text className="text-[12.5px] font-outfit-semibold font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
               Tahun Target Tercapai (Opsional)
             </Text>
             <TextInput
@@ -321,11 +320,13 @@ const GoalFormContent = ({ goal = null, onClose, onSuccess }) => {
               keyboardType="numeric"
               placeholder="Contoh: 2028"
               placeholderTextColor="#94A3B8"
+              selectionColor={isDark ? '#34D399' : '#006A4E'}
+              style={Platform.OS === 'web' ? { outlineStyle: 'none' } : undefined}
               maxLength={4}
-              className={`bg-slate-50 rounded-2xl px-4 py-3.5 font-inter-semibold text-[15px] text-slate-900 border ${
+              className={`bg-slate-50 dark:bg-slate-800 rounded-2xl px-4 py-3.5 font-inter-semibold text-[15px] text-slate-900 dark:text-slate-50 border ${
                 focusedField === 'year'
-                  ? 'border-[#059669] bg-white'
-                  : 'border-slate-200'
+                  ? 'border-[#059669] dark:border-emerald-500 bg-white dark:bg-slate-900'
+                  : 'border-slate-200 dark:border-slate-700'
               }`}
             />
             <Text className="text-[11px] font-outfit text-slate-400 mt-1.5">
@@ -340,13 +341,13 @@ const GoalFormContent = ({ goal = null, onClose, onSuccess }) => {
             onPress={handleSave}
             className={`rounded-2xl py-3.5 items-center justify-center flex-row shadow-sm ${
               isSaveDisabled
-                ? 'bg-slate-200'
+                ? 'bg-slate-200 dark:bg-slate-800'
                 : 'bg-[#059669] active:bg-emerald-700'
             }`}
           >
             <Text
               className={`font-outfit-bold text-[15px] font-bold ${
-                isSaveDisabled ? 'text-slate-400' : 'text-white'
+                isSaveDisabled ? 'text-slate-400 dark:text-slate-500' : 'text-white'
               }`}
             >
               {isSubmitting
@@ -363,15 +364,72 @@ const GoalFormContent = ({ goal = null, onClose, onSuccess }) => {
               activeOpacity={0.75}
               disabled={isSubmitting}
               onPress={handleDeletePress}
-              className="mt-3 py-3 rounded-2xl items-center justify-center bg-rose-50/70 border border-rose-100 active:bg-rose-100"
+              className="mt-3 py-3 rounded-2xl items-center justify-center bg-rose-50/70 dark:bg-rose-950/50 border border-rose-100 dark:border-rose-800 active:bg-rose-100 dark:active:bg-rose-950"
             >
-              <Text className="font-outfit-bold text-[14px] font-bold text-rose-600">
+              <Text className="font-outfit-bold text-[14px] font-bold text-rose-600 dark:text-rose-400">
                 Hapus Goal Ini
               </Text>
             </TouchableOpacity>
           )}
         </ScrollView>
       </View>
+
+      {/* Modal Konfirmasi Hapus Goal (In-App) */}
+      {showDeleteConfirm && (
+        <View className="absolute inset-0 bg-slate-900/60 items-center justify-center p-6 z-50">
+          <TouchableWithoutFeedback
+            onPress={() => {
+              if (!isSubmitting) setShowDeleteConfirm(false);
+            }}
+          >
+            <View className="absolute inset-0" />
+          </TouchableWithoutFeedback>
+
+          <View className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-[28px] p-6 w-full max-w-[360px] shadow-2xl">
+            <View className="w-12 h-12 rounded-2xl bg-rose-50 dark:bg-rose-950/60 border border-rose-100 dark:border-rose-800 items-center justify-center self-center mb-3.5">
+              <Ionicons
+                name="trash-outline"
+                size={24}
+                color={isDark ? '#FB7185' : '#E11D48'}
+              />
+            </View>
+
+            <Text className="font-outfit-bold text-[17px] font-bold text-slate-900 dark:text-slate-50 text-center mb-1.5">
+              Hapus Goal Ini?
+            </Text>
+
+            <Text className="font-outfit text-[13px] text-slate-500 dark:text-slate-400 text-center leading-relaxed mb-5">
+              {`Goal "${goal?.name || ''}" akan dihapus. Penghapusan ini hanya menghapus catatannya dan tidak mengubah saldo dompet harianmu.`}
+            </Text>
+
+            <View className="flex-row gap-x-2.5">
+              <TouchableOpacity
+                activeOpacity={0.8}
+                disabled={isSubmitting}
+                onPress={() => setShowDeleteConfirm(false)}
+                className="flex-1 bg-slate-100 dark:bg-slate-800 active:bg-slate-200 dark:active:bg-slate-700 py-3 rounded-xl items-center justify-center"
+              >
+                <Text className="font-outfit-bold text-[14px] font-bold text-slate-700 dark:text-slate-200">
+                  Batal
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                activeOpacity={0.85}
+                disabled={isSubmitting}
+                onPress={executeDelete}
+                className={`flex-1 py-3 rounded-xl items-center justify-center ${
+                  isSubmitting ? 'bg-rose-400' : 'bg-[#E11D48] active:bg-[#BE123C]'
+                }`}
+              >
+                <Text className="font-outfit-bold text-[14px] font-bold text-white">
+                  {isSubmitting ? 'Menghapus...' : 'Ya, Hapus'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      )}
     </KeyboardAvoidingView>
   );
 };

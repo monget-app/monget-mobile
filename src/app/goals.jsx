@@ -9,7 +9,9 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useColorScheme } from 'nativewind';
 import { useAppStore } from '../store';
+import { useAdaptiveLayout } from '../hooks';
 import { formatRupiah } from '../utils';
 import { SubScreenHeader } from '../components/ui';
 import { EmptyState, InfoModal } from '../components/common';
@@ -17,6 +19,7 @@ import {
   GoalFormBottomSheet,
   GoalFundBottomSheet,
 } from '../components/goals';
+import { colors } from '../theme/colors';
 
 /**
  * Helper format tanggal pembuatan singkat (contoh: "Jan 2026", "Feb 2026")
@@ -68,6 +71,9 @@ const formatMonthlyEstimate = (remaining, targetYearStr) => {
 
 export default function GoalsScreen() {
   const router = useRouter();
+  const { colorScheme } = useColorScheme();
+  const isDark = colorScheme === 'dark';
+  const { contentContainerStyle: adaptiveContainerStyle } = useAdaptiveLayout();
   const { goals = [], fetchGoals, isBalanceHidden, refreshHomeData } =
     useAppStore();
 
@@ -151,7 +157,7 @@ export default function GoalsScreen() {
   return (
     <SafeAreaView
       edges={['top', 'bottom', 'left', 'right']}
-      className="flex-1 bg-slate-50"
+      className="flex-1 bg-canvas dark:bg-slate-950"
     >
       {/* 1. Header Bar (← Goals | (i)) */}
       <SubScreenHeader
@@ -162,44 +168,47 @@ export default function GoalsScreen() {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 36 }}
+        contentContainerStyle={[
+          { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 36 },
+          adaptiveContainerStyle,
+        ]}
         refreshControl={
           <RefreshControl
             refreshing={isRefreshing}
             onRefresh={handleRefresh}
-            colors={['#059669']}
-            tintColor="#059669"
+            colors={[colors.primary]}
+            tintColor={colors.primary}
           />
         }
       >
         {/* 2. Summary Card: Total Dana Terkumpul */}
-        <View className="bg-white rounded-[22px] p-4 border border-slate-100 shadow-sm mb-4">
+        <View className="bg-white dark:bg-slate-900 rounded-[22px] p-4 border border-slate-100 dark:border-slate-800 shadow-sm mb-4">
           <View className="flex-row items-center justify-between">
-            <Text className="font-outfit text-[13px] text-slate-500">
+            <Text className="font-outfit text-[13px] text-slate-500 dark:text-slate-400">
               Total Dana Terkumpul
             </Text>
-            <View className="bg-emerald-50 border border-emerald-100/80 px-2.5 py-0.5 rounded-full">
-              <Text className="font-outfit-bold text-[12px] font-bold text-[#059669]">
+            <View className="bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-100/80 dark:border-emerald-800 px-2.5 py-0.5 rounded-full">
+              <Text className="font-outfit-bold text-[12px] font-bold text-[#059669] dark:text-emerald-300">
                 {overallPercentage}%
               </Text>
             </View>
           </View>
 
-          <Text className="font-inter-bold text-[28px] font-bold text-slate-900 mt-1 mb-2.5 tracking-tight">
+          <Text className="font-inter-bold text-[28px] font-bold text-slate-900 dark:text-slate-50 mt-1 mb-2.5 tracking-tight">
             {isBalanceHidden ? 'Rp ••••••' : formatRupiah(totalCollected)}
           </Text>
 
-          <View className="w-full h-2 rounded-full bg-slate-100 overflow-hidden mb-2.5">
+          <View className="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden mb-2.5">
             <View
               className="h-full rounded-full bg-[#059669]"
               style={{ width: `${Math.min(100, overallPercentage)}%` }}
             />
           </View>
 
-          <Text className="font-outfit text-[12px] text-slate-500">
+          <Text className="font-outfit text-[12px] text-slate-500 dark:text-slate-400">
             dari total target{' '}
             {isBalanceHidden ? '••••••' : formatRupiah(totalTarget)} •{' '}
-            <Text className="font-outfit-semibold font-semibold text-slate-700">
+            <Text className="font-outfit-semibold font-semibold text-slate-700 dark:text-slate-200">
               {activeGoals.length} goal aktif
             </Text>
           </Text>
@@ -209,7 +218,7 @@ export default function GoalsScreen() {
         <TouchableOpacity
           onPress={openCreateForm}
           activeOpacity={0.85}
-          className="bg-[#006A4E] active:bg-[#059669] rounded-[14px] py-3 px-4 mb-4 flex-row items-center justify-center shadow-sm"
+          className="bg-brand active:bg-[#059669] rounded-[14px] py-3 px-4 mb-4 flex-row items-center justify-center shadow-sm"
         >
           <Ionicons name="add-circle" size={19} color="#FFFFFF" />
           <Text className="font-outfit-bold text-[14px] font-bold text-white ml-2">
@@ -218,29 +227,29 @@ export default function GoalsScreen() {
         </TouchableOpacity>
 
         {/* 4. Segmented Tabs: Aktif & Tercapai (Menyaring langsung daftar kartu di bawahnya) */}
-        <View className="bg-[#E2E8F0] p-1 rounded-[14px] flex-row mb-4">
+        <View className="bg-[#E2E8F0] dark:bg-slate-800 p-1 rounded-[14px] flex-row mb-4">
           <TouchableOpacity
             activeOpacity={0.8}
             onPress={() => setActiveTab('active')}
             className={`flex-1 flex-row items-center justify-center py-[9px] rounded-[11px] ${
-              activeTab === 'active' ? 'bg-white shadow-2xs' : ''
+              activeTab === 'active' ? 'bg-white dark:bg-slate-900 shadow-2xs' : ''
             }`}
           >
             <Text
               className={`text-[13px] font-outfit-bold font-bold mr-1.5 ${
-                activeTab === 'active' ? 'text-[#0F172A]' : 'text-[#64748B]'
+                activeTab === 'active' ? 'text-[#0F172A] dark:text-slate-50' : 'text-[#64748B] dark:text-slate-400'
               }`}
             >
               Aktif
             </Text>
             <View
               className={`px-1.5 py-[1.5px] rounded-[10px] ${
-                activeTab === 'active' ? 'bg-[#D1FAE5]' : 'bg-[#CBD5E1]'
+                activeTab === 'active' ? 'bg-[#D1FAE5] dark:bg-emerald-950/70' : 'bg-[#CBD5E1] dark:bg-slate-700'
               }`}
             >
               <Text
                 className={`text-[11px] font-outfit-bold font-bold ${
-                  activeTab === 'active' ? 'text-[#059669]' : 'text-[#475569]'
+                  activeTab === 'active' ? 'text-[#059669] dark:text-emerald-300' : 'text-[#475569] dark:text-slate-300'
                 }`}
               >
                 {activeGoals.length}
@@ -252,24 +261,24 @@ export default function GoalsScreen() {
             activeOpacity={0.8}
             onPress={() => setActiveTab('completed')}
             className={`flex-1 flex-row items-center justify-center py-[9px] rounded-[11px] ${
-              activeTab === 'completed' ? 'bg-white shadow-2xs' : ''
+              activeTab === 'completed' ? 'bg-white dark:bg-slate-900 shadow-2xs' : ''
             }`}
           >
             <Text
               className={`text-[13px] font-outfit-bold font-bold mr-1.5 ${
-                activeTab === 'completed' ? 'text-[#0F172A]' : 'text-[#64748B]'
+                activeTab === 'completed' ? 'text-[#0F172A] dark:text-slate-50' : 'text-[#64748B] dark:text-slate-400'
               }`}
             >
               Tercapai
             </Text>
             <View
               className={`px-1.5 py-[1.5px] rounded-[10px] ${
-                activeTab === 'completed' ? 'bg-[#D1FAE5]' : 'bg-[#CBD5E1]'
+                activeTab === 'completed' ? 'bg-[#D1FAE5] dark:bg-emerald-950/70' : 'bg-[#CBD5E1] dark:bg-slate-700'
               }`}
             >
               <Text
                 className={`text-[11px] font-outfit-bold font-bold ${
-                  activeTab === 'completed' ? 'text-[#059669]' : 'text-[#475569]'
+                  activeTab === 'completed' ? 'text-[#059669] dark:text-emerald-300' : 'text-[#475569] dark:text-slate-300'
                 }`}
               >
                 {completedGoals.length}
@@ -304,7 +313,7 @@ export default function GoalsScreen() {
             return (
               <View
                 key={goal.id}
-                className="bg-white rounded-[22px] p-4 border border-slate-100 shadow-sm mb-3.5"
+                className="bg-white dark:bg-slate-900 rounded-[22px] p-4 border border-slate-100 dark:border-slate-800 shadow-sm mb-3.5"
               >
                 {/* Header Kartu: Nama, Tanggal Dibuat, Badge %, & Tombol Edit */}
                 <View className="flex-row items-start justify-between">
@@ -312,7 +321,7 @@ export default function GoalsScreen() {
                     <Text
                       numberOfLines={1}
                       ellipsizeMode="tail"
-                      className="font-outfit-bold text-[16px] font-bold text-slate-900"
+                      className="font-outfit-bold text-[16px] font-bold text-slate-900 dark:text-slate-50"
                     >
                       {goal.name}
                     </Text>
@@ -322,8 +331,8 @@ export default function GoalsScreen() {
                   </View>
 
                   <View className="flex-row items-center">
-                    <View className="bg-emerald-50 border border-emerald-100/80 px-2.5 py-0.5 rounded-full mr-2">
-                      <Text className="font-outfit-bold text-[12px] font-bold text-[#059669]">
+                    <View className="bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-100/80 dark:border-emerald-800 px-2.5 py-0.5 rounded-full mr-2">
+                      <Text className="font-outfit-bold text-[12px] font-bold text-[#059669] dark:text-emerald-300">
                         {goal.percentage}%
                       </Text>
                     </View>
@@ -331,15 +340,15 @@ export default function GoalsScreen() {
                       activeOpacity={0.7}
                       onPress={() => openEditForm(goal)}
                       hitSlop={8}
-                      className="w-8 h-8 rounded-full bg-slate-50 border border-slate-100 items-center justify-center active:bg-slate-100"
+                      className="w-8 h-8 rounded-full bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 items-center justify-center active:bg-slate-100 dark:active:bg-slate-700"
                     >
-                      <Ionicons name="pencil" size={14} color="#64748B" />
+                      <Ionicons name="pencil" size={14} color={isDark ? '#CBD5E1' : '#64748B'} />
                     </TouchableOpacity>
                   </View>
                 </View>
 
                 {/* Progress Bar */}
-                <View className="w-full h-2 rounded-full bg-slate-100 overflow-hidden my-3">
+                <View className="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden my-3">
                   <View
                     className="h-full rounded-full bg-[#059669]"
                     style={{ width: `${Math.min(100, goal.percentage)}%` }}
@@ -348,15 +357,15 @@ export default function GoalsScreen() {
 
                 {/* Nominal Terkumpul vs Target */}
                 <View className="flex-row items-center justify-between">
-                  <Text className="font-outfit text-[12.5px] text-slate-500">
+                  <Text className="font-outfit text-[12.5px] text-slate-500 dark:text-slate-400">
                     Terkumpul{' '}
-                    <Text className="font-inter-bold font-bold text-slate-900">
+                    <Text className="font-inter-bold font-bold text-slate-900 dark:text-slate-50">
                       {isBalanceHidden
                         ? '••••'
                         : formatRupiah(goal.collectedAmount)}
                     </Text>
                   </Text>
-                  <Text className="font-outfit text-[12.5px] text-slate-500">
+                  <Text className="font-outfit text-[12.5px] text-slate-500 dark:text-slate-400">
                     Target{' '}
                     {isBalanceHidden ? '••••' : formatRupiah(goal.targetAmount)}
                   </Text>
@@ -364,13 +373,13 @@ export default function GoalsScreen() {
 
                 {/* Kurang / Target Tahun & Estimasi Bulanan */}
                 {goal.isCompleted ? (
-                  <Text className="text-[12px] font-outfit-semibold text-[#059669] mt-1.5">
+                  <Text className="text-[12px] font-outfit-semibold text-[#059669] dark:text-emerald-400 mt-1.5">
                     Goal telah tercapai penuh!
                   </Text>
                 ) : goal.targetYear && estimateStr ? (
                   <Text className="text-[12px] font-outfit text-slate-400 mt-1.5">
                     Target {goal.targetYear} •{' '}
-                    <Text className="font-outfit-semibold text-[#059669]">
+                    <Text className="font-outfit-semibold text-[#059669] dark:text-emerald-400">
                       Estimasi {estimateStr}
                     </Text>
                   </Text>
@@ -388,9 +397,9 @@ export default function GoalsScreen() {
                   <TouchableOpacity
                     activeOpacity={0.8}
                     onPress={() => openFundSheet(goal)}
-                    className="w-full bg-emerald-50/90 border border-emerald-200/70 rounded-xl py-2.5 items-center justify-center active:bg-emerald-100"
+                    className="w-full bg-emerald-50/90 dark:bg-emerald-950/60 border border-emerald-200/70 dark:border-emerald-800 rounded-xl py-2.5 items-center justify-center active:bg-emerald-100 dark:active:bg-emerald-950"
                   >
-                    <Text className="font-outfit-bold text-[13.5px] font-bold text-[#059669]">
+                    <Text className="font-outfit-bold text-[13.5px] font-bold text-[#059669] dark:text-emerald-300">
                       Catat Dana
                     </Text>
                   </TouchableOpacity>

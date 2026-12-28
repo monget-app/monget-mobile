@@ -13,6 +13,7 @@ import {
   KeyboardAvoidingView,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useColorScheme } from 'nativewind';
 import {
   EXPENSE_CATEGORIES,
   INCOME_CATEGORIES,
@@ -22,6 +23,7 @@ import {
 } from '../../constants';
 import { insertTransaction, SYSTEM_CATEGORY_NAMES } from '../../database';
 import { useAppStore } from '../../store';
+import { colors } from '../../theme/colors';
 
 /**
  * Konten Form Transaksi (Mount baru setiap kali mode / editingTransaction berubah)
@@ -40,6 +42,10 @@ const AddTransactionContent = ({
     setEditingTransaction,
     updateTransaction,
   } = useAppStore();
+
+  const { colorScheme } = useColorScheme();
+  const isDark = colorScheme === 'dark';
+  const chevronColor = isDark ? '#94A3B8' : '#64748B';
 
   const availableWallets =
     wallets && wallets.length > 0
@@ -298,22 +304,22 @@ const AddTransactionContent = ({
 
       <View
         style={{ maxHeight: '92%' }}
-        className="bg-white rounded-t-[32px] px-5 pt-3 pb-8 shadow-2xl relative"
+        className="bg-white dark:bg-slate-900 border-t border-transparent dark:border-slate-800 rounded-t-[32px] px-5 pt-3 pb-8 shadow-2xl relative"
       >
         {/* Top Drag Handle Indicator */}
-        <View className="w-12 h-1.5 bg-slate-200 rounded-full self-center mb-3" />
+        <View className="w-12 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full self-center mb-3" />
 
         {/* Banner Indikator Mode Ubah Transaksi */}
         {editingTransaction && (
-          <View className="flex-row items-center justify-between bg-emerald-50 border border-emerald-200/90 rounded-2xl px-3.5 py-2 mb-3">
+          <View className="flex-row items-center justify-between bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/90 dark:border-emerald-800 rounded-2xl px-3.5 py-2 mb-3">
             <View className="flex-row items-center">
-              <Ionicons name="pencil" size={13} color="#006A4E" style={{ marginRight: 6 }} />
-              <Text className="text-[12px] font-outfit-bold font-bold text-emerald-900">
+              <Ionicons name="pencil" size={13} color={isDark ? '#34D399' : colors.brand} style={{ marginRight: 6 }} />
+              <Text className="text-[12px] font-outfit-bold font-bold text-emerald-900 dark:text-emerald-200">
                 Mode Ubah Transaksi
               </Text>
             </View>
             <TouchableOpacity onPress={handleModalClose} hitSlop={8}>
-              <Text className="text-[11px] font-outfit-semibold font-semibold text-emerald-700">
+              <Text className="text-[11px] font-outfit-semibold font-semibold text-emerald-700 dark:text-emerald-400">
                 Batal
               </Text>
             </TouchableOpacity>
@@ -326,7 +332,7 @@ const AddTransactionContent = ({
           bounces={false}
         >
           {/* 1. Three-way Segmented Navigation (Pengeluaran | Pemasukan | Transfer) */}
-          <View className="flex-row bg-slate-100 p-1 rounded-2xl mb-3">
+          <View className="flex-row bg-slate-100 dark:bg-slate-800 p-1 rounded-2xl mb-3">
             <TouchableOpacity
               activeOpacity={0.8}
               onPress={() => {
@@ -344,7 +350,7 @@ const AddTransactionContent = ({
                 className={`font-outfit-bold text-[13px] font-semibold ${
                   transactionType === 'expense'
                     ? 'text-white'
-                    : 'text-slate-600'
+                    : 'text-slate-600 dark:text-slate-400'
                 }`}
               >
                 Pengeluaran
@@ -360,7 +366,7 @@ const AddTransactionContent = ({
               }}
               className={`flex-1 py-2 items-center justify-center rounded-xl ${
                 transactionType === 'income'
-                  ? 'bg-[#006A4E] shadow-xs'
+                  ? 'bg-brand shadow-xs'
                   : 'bg-transparent'
               }`}
             >
@@ -368,7 +374,7 @@ const AddTransactionContent = ({
                 className={`font-outfit-bold text-[13px] font-semibold ${
                   transactionType === 'income'
                     ? 'text-white'
-                    : 'text-slate-600'
+                    : 'text-slate-600 dark:text-slate-400'
                 }`}
               >
                 Pemasukan
@@ -397,7 +403,7 @@ const AddTransactionContent = ({
                 className={`font-outfit-bold text-[13px] font-semibold ${
                   transactionType === 'transfer'
                     ? 'text-white'
-                    : 'text-slate-600'
+                    : 'text-slate-600 dark:text-slate-400'
                 }`}
               >
                 Transfer
@@ -409,33 +415,33 @@ const AddTransactionContent = ({
           <View className="relative z-30 mb-2.5">
             {transactionType === 'transfer' ? (
               <View>
-                <View className="flex-row items-center justify-between bg-slate-50 border border-slate-200/80 rounded-2xl p-2.5">
+                <View className="flex-row items-center justify-between bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700 rounded-2xl p-2.5">
                   <TouchableOpacity
                     activeOpacity={0.7}
                     onPress={() =>
                       setActiveDropdown(activeDropdown === 'wallet-from' ? null : 'wallet-from')
                     }
-                    className="flex-1 bg-white border border-slate-200/90 rounded-xl px-3 py-1.5 flex-row items-center justify-between"
+                    className="flex-1 bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700 rounded-xl px-3 py-1.5 flex-row items-center justify-between"
                   >
                     <View className="flex-1 mr-1">
-                      <Text className="text-[10px] font-outfit text-slate-400">Dari</Text>
-                      <Text className="text-[12px] font-outfit-semibold text-slate-800 font-bold" numberOfLines={1}>
+                      <Text className="text-[11px] font-outfit text-slate-400">Dari</Text>
+                      <Text className="text-[12px] font-outfit-semibold text-slate-800 dark:text-slate-100 font-bold" numberOfLines={1}>
                         {currentFromWallet.label}
                       </Text>
                     </View>
                     <Ionicons
                       name={activeDropdown === 'wallet-from' ? 'chevron-up' : 'chevron-down'}
                       size={13}
-                      color="#64748B"
+                      color={chevronColor}
                     />
                   </TouchableOpacity>
 
                   <TouchableOpacity
                     activeOpacity={0.8}
                     onPress={handleSwapWallets}
-                    className="w-8 h-8 rounded-full bg-indigo-50 border border-indigo-200 items-center justify-center mx-2"
+                    className="w-8 h-8 rounded-full bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200 dark:border-indigo-700 items-center justify-center mx-2"
                   >
-                    <Ionicons name="swap-horizontal" size={16} color="#4F46E5" />
+                    <Ionicons name="swap-horizontal" size={16} color={isDark ? '#818CF8' : '#4F46E5'} />
                   </TouchableOpacity>
 
                   <TouchableOpacity
@@ -443,18 +449,18 @@ const AddTransactionContent = ({
                     onPress={() =>
                       setActiveDropdown(activeDropdown === 'wallet-to' ? null : 'wallet-to')
                     }
-                    className="flex-1 bg-white border border-slate-200/90 rounded-xl px-3 py-1.5 flex-row items-center justify-between"
+                    className="flex-1 bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700 rounded-xl px-3 py-1.5 flex-row items-center justify-between"
                   >
                     <View className="flex-1 mr-1">
-                      <Text className="text-[10px] font-outfit text-slate-400">Ke</Text>
-                      <Text className="text-[12px] font-outfit-semibold text-slate-800 font-bold" numberOfLines={1}>
+                      <Text className="text-[11px] font-outfit text-slate-400">Ke</Text>
+                      <Text className="text-[12px] font-outfit-semibold text-slate-800 dark:text-slate-100 font-bold" numberOfLines={1}>
                         {currentToWallet.label}
                       </Text>
                     </View>
                     <Ionicons
                       name={activeDropdown === 'wallet-to' ? 'chevron-up' : 'chevron-down'}
                       size={13}
-                      color="#64748B"
+                      color={chevronColor}
                     />
                   </TouchableOpacity>
                 </View>
@@ -466,10 +472,10 @@ const AddTransactionContent = ({
                   onPress={() =>
                     setActiveDropdown(activeDropdown === 'category' ? null : 'category')
                   }
-                  className="flex-1 flex-row items-center justify-between bg-slate-50 border border-slate-200/80 px-3.5 py-2 rounded-2xl"
+                  className="flex-1 flex-row items-center justify-between bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 px-3.5 py-2 rounded-2xl"
                 >
                   <Text
-                    className="text-[13px] font-outfit-medium text-slate-800 flex-1"
+                    className="text-[13px] font-outfit-medium text-slate-800 dark:text-slate-100 flex-1"
                     numberOfLines={1}
                     ellipsizeMode="tail"
                   >
@@ -478,7 +484,7 @@ const AddTransactionContent = ({
                   <Ionicons
                     name={activeDropdown === 'category' ? 'chevron-up' : 'chevron-down'}
                     size={14}
-                    color="#64748B"
+                    color={chevronColor}
                   />
                 </TouchableOpacity>
 
@@ -487,15 +493,15 @@ const AddTransactionContent = ({
                   onPress={() =>
                     setActiveDropdown(activeDropdown === 'wallet-source' ? null : 'wallet-source')
                   }
-                  className="flex-row items-center bg-slate-50 border border-slate-200/80 px-3.5 py-2 rounded-2xl"
+                  className="flex-row items-center bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 px-3.5 py-2 rounded-2xl"
                 >
-                  <Text className="text-[12px] font-outfit-medium text-slate-700 mr-1.5">
+                  <Text className="text-[12px] font-outfit-medium text-slate-700 dark:text-slate-200 mr-1.5">
                     {currentSelectedWallet.label}
                   </Text>
                   <Ionicons
                     name={activeDropdown === 'wallet-source' ? 'chevron-up' : 'chevron-down'}
                     size={13}
-                    color="#64748B"
+                    color={chevronColor}
                   />
                 </TouchableOpacity>
               </View>
@@ -503,17 +509,17 @@ const AddTransactionContent = ({
 
             {/* --- FLOATING DROPDOWN: KATEGORI --- */}
             {activeDropdown === 'category' && (
-              <View className="absolute top-[102%] left-0 right-0 mt-1 bg-white rounded-2xl p-3 border border-slate-200/90 shadow-2xl z-50">
-                <View className="flex-row items-center justify-between pb-2 mb-2 border-b border-slate-100">
+              <View className="absolute top-[102%] left-0 right-0 mt-1 bg-white dark:bg-slate-800 rounded-2xl p-3 border border-slate-200/90 dark:border-slate-700 shadow-2xl z-50">
+                <View className="flex-row items-center justify-between pb-2 mb-2 border-b border-slate-100 dark:border-slate-700">
                   <Text className="text-[11px] font-outfit-bold text-slate-400 font-bold uppercase tracking-wider">
                     Pilih Kategori {transactionType === 'income' ? 'Pemasukan' : 'Pengeluaran'}
                   </Text>
                   <TouchableOpacity
                     onPress={() => setActiveDropdown(null)}
                     hitSlop={8}
-                    className="w-5 h-5 rounded-full bg-slate-100 items-center justify-center"
+                    className="w-5 h-5 rounded-full bg-slate-100 dark:bg-slate-700 items-center justify-center"
                   >
-                    <Ionicons name="close" size={13} color="#64748B" />
+                    <Ionicons name="close" size={13} color={isDark ? '#CBD5E1' : '#64748B'} />
                   </TouchableOpacity>
                 </View>
 
@@ -531,13 +537,13 @@ const AddTransactionContent = ({
                           }}
                           className={`px-3 py-2 rounded-xl flex-row items-center border ${
                             isSelected
-                              ? 'bg-emerald-50 border-emerald-400 shadow-xs'
-                              : 'bg-slate-50 border-slate-200/80 active:bg-slate-100'
+                              ? 'bg-emerald-50 dark:bg-emerald-950/70 border-emerald-400 dark:border-emerald-600 shadow-xs'
+                              : 'bg-slate-50 dark:bg-slate-900/70 border-slate-200/80 dark:border-slate-700 active:bg-slate-100 dark:active:bg-slate-700'
                           }`}
                         >
                           <Text
                             className={`text-xs font-outfit-medium ${
-                              isSelected ? 'text-emerald-800 font-bold' : 'text-slate-800'
+                              isSelected ? 'text-emerald-800 dark:text-emerald-300 font-bold' : 'text-slate-800 dark:text-slate-200'
                             }`}
                           >
                             {cat.label}
@@ -554,8 +560,8 @@ const AddTransactionContent = ({
             {(activeDropdown === 'wallet-source' ||
               activeDropdown === 'wallet-from' ||
               activeDropdown === 'wallet-to') && (
-              <View className="absolute top-[102%] left-0 right-0 mt-1 bg-white rounded-2xl p-3 border border-slate-200/90 shadow-2xl z-50">
-                <View className="flex-row items-center justify-between pb-2 mb-2 border-b border-slate-100">
+              <View className="absolute top-[102%] left-0 right-0 mt-1 bg-white dark:bg-slate-800 rounded-2xl p-3 border border-slate-200/90 dark:border-slate-700 shadow-2xl z-50">
+                <View className="flex-row items-center justify-between pb-2 mb-2 border-b border-slate-100 dark:border-slate-700">
                   <Text className="text-[11px] font-outfit-bold text-slate-400 font-bold uppercase tracking-wider">
                     {activeDropdown === 'wallet-from'
                       ? 'Pilih Dompet Asal'
@@ -566,9 +572,9 @@ const AddTransactionContent = ({
                   <TouchableOpacity
                     onPress={() => setActiveDropdown(null)}
                     hitSlop={8}
-                    className="w-5 h-5 rounded-full bg-slate-100 items-center justify-center"
+                    className="w-5 h-5 rounded-full bg-slate-100 dark:bg-slate-700 items-center justify-center"
                   >
-                    <Ionicons name="close" size={13} color="#64748B" />
+                    <Ionicons name="close" size={13} color={isDark ? '#CBD5E1' : '#64748B'} />
                   </TouchableOpacity>
                 </View>
 
@@ -613,21 +619,21 @@ const AddTransactionContent = ({
                           }}
                           className={`flex-1 min-w-[46%] px-3 py-2.5 rounded-xl flex-row items-center justify-between border ${
                             isSelected
-                              ? 'bg-indigo-50 border-indigo-400 shadow-xs'
+                              ? 'bg-indigo-50 dark:bg-indigo-950/70 border-indigo-400 dark:border-indigo-500 shadow-xs'
                               : isOppositeWallet
-                              ? 'bg-slate-50/70 border-slate-200 opacity-70'
-                              : 'bg-slate-50 border-slate-200/80 active:bg-slate-100'
+                              ? 'bg-slate-50/70 dark:bg-slate-900/40 border-slate-200 dark:border-slate-700 opacity-70'
+                              : 'bg-slate-50 dark:bg-slate-900/70 border-slate-200/80 dark:border-slate-700 active:bg-slate-100 dark:active:bg-slate-700'
                           }`}
                         >
                           <Text
                             className={`text-xs font-outfit-medium ${
-                              isSelected ? 'text-indigo-900 font-bold' : 'text-slate-800'
+                              isSelected ? 'text-indigo-900 dark:text-indigo-200 font-bold' : 'text-slate-800 dark:text-slate-200'
                             }`}
                           >
                             {w.label}
                           </Text>
                           {isOppositeWallet && !isSelected && (
-                            <Text className="text-[10px] font-outfit text-slate-400 ml-1">
+                            <Text className="text-[11px] font-outfit text-slate-400 ml-1">
                               {activeDropdown === 'wallet-from' ? '(Tujuan)' : '(Asal)'}
                             </Text>
                           )}
@@ -649,7 +655,7 @@ const AddTransactionContent = ({
 
           {/* 3. Area Tampilan Nominal (Amount Display dengan formatRupiah) */}
           <View className="items-center py-1">
-            <Text className="text-[10px] font-outfit-semibold text-slate-400 tracking-widest uppercase mb-1">
+            <Text className="text-[11px] font-outfit-semibold text-slate-400 tracking-widest uppercase mb-1">
               {transactionType === 'expense'
                 ? 'Nominal Pengeluaran'
                 : transactionType === 'income'
@@ -662,8 +668,8 @@ const AddTransactionContent = ({
                   transactionType === 'expense'
                     ? 'text-rose-500'
                     : transactionType === 'income'
-                    ? 'text-emerald-600'
-                    : 'text-indigo-600'
+                    ? 'text-emerald-600 dark:text-emerald-400'
+                    : 'text-indigo-600 dark:text-indigo-400'
                 }`}
               >
                 {transactionType === 'expense'
@@ -673,7 +679,7 @@ const AddTransactionContent = ({
                   : '⇄'}{' '}
                 Rp
               </Text>
-              <Text className="text-[36px] font-inter-bold font-bold text-slate-900 tracking-tight">
+              <Text className="text-[36px] font-inter-bold font-bold text-slate-900 dark:text-slate-50 tracking-tight">
                 {formatRupiah(amount)}
               </Text>
             </View>
@@ -681,8 +687,8 @@ const AddTransactionContent = ({
 
           {/* 4. Kolom Catatan (Note Input) - Diposisikan di bawah Nominal agar tidak tertutup Keyboard HP */}
           <View
-            className={`bg-slate-50 border rounded-xl px-3.5 py-2 flex-row items-center my-1.5 ${
-              isInputFocused ? 'border-emerald-600/70 bg-white shadow-xs' : 'border-slate-200/80'
+            className={`bg-slate-50 dark:bg-slate-800 border rounded-xl px-3.5 py-2 flex-row items-center my-1.5 ${
+              isInputFocused ? 'border-emerald-600/70 dark:border-emerald-500 bg-white dark:bg-slate-900 shadow-xs' : 'border-slate-200/80 dark:border-slate-700'
             }`}
           >
             <Ionicons name="document-text-outline" size={16} color="#94A3B8" />
@@ -701,19 +707,19 @@ const AddTransactionContent = ({
                   : 'Catatan pengeluaran (cth. Nasi Padang, Kopi susu)...'
               }
               placeholderTextColor="#94A3B8"
-              selectionColor="#006A4E"
+              selectionColor={isDark ? '#34D399' : '#006A4E'}
               style={Platform.OS === 'web' ? { outlineStyle: 'none' } : undefined}
-              className="flex-1 text-[13px] font-outfit text-slate-800 ml-2 py-0"
+              className="flex-1 text-[13px] font-outfit text-slate-800 dark:text-slate-100 ml-2 py-0"
             />
             {note.length > 0 && (
               <TouchableOpacity onPress={() => setNote('')} hitSlop={8}>
-                <Ionicons name="close-circle" size={16} color="#CBD5E1" />
+                <Ionicons name="close-circle" size={16} color={isDark ? '#64748B' : '#CBD5E1'} />
               </TouchableOpacity>
             )}
           </View>
 
           {/* Divider */}
-          <View className="h-[1px] bg-slate-100 my-2" />
+          <View className="h-[1px] bg-slate-100 dark:bg-slate-800 my-2" />
 
           {/* 5. Tombol-tombol Quick Add (+10k, +20k, +50k, +100k, dll) */}
           <View className="flex-row items-center justify-between mb-2.5 gap-x-2">
@@ -722,9 +728,9 @@ const AddTransactionContent = ({
                 key={chip.label}
                 activeOpacity={0.7}
                 onPress={() => handleQuickAdd(chip.val)}
-                className="flex-1 py-1.5 bg-slate-50 border border-slate-200/80 rounded-full items-center justify-center active:bg-slate-100"
+                className="flex-1 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 rounded-full items-center justify-center active:bg-slate-100 dark:active:bg-slate-700"
               >
-                <Text className="text-[11px] font-inter-semibold text-slate-700 font-semibold">
+                <Text className="text-[11px] font-inter-semibold text-slate-700 dark:text-slate-200 font-semibold">
                   {chip.label}
                 </Text>
               </TouchableOpacity>
@@ -742,12 +748,12 @@ const AddTransactionContent = ({
                     onPress={() =>
                       k === 'backspace' ? handleBackspace() : handleNumberPress(k)
                     }
-                    className="flex-1 h-[48px] bg-[#F1F4F9] rounded-2xl items-center justify-center active:bg-slate-200"
+                    className="flex-1 h-[48px] bg-[#F1F4F9] dark:bg-slate-800 rounded-2xl items-center justify-center active:bg-slate-200 dark:active:bg-slate-700"
                   >
                     {k === 'backspace' ? (
-                      <Ionicons name="backspace-outline" size={21} color="#1E293B" />
+                      <Ionicons name="backspace-outline" size={21} color={isDark ? '#F1F5F9' : '#1E293B'} />
                     ) : (
-                      <Text className="text-[20px] font-inter-bold font-semibold text-slate-800">
+                      <Text className="text-[20px] font-inter-bold font-semibold text-slate-800 dark:text-slate-100">
                         {k}
                       </Text>
                     )}
@@ -764,12 +770,12 @@ const AddTransactionContent = ({
             onPress={handleSaveTransaction}
             className={`w-full py-3.5 rounded-2xl items-center justify-center shadow-md active:opacity-90 ${
               isSubmitDisabled
-                ? 'bg-slate-300 shadow-none'
+                ? 'bg-slate-300 dark:bg-slate-700 shadow-none'
                 : isTransfer
                 ? 'bg-indigo-600 shadow-indigo-900/20'
                 : transactionType === 'expense'
                 ? 'bg-rose-600 shadow-rose-900/20'
-                : 'bg-[#006A4E] shadow-emerald-900/20'
+                : 'bg-brand shadow-emerald-900/20'
             }`}
           >
             <Text className="text-white font-outfit-bold font-bold text-[15px] tracking-wide">

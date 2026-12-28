@@ -12,12 +12,14 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { useColorScheme } from 'nativewind';
 import { useAppStore } from '../../store';
 import { formatRupiah } from '../../utils';
 import { SubScreenHeader } from '../ui';
 import { EmptyState, InfoModal } from '../common';
 import { AddWalletBottomSheet } from './AddWalletBottomSheet';
 import { EditWalletBottomSheet } from './EditWalletBottomSheet';
+import { colors } from '../../theme/colors';
 
 /**
  * Komponen Kelola Dompet (ManageWalletsModal)
@@ -35,8 +37,10 @@ import { EditWalletBottomSheet } from './EditWalletBottomSheet';
  *   a) Transfer saldo ke dompet lain (tercatat di riwayat sebagai Transfer Penutupan).
  *   b) Hapus & catat penarikan (tercatat di riwayat sebagai Penutupan Dompet).
  */
-export const ManageWalletsModal = ({ visible, onClose }) => {
+export const ManageWalletsModal = ({ visible = true, onClose, asScreen = false }) => {
   const { wallets, fetchWallets, deleteWallet, isBalanceHidden } = useAppStore();
+  const { colorScheme } = useColorScheme();
+  const isDark = colorScheme === 'dark';
 
   // State untuk form Tambah Dompet (Bottom Sheet) & Modal Info
   const [isAddSheetVisible, setIsAddSheetVisible] = useState(false);
@@ -171,14 +175,8 @@ export const ManageWalletsModal = ({ visible, onClose }) => {
     ? wallets.filter((w) => w.id !== walletWithBalance.id)
     : [];
 
-  return (
-    <Modal
-      visible={visible}
-      animationType="slide"
-      presentationStyle="pageSheet"
-      onRequestClose={onClose}
-    >
-      <SafeAreaView edges={['top', 'bottom', 'left', 'right']} className="flex-1 bg-slate-50">
+  const content = (
+    <SafeAreaView edges={['top', 'bottom', 'left', 'right']} className="flex-1 bg-canvas dark:bg-slate-950">
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           className="flex-1"
@@ -199,17 +197,17 @@ export const ManageWalletsModal = ({ visible, onClose }) => {
             }
           >
             {/* Kartu Ringkasan Tipis: Total Saldo Seluruh Dompet */}
-            <View className="bg-white rounded-[22px] px-4 py-3.5 border border-slate-100 shadow-sm mx-5 mt-4 mb-3.5 flex-row items-center justify-between">
+            <View className="bg-white dark:bg-slate-900 rounded-[22px] px-4 py-3.5 border border-slate-100 dark:border-slate-800 shadow-sm mx-5 mt-4 mb-3.5 flex-row items-center justify-between">
               <View className="flex-1 pr-3">
-                <Text className="font-outfit text-[12.5px] text-slate-500">
+                <Text className="font-outfit text-[12.5px] text-slate-500 dark:text-slate-400">
                   Total Saldo
                 </Text>
-                <Text className="font-inter-bold text-[22px] font-bold text-slate-900 mt-0.5 tracking-tight">
+                <Text className="font-inter-bold text-[22px] font-bold text-slate-900 dark:text-slate-50 mt-0.5 tracking-tight">
                   {isBalanceHidden ? 'Rp ••••••' : formatRupiah(totalWalletBalance)}
                 </Text>
               </View>
-              <View className="bg-emerald-50 border border-emerald-100/80 px-3 py-1 rounded-full">
-                <Text className="font-inter-bold text-[12px] font-bold text-[#006A4E]">
+              <View className="bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-100/80 dark:border-emerald-800 px-3 py-1 rounded-full">
+                <Text className="font-inter-bold text-[12px] font-bold text-brand dark:text-emerald-300">
                   {wallets.length} Dompet
                 </Text>
               </View>
@@ -219,7 +217,9 @@ export const ManageWalletsModal = ({ visible, onClose }) => {
             <TouchableOpacity
               activeOpacity={0.85}
               onPress={() => setIsAddSheetVisible(true)}
-              className="bg-[#006A4E] active:bg-[#00523C] rounded-2xl py-3.5 px-5 mx-5 flex-row items-center justify-center shadow-sm"
+              accessibilityRole="button"
+              accessibilityLabel="Tambah dompet baru"
+              className="bg-brand active:bg-brand-pressed rounded-2xl py-3.5 px-5 mx-5 flex-row items-center justify-center shadow-sm"
             >
               <Ionicons name="add-circle" size={20} color="#FFFFFF" />
               <Text className="font-outfit-bold text-[15px] font-semibold text-white ml-2">
@@ -229,11 +229,11 @@ export const ManageWalletsModal = ({ visible, onClose }) => {
 
             {/* 4. Section Header: DAFTAR DOMPET (Persis Gambar 2) */}
             <View className="flex-row items-center justify-between mx-5 mt-6 mb-3">
-              <Text className="font-outfit-bold text-[17px] font-bold text-slate-900">
+              <Text className="font-outfit-bold text-[17px] font-bold text-slate-900 dark:text-slate-50">
                 Daftar Dompet
               </Text>
-              <View className="bg-emerald-50 border border-emerald-100 px-3 py-1 rounded-full items-center justify-center">
-                <Text className="font-inter-bold text-[12px] font-semibold text-[#006A4E]">
+              <View className="bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-100 dark:border-emerald-800 px-3 py-1 rounded-full items-center justify-center">
+                <Text className="font-inter-bold text-[12px] font-semibold text-brand dark:text-emerald-300">
                   {wallets.length} Dompet
                 </Text>
               </View>
@@ -251,14 +251,14 @@ export const ManageWalletsModal = ({ visible, onClose }) => {
               wallets.map((wallet) => (
                 <View
                   key={wallet.id}
-                  className="bg-white rounded-[20px] px-4 py-3.5 mx-5 mb-3 border border-slate-100 shadow-sm flex-row items-center justify-between"
+                  className="bg-white dark:bg-slate-900 rounded-[20px] px-4 py-3.5 mx-5 mb-3 border border-slate-100 dark:border-slate-800 shadow-sm flex-row items-center justify-between"
                 >
                   {/* Left Column: Nama & Saldo Akumulasi SQLite */}
                   <View className="flex-1 mr-3">
-                    <Text className="font-outfit-bold text-[15px] font-bold text-slate-900">
+                    <Text className="font-outfit-bold text-[15px] font-bold text-slate-900 dark:text-slate-50">
                       {wallet.name}
                     </Text>
-                    <Text className="font-inter text-[13px] text-slate-500 mt-0.5">
+                    <Text className="font-inter text-[13px] text-slate-500 dark:text-slate-400 mt-0.5">
                       {formatRupiah(wallet.balance)}
                     </Text>
                   </View>
@@ -268,15 +268,19 @@ export const ManageWalletsModal = ({ visible, onClose }) => {
                     <TouchableOpacity
                       activeOpacity={0.7}
                       onPress={() => handleStartEdit(wallet)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Ubah dompet ${wallet.name}`}
                       hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                       className="p-1.5"
                     >
-                      <Ionicons name="pencil-outline" size={18} color="#475569" />
+                      <Ionicons name="pencil-outline" size={18} color={isDark ? '#CBD5E1' : '#475569'} />
                     </TouchableOpacity>
 
                     <TouchableOpacity
                       activeOpacity={0.7}
                       onPress={() => handleDeleteWallet(wallet)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Hapus dompet ${wallet.name}`}
                       hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                       className="p-1.5"
                     >
@@ -313,18 +317,18 @@ export const ManageWalletsModal = ({ visible, onClose }) => {
           onRequestClose={() => !isDeleting && setWalletToDelete(null)}
         >
           <View className="flex-1 bg-slate-900/50 items-center justify-center px-6">
-            <View className="bg-white w-full rounded-[28px] p-6 shadow-2xl border border-slate-100 max-w-[360px]">
+            <View className="bg-white dark:bg-slate-900 w-full rounded-[28px] p-6 shadow-2xl border border-slate-100 dark:border-slate-800 max-w-[360px]">
               {/* Icon Warning Trash */}
-              <View className="w-14 h-14 rounded-2xl bg-rose-50 border border-rose-100 items-center justify-center mb-4 self-center">
-                <Ionicons name="trash" size={26} color="#E11D48" />
+              <View className="w-14 h-14 rounded-2xl bg-rose-50 dark:bg-rose-950/60 border border-rose-100 dark:border-rose-800 items-center justify-center mb-4 self-center">
+                <Ionicons name="trash" size={26} color={isDark ? '#FB7185' : '#E11D48'} />
               </View>
 
               {/* Title & Short Informative Message */}
-              <Text className="font-outfit-bold text-[18px] font-bold text-slate-900 text-center mb-2">
+              <Text className="font-outfit-bold text-[18px] font-bold text-slate-900 dark:text-slate-50 text-center mb-2">
                 Hapus Dompet?
               </Text>
-              <Text className="font-outfit text-[13px] text-slate-500 text-center leading-relaxed mb-6">
-                Dompet <Text className="font-outfit-bold font-bold text-slate-800">{`"${walletToDelete?.name}"`}</Text> akan dihapus. Riwayat transaksi lama tetap aman tersimpan.
+              <Text className="font-outfit text-[13px] text-slate-500 dark:text-slate-400 text-center leading-relaxed mb-6">
+                Dompet <Text className="font-outfit-bold font-bold text-slate-800 dark:text-slate-100">{`"${walletToDelete?.name}"`}</Text> akan dihapus. Riwayat transaksi lama tetap aman tersimpan.
               </Text>
 
               {/* Action Buttons */}
@@ -333,9 +337,9 @@ export const ManageWalletsModal = ({ visible, onClose }) => {
                   activeOpacity={0.7}
                   disabled={isDeleting}
                   onPress={() => setWalletToDelete(null)}
-                  className="flex-1 py-3 rounded-2xl bg-slate-100 items-center justify-center active:bg-slate-200"
+                  className="flex-1 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 items-center justify-center active:bg-slate-200 dark:active:bg-slate-700"
                 >
-                  <Text className="font-outfit-semibold text-[14px] font-semibold text-slate-700">
+                  <Text className="font-outfit-semibold text-[14px] font-semibold text-slate-700 dark:text-slate-200">
                     Batal
                   </Text>
                 </TouchableOpacity>
@@ -373,22 +377,22 @@ export const ManageWalletsModal = ({ visible, onClose }) => {
           }}
         >
           <View className="flex-1 bg-slate-900/50 items-center justify-center px-5">
-            <View className="bg-white w-full rounded-[28px] p-6 shadow-2xl border border-slate-100 max-w-[400px]">
+            <View className="bg-white dark:bg-slate-900 w-full rounded-[28px] p-6 shadow-2xl border border-slate-100 dark:border-slate-800 max-w-[400px]">
               {/* Icon Warning */}
-              <View className="w-14 h-14 rounded-2xl bg-amber-50 border border-amber-100 items-center justify-center mb-4 self-center">
-                <Ionicons name="alert-circle" size={28} color="#D97706" />
+              <View className="w-14 h-14 rounded-2xl bg-amber-50 dark:bg-amber-950/60 border border-amber-100 dark:border-amber-800 items-center justify-center mb-4 self-center">
+                <Ionicons name="alert-circle" size={28} color={isDark ? '#FBBF24' : '#D97706'} />
               </View>
 
               {/* Title */}
-              <Text className="font-outfit-bold text-[18px] font-bold text-slate-900 text-center mb-1">
+              <Text className="font-outfit-bold text-[18px] font-bold text-slate-900 dark:text-slate-50 text-center mb-1">
                 Dompet Masih Ada Saldo
               </Text>
 
               {/* Wallet Info */}
-              <Text className="font-outfit text-[13px] text-slate-500 text-center leading-relaxed mb-1">
-                Dompet <Text className="font-outfit-bold font-bold text-slate-800">{`"${walletWithBalance?.name}"`}</Text>
+              <Text className="font-outfit text-[13px] text-slate-500 dark:text-slate-400 text-center leading-relaxed mb-1">
+                Dompet <Text className="font-outfit-bold font-bold text-slate-800 dark:text-slate-100">{`"${walletWithBalance?.name}"`}</Text>
               </Text>
-              <Text className="font-inter-bold text-[20px] font-bold text-emerald-600 text-center mb-4">
+              <Text className="font-inter-bold text-[20px] font-bold text-emerald-600 dark:text-emerald-400 text-center mb-4">
                 {formatRupiah(walletWithBalance?.balance || 0)}
               </Text>
 
@@ -402,18 +406,20 @@ export const ManageWalletsModal = ({ visible, onClose }) => {
                 disabled={isDeleting}
                 onPress={() => setShowTransferPicker(!showTransferPicker)}
                 className={`rounded-2xl border p-3.5 mb-3 ${
-                  showTransferPicker ? 'border-emerald-300 bg-emerald-50' : 'border-slate-200 bg-slate-50'
+                  showTransferPicker
+                    ? 'border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40'
+                    : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800'
                 }`}
               >
                 <View className="flex-row items-center">
                   <View className={`w-9 h-9 rounded-xl items-center justify-center mr-3 ${
-                    showTransferPicker ? 'bg-emerald-100' : 'bg-slate-200'
+                    showTransferPicker ? 'bg-emerald-100 dark:bg-emerald-950/80' : 'bg-slate-200 dark:bg-slate-700'
                   }`}>
-                    <Ionicons name="swap-horizontal" size={20} color={showTransferPicker ? '#059669' : '#475569'} />
+                    <Ionicons name="swap-horizontal" size={20} color={showTransferPicker ? (isDark ? '#34D399' : colors.primary) : (isDark ? '#CBD5E1' : '#475569')} />
                   </View>
                   <View className="flex-1">
                     <Text className={`font-outfit-bold text-[14px] font-bold ${
-                      showTransferPicker ? 'text-emerald-700' : 'text-slate-800'
+                      showTransferPicker ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-800 dark:text-slate-100'
                     }`}>
                       Transfer ke Dompet Lain
                     </Text>
@@ -430,8 +436,8 @@ export const ManageWalletsModal = ({ visible, onClose }) => {
 
                 {/* Transfer Target Picker (collapsible) */}
                 {showTransferPicker && (
-                  <View className="mt-3 pt-3 border-t border-emerald-200">
-                    <Text className="font-outfit text-[12px] text-slate-500 mb-2">
+                  <View className="mt-3 pt-3 border-t border-emerald-200 dark:border-emerald-800">
+                    <Text className="font-outfit text-[12px] text-slate-500 dark:text-slate-400 mb-2">
                       Pilih dompet tujuan:
                     </Text>
                     {transferTargets.map((target) => (
@@ -441,18 +447,18 @@ export const ManageWalletsModal = ({ visible, onClose }) => {
                         onPress={() => setSelectedTransferTarget(target)}
                         className={`flex-row items-center justify-between px-3 py-2.5 rounded-xl mb-1.5 ${
                           selectedTransferTarget?.id === target.id
-                            ? 'bg-emerald-100 border border-emerald-300'
-                            : 'bg-white border border-slate-100'
+                            ? 'bg-emerald-100 dark:bg-emerald-950/70 border border-emerald-300 dark:border-emerald-700'
+                            : 'bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-700'
                         }`}
                       >
                         <View className="flex-row items-center flex-1">
                           <Ionicons
                             name={selectedTransferTarget?.id === target.id ? 'radio-button-on' : 'radio-button-off'}
                             size={18}
-                            color={selectedTransferTarget?.id === target.id ? '#059669' : '#CBD5E1'}
+                            color={selectedTransferTarget?.id === target.id ? (isDark ? '#34D399' : colors.primary) : (isDark ? '#64748B' : '#CBD5E1')}
                           />
                           <Text className={`font-outfit-bold text-[13px] font-semibold ml-2 ${
-                            selectedTransferTarget?.id === target.id ? 'text-emerald-700' : 'text-slate-700'
+                            selectedTransferTarget?.id === target.id ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-700 dark:text-slate-200'
                           }`}>
                             {target.name}
                           </Text>
@@ -487,14 +493,14 @@ export const ManageWalletsModal = ({ visible, onClose }) => {
                 activeOpacity={0.8}
                 disabled={isDeleting}
                 onPress={handleCloseAndDelete}
-                className="rounded-2xl border border-slate-200 bg-slate-50 p-3.5 mb-4"
+                className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-3.5 mb-4"
               >
                 <View className="flex-row items-center">
-                  <View className="w-9 h-9 rounded-xl bg-rose-100 items-center justify-center mr-3">
-                    <Ionicons name="exit-outline" size={20} color="#E11D48" />
+                  <View className="w-9 h-9 rounded-xl bg-rose-100 dark:bg-rose-950/70 items-center justify-center mr-3">
+                    <Ionicons name="exit-outline" size={20} color={isDark ? '#FB7185' : '#E11D48'} />
                   </View>
                   <View className="flex-1">
-                    <Text className="font-outfit-bold text-[14px] font-bold text-slate-800">
+                    <Text className="font-outfit-bold text-[14px] font-bold text-slate-800 dark:text-slate-100">
                       {isDeleting ? 'Memproses...' : 'Hapus & Catat Penarikan'}
                     </Text>
                     <Text className="font-outfit text-[11.5px] text-slate-400 mt-0.5">
@@ -513,9 +519,9 @@ export const ManageWalletsModal = ({ visible, onClose }) => {
                   setSelectedTransferTarget(null);
                   setShowTransferPicker(false);
                 }}
-                className="py-3 rounded-2xl bg-slate-100 items-center justify-center active:bg-slate-200"
+                className="py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 items-center justify-center active:bg-slate-200 dark:active:bg-slate-700"
               >
-                <Text className="font-outfit-semibold text-[14px] font-semibold text-slate-700">
+                <Text className="font-outfit-semibold text-[14px] font-semibold text-slate-700 dark:text-slate-200">
                   Batal
                 </Text>
               </TouchableOpacity>
@@ -533,22 +539,22 @@ export const ManageWalletsModal = ({ visible, onClose }) => {
           onRequestClose={() => setCannotDeleteWarning(false)}
         >
           <View className="flex-1 bg-slate-900/50 items-center justify-center px-6">
-            <View className="bg-white w-full rounded-[28px] p-6 shadow-2xl border border-slate-100 max-w-[360px]">
-              <View className="w-14 h-14 rounded-2xl bg-amber-50 border border-amber-100 items-center justify-center mb-4 self-center">
-                <Ionicons name="alert-circle" size={28} color="#D97706" />
+            <View className="bg-white dark:bg-slate-900 w-full rounded-[28px] p-6 shadow-2xl border border-slate-100 dark:border-slate-800 max-w-[360px]">
+              <View className="w-14 h-14 rounded-2xl bg-amber-50 dark:bg-amber-950/60 border border-amber-100 dark:border-amber-800 items-center justify-center mb-4 self-center">
+                <Ionicons name="alert-circle" size={28} color={isDark ? '#FBBF24' : '#D97706'} />
               </View>
 
-              <Text className="font-outfit-bold text-[18px] font-bold text-slate-900 text-center mb-2">
+              <Text className="font-outfit-bold text-[18px] font-bold text-slate-900 dark:text-slate-50 text-center mb-2">
                 Tidak Bisa Dihapus
               </Text>
-              <Text className="font-outfit text-[13px] text-slate-500 text-center leading-relaxed mb-6">
-                Minimal harus ada <Text className="font-outfit-bold font-bold text-slate-800">1 dompet aktif</Text> di aplikasi untuk mencatat transaksi keuanganmu.
+              <Text className="font-outfit text-[13px] text-slate-500 dark:text-slate-400 text-center leading-relaxed mb-6">
+                Minimal harus ada <Text className="font-outfit-bold font-bold text-slate-800 dark:text-slate-100">1 dompet aktif</Text> di aplikasi untuk mencatat transaksi keuanganmu.
               </Text>
 
               <TouchableOpacity
                 activeOpacity={0.85}
                 onPress={() => setCannotDeleteWarning(false)}
-                className="w-full py-3 rounded-2xl bg-[#006A4E] active:bg-[#00523C] items-center justify-center"
+                className="w-full py-3 rounded-2xl bg-brand active:bg-brand-pressed items-center justify-center"
               >
                 <Text className="font-outfit-bold text-[14px] font-semibold text-white">
                   Mengerti
@@ -572,6 +578,18 @@ export const ManageWalletsModal = ({ visible, onClose }) => {
           ]}
         />
       </SafeAreaView>
+  );
+
+  if (asScreen) return content;
+
+  return (
+    <Modal
+      visible={visible}
+      animationType="slide"
+      presentationStyle="pageSheet"
+      onRequestClose={onClose}
+    >
+      {content}
     </Modal>
   );
 };

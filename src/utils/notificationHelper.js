@@ -3,6 +3,7 @@ import {
   getCycleYearMonthForDate,
   normalizeCycleStartDay,
 } from './period';
+import { colors } from '../theme/colors';
 
 /**
  * Helper untuk menghitung notifikasi lokal (computed alerts) berbasis data SQLite
@@ -77,7 +78,7 @@ export const computeNotifications = ({
       date: 'Hari ini',
       timestamp: Date.now() - 1000 * 60 * 60 * 4,
       icon: 'cloud-upload',
-      iconColor: '#006A4E',
+      iconColor: colors.brand,
       iconBg: 'bg-emerald-100',
     });
   }

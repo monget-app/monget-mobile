@@ -10,7 +10,7 @@ export const AppVersionFooter = ({
     <View className="items-center justify-center mb-6 py-2">
       {/* App Version Badge Row */}
       <View className="flex-row items-center justify-center">
-        <View className="w-5 h-5 rounded-full bg-[#006A4E] items-center justify-center mr-1.5">
+        <View className="w-5 h-5 rounded-full bg-brand items-center justify-center mr-1.5">
           <Ionicons name="flash" size={11} color="#FFFFFF" />
         </View>
         <Text className="font-outfit-bold text-[13px] font-bold text-slate-700">

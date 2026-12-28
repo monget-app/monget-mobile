@@ -17,7 +17,7 @@ export const CategoryExpenseItem = ({
   isBalanceHidden = false,
 }) => {
   return (
-    <View className="flex-row items-center justify-between bg-white py-3.5 px-4 rounded-2xl mb-2.5 border border-slate-100 shadow-sm">
+    <View className="flex-row items-center justify-between bg-white dark:bg-slate-900 py-3.5 px-4 rounded-2xl mb-2.5 border border-slate-100 dark:border-slate-800 shadow-sm">
       {/* Sisi Kiri: Dot Warna + Nama & Jumlah Transaksi */}
       <View className="flex-row items-center flex-1 mr-3">
         <View
@@ -28,7 +28,7 @@ export const CategoryExpenseItem = ({
           <Text
             numberOfLines={1}
             ellipsizeMode="tail"
-            className="font-outfit-bold text-[15px] font-bold text-slate-900"
+            className="font-outfit-bold text-[15px] font-bold text-slate-900 dark:text-slate-50"
           >
             {name}
           </Text>
@@ -40,7 +40,7 @@ export const CategoryExpenseItem = ({
 
       {/* Sisi Kanan: Nominal & Persentase Porsi */}
       <View className="items-end">
-        <Text className="font-inter-bold text-[15px] font-bold text-slate-900">
+        <Text className="font-inter-bold text-[15px] font-bold text-slate-900 dark:text-slate-50">
           {isBalanceHidden ? 'Rp ••••••' : formatRupiah(totalAmount)}
         </Text>
         <Text

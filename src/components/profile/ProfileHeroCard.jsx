@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
+import { colors } from '../../theme/colors';
 
 const WeightlifterIcon = ({ size = 18, color = '#A7F3D0', style }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" style={style}>
@@ -59,7 +60,7 @@ export const ProfileHeroCard = ({
   };
 
   return (
-    <View className="bg-[#006A4E] rounded-[32px] p-5 shadow-lg shadow-emerald-950/25 mb-5 relative overflow-hidden">
+    <View className="bg-brand rounded-[32px] p-5 shadow-lg shadow-emerald-950/25 mb-5 relative overflow-hidden">
       {/* Background Subtle Accent Circle */}
       <View className="absolute -top-12 -right-12 w-44 h-44 rounded-full bg-emerald-500/10 pointer-events-none" />
 
@@ -81,7 +82,7 @@ export const ProfileHeroCard = ({
               {name}
             </Text>
             <View className="bg-white/20 px-2 py-0.5 rounded-md">
-              <Text className="text-[10px] font-outfit-bold font-bold text-white tracking-wide">
+              <Text className="text-[11px] font-outfit-bold font-bold text-white tracking-wide">
                 {badge}
               </Text>
             </View>
@@ -160,7 +161,7 @@ export const ProfileHeroCard = ({
                 <Text
                   numberOfLines={1}
                   ellipsizeMode="tail"
-                  className="text-[10px] font-outfit text-emerald-200/80 mt-0.5"
+                  className="text-[11px] font-outfit text-emerald-200/80 mt-0.5"
                 >
                   Simpan catatanmu ke cloud
                 </Text>
@@ -172,7 +173,7 @@ export const ProfileHeroCard = ({
               onPress={onLoginSyncPress}
               className="bg-white rounded-full px-4 py-1.5 shadow-xs active:bg-slate-100"
             >
-              <Text className="text-[#006A4E] font-outfit-bold text-[12px] font-bold">
+              <Text className="text-brand font-outfit-bold text-[12px] font-bold">
                 Backup
               </Text>
             </TouchableOpacity>
@@ -198,7 +199,7 @@ export const ProfileHeroCard = ({
                 <Text
                   numberOfLines={1}
                   ellipsizeMode="tail"
-                  className="text-[10px] font-outfit text-emerald-200/90 mt-0.5"
+                  className="text-[11px] font-outfit text-emerald-200/90 mt-0.5"
                 >
                   {unsyncedCount > 0
                     ? (pendingSyncStatus?.labelText?.toLowerCase() || `${unsyncedCount} perubahan belum tersinkron`)
@@ -212,10 +213,10 @@ export const ProfileHeroCard = ({
               onPress={onLoginSyncPress}
               className="bg-white rounded-full px-3 py-1.5 shadow-xs flex-row items-center active:bg-slate-100"
             >
-              <Text className="text-[#006A4E] font-outfit-bold text-[11px] font-bold mr-1">
+              <Text className="text-brand font-outfit-bold text-[11px] font-bold mr-1">
                 Atur Sync
               </Text>
-              <Ionicons name="chevron-forward" size={12} color="#006A4E" style={{ marginTop: 1 }} />
+              <Ionicons name="chevron-forward" size={12} color={colors.brand} style={{ marginTop: 1 }} />
             </TouchableOpacity>
           </>
         )}

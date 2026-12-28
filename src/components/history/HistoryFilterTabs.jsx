@@ -43,10 +43,13 @@ export const HistoryFilterTabs = ({
             key={f.id}
             activeOpacity={0.7}
             onPress={() => onSelectFilter && onSelectFilter(f.id)}
+            accessibilityRole="tab"
+            accessibilityLabel={typeof f.count === 'number' ? `${f.label}, ${f.count} transaksi` : f.label}
+            accessibilityState={{ selected: isActive }}
             className={`mr-2 px-3.5 py-2 rounded-full flex-row items-center border ${
               isActive
-                ? 'bg-[#006A4E] border-[#006A4E]'
-                : 'bg-white border-slate-200/90'
+                ? 'bg-brand border-brand'
+                : 'bg-white dark:bg-slate-900 border-slate-200/90 dark:border-slate-700'
             }`}
           >
             {f.icon && (
@@ -65,7 +68,7 @@ export const HistoryFilterTabs = ({
             )}
             <Text
               className={`text-[12px] font-outfit-medium ${
-                isActive ? 'text-white font-semibold' : 'text-slate-700'
+                isActive ? 'text-white font-semibold' : 'text-slate-700 dark:text-slate-200'
               }`}
             >
               {f.label}
@@ -78,7 +81,7 @@ export const HistoryFilterTabs = ({
                 }`}
               >
                 <Text
-                  className={`text-[10px] font-outfit-bold font-bold ${
+                  className={`text-[11px] font-outfit-bold font-bold ${
                     isActive ? 'text-white' : 'text-slate-500'
                   }`}
                 >

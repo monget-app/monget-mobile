@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useColorScheme } from 'nativewind';
 import { AnalyticsHeader } from './AnalyticsHeader';
 import { AnalyticsDonutChart } from './AnalyticsDonutChart';
 import { CategoryExpenseItem } from './CategoryExpenseItem';
@@ -14,6 +15,8 @@ import {
   summarizeTransactionMonths,
 } from '../../utils';
 import { useAppStore } from '../../store';
+import { useAdaptiveLayout } from '../../hooks';
+import { colors } from '../../theme/colors';
 
 export const AnalyticsView = ({
   showHeader = false,
@@ -29,6 +32,10 @@ export const AnalyticsView = ({
     loadAnalytics,
   } = useAppStore();
 
+  const { contentContainerStyle: adaptiveContainerStyle } = useAdaptiveLayout();
+  const { colorScheme } = useColorScheme();
+  const isDark = colorScheme === 'dark';
+  const stepperIconColor = isDark ? '#CBD5E1' : '#475569';
   const cycleStartDay = normalizeCycleStartDay(preferences?.cycleStartDay);
 
   const [selectedYearMonth, setSelectedYearMonth] = useState(() =>
@@ -64,11 +71,14 @@ export const AnalyticsView = ({
     <>
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{
-          paddingHorizontal: 20,
-          paddingTop: showHeader ? 8 : 12,
-          paddingBottom: 36,
-        }}
+        contentContainerStyle={[
+          {
+            paddingHorizontal: 20,
+            paddingTop: showHeader ? 8 : 12,
+            paddingBottom: 36,
+          },
+          adaptiveContainerStyle,
+        ]}
       >
         {/* 1. Header with Pie Chart Icon & Cloud Status (Optional) */}
         {showHeader && (
@@ -84,39 +94,39 @@ export const AnalyticsView = ({
             activeOpacity={0.7}
             disabled={!canGoPrev}
             onPress={() => canGoPrev && setSelectedYearMonth(prevYM)}
-            className={`w-8 h-8 rounded-full bg-white border border-slate-200/80 shadow-xs items-center justify-center ${
-              !canGoPrev ? 'opacity-35' : 'active:bg-slate-50'
+            className={`w-8 h-8 rounded-full bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 shadow-xs items-center justify-center ${
+              !canGoPrev ? 'opacity-35' : 'active:bg-slate-50 dark:active:bg-slate-800'
             }`}
           >
-            <Ionicons name="chevron-back" size={15} color="#475569" />
+            <Ionicons name="chevron-back" size={15} color={stepperIconColor} />
           </TouchableOpacity>
 
           <TouchableOpacity
             activeOpacity={0.7}
             onPress={handlePeriodPress}
-            className="bg-white rounded-full px-4 py-1.5 border border-slate-200/80 shadow-xs flex-row items-center active:bg-slate-50"
+            className="bg-white dark:bg-slate-900 rounded-full px-4 py-1.5 border border-slate-200/80 dark:border-slate-700 shadow-xs flex-row items-center active:bg-slate-50 dark:active:bg-slate-800"
           >
             <Ionicons
               name="calendar-outline"
               size={14}
-              color="#059669"
+              color={isDark ? '#34D399' : colors.primary}
               style={{ marginRight: 6 }}
             />
-            <Text className="font-outfit-bold text-[14px] font-bold text-slate-800 mr-1.5">
+            <Text className="font-outfit-bold text-[14px] font-bold text-slate-800 dark:text-slate-100 mr-1.5">
               {selectedLabel}
             </Text>
-            <Ionicons name="chevron-down" size={14} color="#64748B" />
+            <Ionicons name="chevron-down" size={14} color={isDark ? '#94A3B8' : '#64748B'} />
           </TouchableOpacity>
 
           <TouchableOpacity
             activeOpacity={0.7}
             disabled={!canGoNext}
             onPress={() => canGoNext && setSelectedYearMonth(nextYM)}
-            className={`w-8 h-8 rounded-full bg-white border border-slate-200/80 shadow-xs items-center justify-center ${
-              !canGoNext ? 'opacity-35' : 'active:bg-slate-50'
+            className={`w-8 h-8 rounded-full bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 shadow-xs items-center justify-center ${
+              !canGoNext ? 'opacity-35' : 'active:bg-slate-50 dark:active:bg-slate-800'
             }`}
           >
-            <Ionicons name="chevron-forward" size={15} color="#475569" />
+            <Ionicons name="chevron-forward" size={15} color={stepperIconColor} />
           </TouchableOpacity>
         </View>
 
@@ -144,7 +154,7 @@ export const AnalyticsView = ({
             {/* 4. Section: Rincian Kategori (Seluruh Kategori yang Memiliki Pengeluaran) */}
             <View className="mt-2 mb-2">
               <View className="flex-row items-center justify-between mb-3">
-                <Text className="font-outfit-bold text-[18px] font-bold text-slate-900">
+                <Text className="font-outfit-bold text-[18px] font-bold text-slate-900 dark:text-slate-50">
                   Rincian Kategori
                 </Text>
                 <Text className="font-outfit text-[12px] text-slate-400">

@@ -7,6 +7,7 @@ import {
   TouchableWithoutFeedback,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { colors } from '../../theme/colors';
 
 /**
  * Reusable Info Modal (i) standar MonGet.
@@ -44,17 +45,21 @@ export const InfoModal = ({
       onRequestClose={onClose}
     >
       <View className="flex-1 bg-slate-900/50 items-center justify-center px-6">
-        <TouchableWithoutFeedback onPress={onClose}>
+        <TouchableWithoutFeedback
+          onPress={onClose}
+          accessibilityRole="button"
+          accessibilityLabel="Tutup jendela informasi"
+        >
           <View className="absolute inset-0" />
         </TouchableWithoutFeedback>
 
-        <View className="bg-white w-full rounded-[24px] p-5 border border-slate-100 shadow-2xl max-w-[360px]">
+        <View className="bg-white dark:bg-slate-900 w-full rounded-[24px] p-5 border border-slate-100 dark:border-slate-800 shadow-2xl max-w-[360px]">
           <View className="w-11 h-11 rounded-2xl bg-emerald-50 border border-emerald-100 items-center justify-center mb-3.5">
-            <Ionicons name={iconName} size={24} color="#059669" />
+            <Ionicons name={iconName} size={24} color={colors.primary} />
           </View>
 
           {Boolean(title) && (
-            <Text className="font-outfit-bold text-[17px] font-bold text-slate-900 mb-2">
+            <Text className="font-outfit-bold text-[17px] font-bold text-slate-900 dark:text-slate-50 mb-2">
               {title}
             </Text>
           )}
@@ -104,7 +109,9 @@ export const InfoModal = ({
           <TouchableOpacity
             activeOpacity={0.85}
             onPress={onClose}
-            className="bg-[#006A4E] active:bg-[#059669] rounded-xl py-3 items-center justify-center"
+            accessibilityRole="button"
+            accessibilityLabel={buttonLabel}
+            className="bg-brand active:bg-[#059669] rounded-xl py-3 items-center justify-center"
           >
             <Text className="font-outfit-bold text-[14px] font-bold text-white">
               {buttonLabel}

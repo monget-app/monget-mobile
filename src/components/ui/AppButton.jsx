@@ -10,6 +10,7 @@ export const AppButton = ({
   disabled = false,
   className = '',
   style,
+  accessibilityLabel,
 }) => {
   const variantStyles = {
     primary: {
@@ -61,6 +62,9 @@ export const AppButton = ({
       activeOpacity={0.8}
       onPress={onPress}
       disabled={disabled || loading}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel || label}
+      accessibilityState={{ disabled: disabled || loading, busy: loading }}
       className={`items-center justify-center flex-row ${variantStyles.btn} ${sizeStyles.btn} ${
         disabled ? 'opacity-50' : ''
       } ${className}`}

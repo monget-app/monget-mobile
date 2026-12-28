@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { formatRupiah } from '../../utils';
 import { EmptyState } from '../common';
+import { colors } from '../../theme/colors';
 
 /**
  * Komponen ringkas (compact) untuk menampilkan 2-3 transaksi terbaru di Beranda.
@@ -23,7 +24,7 @@ export const CompactRecentTransactions = ({
       {/* Header Ringkas */}
       <View className="flex-row items-center justify-between mb-2">
         <View className="flex-row items-center flex-1 mr-2">
-          <Text className="font-outfit-bold text-[17px] font-bold text-slate-900 mr-2">
+          <Text className="font-outfit-bold text-[17px] font-bold text-slate-900 dark:text-slate-50 mr-2">
             Transaksi Terakhir
           </Text>
           {filterWalletName && (
@@ -32,10 +33,10 @@ export const CompactRecentTransactions = ({
               onPress={onResetFilter}
               className="bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-full flex-row items-center"
             >
-              <Text className="text-[11px] font-outfit-bold font-bold text-[#006A4E] mr-1">
+              <Text className="text-[11px] font-outfit-bold font-bold text-brand mr-1">
                 {filterWalletName}
               </Text>
-              <Ionicons name="close-circle" size={12} color="#006A4E" />
+              <Ionicons name="close-circle" size={12} color={colors.brand} />
             </TouchableOpacity>
           )}
         </View>
@@ -44,19 +45,21 @@ export const CompactRecentTransactions = ({
           <TouchableOpacity
             activeOpacity={0.7}
             onPress={onViewAll}
+            accessibilityRole="button"
+            accessibilityLabel="Lihat semua transaksi"
             className="flex-row items-center py-1 pl-2"
           >
             <Text className="font-outfit-semibold text-[13px] text-[#059669] mr-0.5">
               Lihat Semua
             </Text>
-            <Ionicons name="chevron-forward" size={13} color="#059669" style={{ marginTop: 1.5 }} />
+            <Ionicons name="chevron-forward" size={13} color={colors.primary} style={{ marginTop: 1.5 }} />
           </TouchableOpacity>
         )}
       </View>
 
       {/* Kontainer Kartu Minimalis Tunggal */}
       {displayTransactions.length > 0 ? (
-        <View className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden px-4">
+        <View className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm overflow-hidden px-4">
           {displayTransactions.map((tx, index) => {
             const isLast = index === displayTransactions.length - 1;
             const isExpense = tx.type === 'expense';
@@ -73,8 +76,10 @@ export const CompactRecentTransactions = ({
                 key={tx.id || index}
                 activeOpacity={0.7}
                 onPress={() => onItemPress && onItemPress(tx)}
+                accessibilityRole="button"
+                accessibilityLabel={`${title}, ${subtitle}, ${isExpense ? 'pengeluaran' : 'pemasukan'} Rp ${formatRupiah(tx.amount, false)}`}
                 className={`py-2.5 flex-row items-center justify-between ${
-                  !isLast ? 'border-b border-slate-100/80' : ''
+                  !isLast ? 'border-b border-slate-100/80 dark:border-slate-800' : ''
                 }`}
               >
                 {/* Informasi Kiri */}
@@ -82,7 +87,7 @@ export const CompactRecentTransactions = ({
                   <Text
                     numberOfLines={1}
                     ellipsizeMode="tail"
-                    className="font-outfit-semibold text-[14px] font-bold text-slate-800"
+                    className="font-outfit-semibold text-[14px] font-bold text-slate-800 dark:text-slate-100"
                   >
                     {title}
                   </Text>

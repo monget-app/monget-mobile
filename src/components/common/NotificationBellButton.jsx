@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useColorScheme } from 'nativewind';
 import { useAppStore } from '../../store';
 import { computeNotifications } from '../../utils';
 
@@ -9,6 +10,8 @@ import { computeNotifications } from '../../utils';
  * Dot merah otomatis menyala jika ada notifikasi belum dibaca.
  */
 export const NotificationBellButton = ({ onPress }) => {
+  const { colorScheme } = useColorScheme();
+  const isDark = colorScheme === 'dark';
   const {
     daftarBudget,
     isLoggedIn,
@@ -44,11 +47,16 @@ export const NotificationBellButton = ({ onPress }) => {
     <TouchableOpacity
       activeOpacity={0.7}
       onPress={onPress}
-      className="w-10 h-10 rounded-full bg-slate-50 items-center justify-center border border-slate-100 relative active:bg-slate-100"
+      accessibilityRole="button"
+      accessibilityLabel={
+        hasUnread ? 'Notifikasi, ada pesan belum dibaca' : 'Notifikasi'
+      }
+      hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+      className="w-10 h-10 rounded-full bg-slate-50 dark:bg-slate-800 items-center justify-center border border-slate-100 dark:border-slate-700 relative active:bg-slate-100 dark:active:bg-slate-700"
     >
-      <Ionicons name="notifications-outline" size={21} color="#0F172A" />
+      <Ionicons name="notifications-outline" size={21} color={isDark ? '#E2E8F0' : '#0F172A'} />
       {hasUnread && (
-        <View className="w-2.5 h-2.5 rounded-full bg-rose-500 absolute top-1.5 right-1.5 border border-white" />
+        <View className="w-2.5 h-2.5 rounded-full bg-rose-500 absolute top-1.5 right-1.5 border border-white dark:border-slate-800" />
       )}
     </TouchableOpacity>
   );

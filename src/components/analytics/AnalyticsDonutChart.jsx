@@ -2,7 +2,9 @@ import React from 'react';
 import { View, Text } from 'react-native';
 import Svg, { Circle, G } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
+import { useColorScheme } from 'nativewind';
 import { formatRupiah } from '../../utils';
+import { colors } from '../../theme/colors';
 
 export const AnalyticsDonutChart = ({
   chartData = [],
@@ -11,6 +13,8 @@ export const AnalyticsDonutChart = ({
   percentageChange = null,
   isBalanceHidden = false,
 }) => {
+  const { colorScheme } = useColorScheme();
+  const isDark = colorScheme === 'dark';
   // Donut chart math for SVG
   const radius = 56;
   const strokeWidth = 24;
@@ -53,7 +57,7 @@ export const AnalyticsDonutChart = ({
   const isPositiveChange = numericChange > 0;
 
   return (
-    <View className="bg-white rounded-[28px] p-5 border border-slate-100 shadow-sm mb-4">
+    <View className="bg-white dark:bg-slate-900 rounded-[28px] p-5 border border-slate-100 dark:border-slate-800 shadow-sm mb-4">
       {/* 1. Card Top Bar: Label & Trend Badge (hanya muncul jika data valid) */}
       <View className="flex-row items-center justify-between mb-4">
         <Text className="text-[11px] font-outfit-bold font-bold text-slate-400 tracking-wider uppercase">
@@ -70,7 +74,7 @@ export const AnalyticsDonutChart = ({
             <Ionicons
               name={isPositiveChange ? 'trending-up' : 'trending-down'}
               size={13}
-              color={isPositiveChange ? '#E11D48' : '#059669'}
+              color={isPositiveChange ? '#E11D48' : colors.primary}
             />
             <Text
               className={`text-[11px] font-inter-semibold font-semibold ml-1 ${
@@ -92,7 +96,7 @@ export const AnalyticsDonutChart = ({
               cx="90"
               cy="90"
               r={radius}
-              stroke="#F1F5F9"
+              stroke={isDark ? '#1E293B' : '#F1F5F9'}
               strokeWidth={strokeWidth}
               fill="none"
             />
@@ -121,17 +125,17 @@ export const AnalyticsDonutChart = ({
         <Text className="text-xs font-outfit text-slate-400 mb-0.5">
           Total Pengeluaran
         </Text>
-        <Text className="font-inter-bold text-[30px] font-bold text-slate-900 tracking-tight">
+        <Text className="font-inter-bold text-[30px] font-bold text-slate-900 dark:text-slate-50 tracking-tight">
           {isBalanceHidden ? '••••••' : formatRupiah(numericExpense)}
         </Text>
-        <Text className="text-[12px] font-outfit-semibold font-semibold text-[#00A854] mt-0.5">
+        <Text className="text-[12px] font-outfit-semibold font-semibold text-[#00A854] dark:text-emerald-400 mt-0.5">
           Tersebar di {categoryCount} Kategori
         </Text>
       </View>
 
       {/* 4. Legend Pills at Bottom (Maksimal 4 item: Top 3 + Lainnya) */}
       {chartData.length > 0 && (
-        <View className="bg-slate-50/80 rounded-2xl py-2.5 px-3 flex-row items-center justify-around mt-4">
+        <View className="bg-slate-50/80 dark:bg-slate-800 rounded-2xl py-2.5 px-3 flex-row items-center justify-around mt-4">
           {chartData.map((item) => (
             <View key={item.id} className="flex-row items-center px-1 flex-1 justify-center max-w-[25%]">
               <View
@@ -139,7 +143,7 @@ export const AnalyticsDonutChart = ({
                 className="w-2.5 h-2.5 rounded-full mr-1.5 flex-shrink-0"
               />
               <Text
-                className="text-[11.5px] font-outfit-medium text-slate-700"
+                className="text-[11.5px] font-outfit-medium text-slate-700 dark:text-slate-200"
                 numberOfLines={1}
                 ellipsizeMode="tail"
               >

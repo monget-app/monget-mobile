@@ -70,6 +70,7 @@ export const useAppStore = create((set, get) => ({
     hideBalanceOnLaunch: false, // Default: saldo terlihat
     nightReminder: true,        // Default: pengingat 20:00 WIB aktif
     cycleStartDay: 1,           // Default: siklus kalender (tanggal 1)
+    themeMode: 'system',        // 'system' | 'light' | 'dark'
   },
   // Setelan bersama untuk Target Masa Depan (Pay Yourself First: default ON & ingat dompet terakhir)
   goalFundPref: {
@@ -130,11 +131,15 @@ export const useAppStore = create((set, get) => ({
         hideBalanceOnLaunch: false,
         nightReminder: true,
         cycleStartDay: 1,
+        themeMode: 'system',
       };
       const prefs = saved.preferences
         ? { ...defaultPrefs, ...saved.preferences }
         : defaultPrefs;
       prefs.cycleStartDay = normalizeCycleStartDay(prefs.cycleStartDay);
+      if (!['system', 'light', 'dark'].includes(prefs.themeMode)) {
+        prefs.themeMode = 'system';
+      }
 
       const defaultGoalFundPref = { useWallet: true, lastWalletId: null };
       const goalFundPref =
@@ -195,6 +200,16 @@ export const useAppStore = create((set, get) => ({
     if (key === 'hideBalanceOnLaunch') {
       set({ isBalanceHidden: updatedPrefs.hideBalanceOnLaunch });
     }
+  },
+
+  /**
+   * Mengatur mode tema aplikasi ('system' | 'light' | 'dark') & menyimpannya ke SQLite
+   */
+  setThemeMode: async (mode) => {
+    const safeMode = ['system', 'light', 'dark'].includes(mode) ? mode : 'system';
+    const updatedPrefs = { ...get().preferences, themeMode: safeMode };
+    set({ preferences: updatedPrefs });
+    await saveAppSetting('preferences', updatedPrefs);
   },
 
   /**

@@ -12,8 +12,10 @@ import {
   Switch,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useColorScheme } from 'nativewind';
 import { useAppStore } from '../../store';
 import { formatInputRupiah, formatRupiah } from '../../utils';
+import { colors } from '../../theme/colors';
 
 const DEPOSIT_QUICK_CHIPS = [
   { label: '+100rb', amount: 100000 },
@@ -26,6 +28,8 @@ const DEPOSIT_QUICK_CHIPS = [
  * Dipanggil secara konsisten dari Kartu Target di Beranda maupun Halaman Target Masa Depan.
  */
 const GoalFundContent = ({ goal, onClose, onEdit, onSuccess }) => {
+  const { colorScheme } = useColorScheme();
+  const isDark = colorScheme === 'dark';
   const {
     wallets = [],
     goalFundPref,
@@ -221,26 +225,26 @@ const GoalFundContent = ({ goal, onClose, onEdit, onSuccess }) => {
         <View style={{ flex: 1 }} />
       </TouchableWithoutFeedback>
 
-      <View className="bg-white rounded-t-[32px] px-5 pt-3 pb-8 shadow-2xl max-h-[90%]">
+      <View className="bg-white dark:bg-slate-900 border-t border-transparent dark:border-slate-800 rounded-t-[32px] px-5 pt-3 pb-8 shadow-2xl max-h-[90%]">
         {/* Drag Handle */}
-        <View className="w-12 h-1.5 bg-slate-200 rounded-full self-center mb-3" />
+        <View className="w-12 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full self-center mb-3" />
 
         {/* 1. Header: Nama Target + Nominal Ringkas 1 Baris & Tombol Edit + Tutup */}
-        <View className="flex-row items-start justify-between pb-3.5 mb-3.5 border-b border-slate-100">
+        <View className="flex-row items-start justify-between pb-3.5 mb-3.5 border-b border-slate-100 dark:border-slate-800">
           <View className="flex-1 mr-2">
             <Text
               numberOfLines={1}
               ellipsizeMode="tail"
-              className="font-outfit-bold text-[19px] font-bold text-slate-900"
+              className="font-outfit-bold text-[19px] font-bold text-slate-900 dark:text-slate-50"
             >
               {goal?.name}
             </Text>
             <Text
               numberOfLines={1}
               ellipsizeMode="tail"
-              className="font-outfit text-[12.5px] text-slate-500 mt-0.5"
+              className="font-outfit text-[12.5px] text-slate-500 dark:text-slate-400 mt-0.5"
             >
-              <Text className="font-inter-bold font-bold text-slate-800">
+              <Text className="font-inter-bold font-bold text-slate-800 dark:text-slate-100">
                 {formatRupiah(collected)}
               </Text>{' '}
               dari {formatRupiah(targetAmount)}
@@ -253,18 +257,18 @@ const GoalFundContent = ({ goal, onClose, onEdit, onSuccess }) => {
                 activeOpacity={0.7}
                 onPress={() => onEdit(goal)}
                 hitSlop={6}
-                className="w-9 h-9 rounded-full bg-slate-100 items-center justify-center mr-2 active:bg-slate-200"
+                className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 items-center justify-center mr-2 active:bg-slate-200 dark:active:bg-slate-700"
               >
-                <Ionicons name="pencil" size={16} color="#475569" />
+                <Ionicons name="pencil" size={16} color={isDark ? '#CBD5E1' : '#475569'} />
               </TouchableOpacity>
             )}
             <TouchableOpacity
               activeOpacity={0.7}
               onPress={onClose}
               hitSlop={8}
-              className="w-9 h-9 rounded-full bg-slate-100 items-center justify-center active:bg-slate-200"
+              className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 items-center justify-center active:bg-slate-200 dark:active:bg-slate-700"
             >
-              <Ionicons name="close" size={18} color="#475569" />
+              <Ionicons name="close" size={18} color={isDark ? '#CBD5E1' : '#475569'} />
             </TouchableOpacity>
           </View>
         </View>
@@ -274,23 +278,23 @@ const GoalFundContent = ({ goal, onClose, onEdit, onSuccess }) => {
           keyboardShouldPersistTaps="handled"
         >
           {/* 2. Segmented Tab: + Dana Masuk | - Dana Keluar */}
-          <View className="bg-[#F1F5F9] p-1 rounded-[14px] flex-row mb-4">
+          <View className="bg-[#F1F5F9] dark:bg-slate-800 p-1 rounded-[14px] flex-row mb-4">
             <TouchableOpacity
               activeOpacity={0.8}
               onPress={() => handleModeSwitch('deposit')}
               className={`flex-1 flex-row items-center justify-center py-[9px] rounded-[11px] ${
-                isDeposit ? 'bg-white shadow-2xs' : ''
+                isDeposit ? 'bg-white dark:bg-slate-900 shadow-2xs' : ''
               }`}
             >
               <Ionicons
                 name="add"
                 size={15}
-                color={isDeposit ? '#059669' : '#64748B'}
+                color={isDeposit ? (isDark ? '#34D399' : colors.primary) : '#64748B'}
                 style={{ marginRight: 4 }}
               />
               <Text
                 className={`text-[13px] font-outfit-bold font-bold ${
-                  isDeposit ? 'text-[#0F172A]' : 'text-[#64748B]'
+                  isDeposit ? 'text-[#0F172A] dark:text-slate-50' : 'text-[#64748B] dark:text-slate-400'
                 }`}
               >
                 Dana Masuk
@@ -302,18 +306,18 @@ const GoalFundContent = ({ goal, onClose, onEdit, onSuccess }) => {
               disabled={!canWithdraw}
               onPress={() => handleModeSwitch('withdraw')}
               className={`flex-1 flex-row items-center justify-center py-[9px] rounded-[11px] ${
-                !isDeposit ? 'bg-white shadow-2xs' : ''
+                !isDeposit ? 'bg-white dark:bg-slate-900 shadow-2xs' : ''
               } ${!canWithdraw ? 'opacity-45' : ''}`}
             >
               <Ionicons
                 name="remove"
                 size={15}
-                color={!isDeposit ? '#0F172A' : '#64748B'}
+                color={!isDeposit ? (isDark ? '#F8FAFC' : '#0F172A') : '#64748B'}
                 style={{ marginRight: 4 }}
               />
               <Text
                 className={`text-[13px] font-outfit-bold font-bold ${
-                  !isDeposit ? 'text-[#0F172A]' : 'text-[#64748B]'
+                  !isDeposit ? 'text-[#0F172A] dark:text-slate-50' : 'text-[#64748B] dark:text-slate-400'
                 }`}
               >
                 Dana Keluar
@@ -323,14 +327,14 @@ const GoalFundContent = ({ goal, onClose, onEdit, onSuccess }) => {
 
           {/* Error / Validation Banner */}
           {Boolean(displayedError) && (
-            <View className="bg-rose-50 border border-rose-200 rounded-xl p-3 flex-row items-center mb-3.5">
+            <View className="bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 rounded-xl p-3 flex-row items-center mb-3.5">
               <Ionicons
                 name="alert-circle"
                 size={16}
-                color="#E11D48"
+                color={isDark ? '#FB7185' : '#E11D48'}
                 style={{ marginRight: 8 }}
               />
-              <Text className="text-[12.5px] font-outfit-medium text-rose-700 flex-1">
+              <Text className="text-[12.5px] font-outfit-medium text-rose-700 dark:text-rose-300 flex-1">
                 {displayedError}
               </Text>
             </View>
@@ -338,19 +342,19 @@ const GoalFundContent = ({ goal, onClose, onEdit, onSuccess }) => {
 
           {/* 3. Input Nominal Masuk / Nominal Keluar dengan Tombol Clear (×) */}
           <View className="mb-3">
-            <Text className="text-[13px] font-outfit text-slate-500 mb-2">
+            <Text className="text-[13px] font-outfit text-slate-500 dark:text-slate-400 mb-2">
               {isDeposit ? 'Nominal Masuk' : 'Nominal Keluar'}
             </Text>
             <View
               className={`flex-row items-center rounded-2xl px-4 border ${
                 validationWarning
-                  ? 'border-rose-400 bg-rose-50/30'
+                  ? 'border-rose-400 bg-rose-50/30 dark:bg-rose-950/30'
                   : isFocused
-                  ? 'border-[#059669] bg-white'
-                  : 'border-slate-200 bg-white'
+                  ? 'border-[#059669] dark:border-emerald-500 bg-white dark:bg-slate-800'
+                  : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800'
               }`}
             >
-              <Text className="font-inter-bold text-[20px] font-bold text-slate-900 mr-1.5">
+              <Text className="font-inter-bold text-[20px] font-bold text-slate-900 dark:text-slate-50 mr-1.5">
                 Rp
               </Text>
               <TextInput
@@ -362,7 +366,8 @@ const GoalFundContent = ({ goal, onClose, onEdit, onSuccess }) => {
                 placeholder="0"
                 placeholderTextColor="#94A3B8"
                 autoFocus
-                className="flex-1 py-3.5 font-inter-bold text-[20px] font-bold text-slate-900"
+                style={Platform.OS === 'web' ? { outlineStyle: 'none' } : undefined}
+                className="flex-1 py-3.5 font-inter-bold text-[20px] font-bold text-slate-900 dark:text-slate-50"
               />
               {Boolean(amount) && (
                 <TouchableOpacity
@@ -372,9 +377,9 @@ const GoalFundContent = ({ goal, onClose, onEdit, onSuccess }) => {
                     setAmount('');
                   }}
                   hitSlop={8}
-                  className="w-6 h-6 rounded-full bg-slate-100 items-center justify-center ml-2 active:bg-slate-200"
+                  className="w-6 h-6 rounded-full bg-slate-100 dark:bg-slate-700 items-center justify-center ml-2 active:bg-slate-200 dark:active:bg-slate-600"
                 >
-                  <Ionicons name="close" size={14} color="#64748B" />
+                  <Ionicons name="close" size={14} color={isDark ? '#CBD5E1' : '#64748B'} />
                 </TouchableOpacity>
               )}
             </View>
@@ -392,13 +397,13 @@ const GoalFundContent = ({ goal, onClose, onEdit, onSuccess }) => {
                     onPress={() => handleAddChip(chip.amount)}
                     className={`flex-1 py-2.5 rounded-xl border items-center justify-center ${
                       isMatched
-                        ? 'bg-emerald-50/60 border-[#059669]'
-                        : 'bg-white border-slate-200 active:bg-slate-50'
+                        ? 'bg-emerald-50/60 dark:bg-emerald-950/70 border-[#059669] dark:border-emerald-500'
+                        : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 active:bg-slate-50 dark:active:bg-slate-700'
                     }`}
                   >
                     <Text
                       className={`text-[13px] font-outfit-semibold font-semibold ${
-                        isMatched ? 'text-[#059669]' : 'text-slate-700'
+                        isMatched ? 'text-[#059669] dark:text-emerald-300' : 'text-slate-700 dark:text-slate-200'
                       }`}
                     >
                       {chip.label}
@@ -422,13 +427,13 @@ const GoalFundContent = ({ goal, onClose, onEdit, onSuccess }) => {
                       onPress={() => handleSetExact(chip.val)}
                       className={`flex-1 py-2.5 rounded-xl border items-center justify-center ${
                         isMatched
-                          ? 'bg-slate-900 border-slate-900'
-                          : 'bg-white border-slate-200 active:bg-slate-50'
+                          ? 'bg-slate-900 dark:bg-slate-100 border-slate-900 dark:border-slate-100'
+                          : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 active:bg-slate-50 dark:active:bg-slate-700'
                       }`}
                     >
                       <Text
                         className={`text-[13px] font-outfit-semibold font-semibold ${
-                          isMatched ? 'text-white' : 'text-slate-700'
+                          isMatched ? 'text-white dark:text-slate-900' : 'text-slate-700 dark:text-slate-200'
                         }`}
                       >
                         {chip.label}
@@ -441,13 +446,13 @@ const GoalFundContent = ({ goal, onClose, onEdit, onSuccess }) => {
           </View>
 
           {/* 5. Kartu Toggle Dompet ("Ambil dari Dompetmu" / "Simpan ke Dompetmu") */}
-          <View className="bg-white rounded-2xl p-4 border border-slate-200/80 mb-5">
+          <View className="bg-white dark:bg-slate-800/70 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-700 mb-5">
             <View className="flex-row items-center justify-between">
               <View className="flex-1 mr-3">
-                <Text className="font-outfit-bold text-[14.5px] font-bold text-slate-900">
+                <Text className="font-outfit-bold text-[14.5px] font-bold text-slate-900 dark:text-slate-50">
                   {walletCardTitle}
                 </Text>
-                <Text className="font-outfit text-[12px] text-slate-500 mt-0.5">
+                <Text className="font-outfit text-[12px] text-slate-500 dark:text-slate-400 mt-0.5">
                   {walletCardSubtitle}
                 </Text>
               </View>
@@ -455,7 +460,7 @@ const GoalFundContent = ({ goal, onClose, onEdit, onSuccess }) => {
               <Switch
                 value={useWallet}
                 onValueChange={handleToggleWallet}
-                trackColor={{ false: '#E2E8F0', true: '#006A4E' }}
+                trackColor={{ false: isDark ? '#334155' : '#E2E8F0', true: colors.brand }}
                 thumbColor="#FFFFFF"
               />
             </View>
@@ -472,15 +477,15 @@ const GoalFundContent = ({ goal, onClose, onEdit, onSuccess }) => {
                       onPress={() => handleSelectWallet(w)}
                       className={`px-3.5 py-2 rounded-xl border ${
                         isSelected
-                          ? 'bg-emerald-50/80 border-[#059669]'
-                          : 'bg-white border-slate-200 active:bg-slate-50'
+                          ? 'bg-emerald-50/80 dark:bg-emerald-950/70 border-[#059669] dark:border-emerald-500'
+                          : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 active:bg-slate-50 dark:active:bg-slate-800'
                       }`}
                     >
                       <Text
                         className={`text-[13px] ${
                           isSelected
-                            ? 'font-outfit-bold font-bold text-[#006A4E]'
-                            : 'font-outfit-medium text-slate-700'
+                            ? 'font-outfit-bold font-bold text-brand dark:text-emerald-300'
+                            : 'font-outfit-medium text-slate-700 dark:text-slate-200'
                         }`}
                       >
                         {w.name}
@@ -499,15 +504,15 @@ const GoalFundContent = ({ goal, onClose, onEdit, onSuccess }) => {
             onPress={handleSubmit}
             className={`rounded-2xl py-3.5 items-center justify-center flex-row shadow-sm ${
               isActionDisabled
-                ? 'bg-slate-200'
+                ? 'bg-slate-200 dark:bg-slate-800'
                 : isDeposit
-                ? 'bg-[#006A4E] active:bg-[#059669]'
-                : 'bg-[#0F172A] active:bg-slate-800'
+                ? 'bg-brand active:bg-[#059669]'
+                : 'bg-[#0F172A] dark:bg-slate-700 active:bg-slate-800 dark:active:bg-slate-600'
             }`}
           >
             <Text
               className={`font-outfit-bold text-[15px] font-bold ${
-                isActionDisabled ? 'text-slate-400' : 'text-white'
+                isActionDisabled ? 'text-slate-400 dark:text-slate-500' : 'text-white'
               }`}
             >
               {isSubmitting ? 'Menyimpan...' : 'Simpan Catatan'}
