@@ -14,7 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useColorScheme } from 'nativewind';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../../store';
-import { useReduceMotion } from '../../hooks';
+import { useReduceMotion, useKeyboardInset } from '../../hooks';
 import { colors } from '../../theme/colors';
 import { formatInputRupiah, formatRupiah, showAlert } from '../../utils';
 
@@ -27,6 +27,7 @@ export const AddWalletBottomSheet = ({ visible, onClose, onSuccess }) => {
   );
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
+  const keyboardHeight = useKeyboardInset();
   const reduceMotion = useReduceMotion();
 
   const [newWalletName, setNewWalletName] = useState('');
@@ -111,6 +112,7 @@ export const AddWalletBottomSheet = ({ visible, onClose, onSuccess }) => {
     >
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={{ paddingBottom: keyboardHeight }}
         className="flex-1 justify-end bg-slate-900/50"
       >
         <TouchableWithoutFeedback onPress={handleClose}>
@@ -144,7 +146,11 @@ export const AddWalletBottomSheet = ({ visible, onClose, onSuccess }) => {
             </TouchableOpacity>
           </View>
 
-          <ScrollView showsVerticalScrollIndicator={false} className="mb-2">
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            className="mb-2"
+          >
             {/* Inline Error Message Banner */}
             {errorMessage ? (
               <View className="bg-rose-50 dark:bg-rose-950/60 border border-rose-200/80 dark:border-rose-800 rounded-2xl p-3 mb-3.5 flex-row items-center">
