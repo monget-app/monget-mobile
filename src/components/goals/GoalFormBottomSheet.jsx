@@ -14,7 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useColorScheme } from 'nativewind';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../../store';
-import { useReduceMotion } from '../../hooks';
+import { useReduceMotion, useKeyboardInset } from '../../hooks';
 import { formatInputRupiah, formatRupiah } from '../../utils';
 import { colors } from '../../theme/colors';
 
@@ -31,6 +31,7 @@ const GoalFormContent = ({ goal = null, onClose, onSuccess }) => {
   );
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
+  const keyboardHeight = useKeyboardInset();
   const isEdit = Boolean(goal);
 
   const [name, setName] = useState(goal?.name || '');
@@ -161,6 +162,7 @@ const GoalFormContent = ({ goal = null, onClose, onSuccess }) => {
         flex: 1,
         justifyContent: 'flex-end',
         backgroundColor: 'rgba(15, 23, 42, 0.5)',
+        paddingBottom: keyboardHeight,
       }}
     >
       <TouchableWithoutFeedback onPress={onClose}>

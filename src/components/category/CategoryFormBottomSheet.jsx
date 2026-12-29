@@ -14,7 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useColorScheme } from 'nativewind';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../../store';
-import { useReduceMotion } from '../../hooks';
+import { useReduceMotion, useKeyboardInset } from '../../hooks';
 import { colors } from '../../theme/colors';
 import { formatInputRupiah, normalizeCycleStartDay, showAlert } from '../../utils';
 import { CycleStartBottomSheet } from '../profile/CycleStartBottomSheet';
@@ -40,6 +40,7 @@ const CategoryFormContent = ({
   );
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
+  const keyboardHeight = useKeyboardInset();
   const isEdit = mode === 'edit' && Boolean(category);
   const cycleStartDay = normalizeCycleStartDay(preferences?.cycleStartDay);
   const [isCycleSheetVisible, setIsCycleSheetVisible] = useState(false);
@@ -145,6 +146,7 @@ const CategoryFormContent = ({
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      style={{ paddingBottom: keyboardHeight }}
       className="flex-1 justify-end bg-slate-900/50"
     >
       <TouchableWithoutFeedback onPress={handleClose}>
@@ -180,7 +182,11 @@ const CategoryFormContent = ({
           </TouchableOpacity>
         </View>
 
-        <ScrollView showsVerticalScrollIndicator={false} className="mb-3">
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          className="mb-3"
+        >
           {/* Inline Error Message */}
           {errorMessage ? (
             <View className="bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 rounded-xl p-2.5 mb-3.5 flex-row items-center">

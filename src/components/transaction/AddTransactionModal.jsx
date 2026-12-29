@@ -22,7 +22,7 @@ import {
 import { insertTransaction, SYSTEM_CATEGORY_NAMES } from '../../database';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../../store';
-import { useReduceMotion, useAdaptiveLayout } from '../../hooks';
+import { useReduceMotion, useAdaptiveLayout, useKeyboardInset } from '../../hooks';
 import { colors } from '../../theme/colors';
 import {
   toSQLDate,
@@ -89,6 +89,7 @@ const AddTransactionContent = ({
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
   const { sheetContainerStyle } = useAdaptiveLayout();
+  const keyboardHeight = useKeyboardInset();
   const chevronColor = isDark ? '#94A3B8' : '#64748B';
 
   const availableWallets =
@@ -414,6 +415,7 @@ const AddTransactionContent = ({
         flex: 1,
         justifyContent: 'flex-end',
         backgroundColor: 'rgba(15, 23, 42, 0.5)',
+        paddingBottom: keyboardHeight,
       }}
     >
       <TouchableWithoutFeedback onPress={handleModalClose}>
