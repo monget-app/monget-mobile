@@ -45,7 +45,12 @@ export const BalanceCard = ({
         )}
       </View>
 
-      <Text className="font-inter-bold text-[30px] text-slate-900 dark:text-slate-50 font-bold tracking-tight">
+      <Text
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.7}
+        className="font-numeric-bold text-[30px] text-slate-900 dark:text-slate-50 font-bold tabular-nums tracking-tight"
+      >
         {isBalanceHidden ? 'Rp ••••••••' : amount}
       </Text>
 
@@ -62,7 +67,7 @@ export const BalanceCard = ({
           >
             <Text
               numberOfLines={1}
-              className="font-inter-semibold text-[11.5px] font-semibold text-slate-600 dark:text-slate-200"
+              className="font-numeric-semibold text-[11.5px] font-semibold text-slate-600 dark:text-slate-200"
             >
               {periodLabel}
             </Text>
@@ -77,13 +82,13 @@ export const BalanceCard = ({
           </TouchableOpacity>
 
           <View className="flex-row items-center flex-shrink-0">
-            <Text className="font-inter-bold text-[12.5px] font-bold text-[#059669]">
+            <Text className="font-numeric-bold text-[12.5px] font-bold tabular-nums text-primary">
               {isBalanceHidden ? '+•••' : `+${formatCompactRupiah(periodIncome)}`}
             </Text>
-            <Text className="font-inter text-[11px] text-slate-300 mx-1.5">
+            <Text className="font-numeric text-[11px] text-slate-300 mx-1.5">
               •
             </Text>
-            <Text className="font-inter-bold text-[12.5px] font-bold text-[#F43F5E]">
+            <Text className="font-numeric-bold text-[12.5px] font-bold tabular-nums text-danger">
               {isBalanceHidden ? '-•••' : `-${formatCompactRupiah(periodExpense)}`}
             </Text>
           </View>

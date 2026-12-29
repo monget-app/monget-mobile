@@ -20,26 +20,26 @@ colors:
   amber-warning: "#D97706"
 typography:
   display-currency:
-    fontFamily: "Inter_700Bold, Inter, sans-serif"
+    fontFamily: "IBMPlexSans_700Bold, IBM Plex Sans, sans-serif"
     fontSize: "36px"
     fontWeight: 700
     lineHeight: "44px"
     letterSpacing: "-0.5px"
     fontFeature: "tnum"
   currency-medium:
-    fontFamily: "Inter_700Bold, Inter, sans-serif"
+    fontFamily: "IBMPlexSans_700Bold, IBM Plex Sans, sans-serif"
     fontSize: "22px"
     fontWeight: 700
     lineHeight: "28px"
     fontFeature: "tnum"
   currency-small:
-    fontFamily: "Inter_600SemiBold, Inter, sans-serif"
+    fontFamily: "IBMPlexSans_600SemiBold, IBM Plex Sans, sans-serif"
     fontSize: "15px"
     fontWeight: 600
     lineHeight: "20px"
     fontFeature: "tnum"
   pin-digits:
-    fontFamily: "Inter_600SemiBold, Inter, sans-serif"
+    fontFamily: "IBMPlexSans_600SemiBold, IBM Plex Sans, sans-serif"
     fontSize: "24px"
     fontWeight: 600
     lineHeight: "32px"
@@ -135,12 +135,12 @@ components:
 
 MonGet is designed to make daily expense recording feel effortless, immediate, and reassuring rather than stressful. On a cool, quiet slate canvas, white cards hold only what the user needs to confirm at a glance: total available money, active wallet cards, the latest three entries, and progress against optional monthly budgets. Color is reserved strictly for financial meaning—emerald signals control, active actions, and income; rose signals expense outflow and over-budget states; amber signals pending sync or caution.
 
-Rather than crowding screens with heavy chrome or static instructional paragraphs, secondary guidance lives behind uniform info `(i)` modals and contextual sheets. The dual-font pairing separates voice from precision: **Outfit** handles labels, headings, and friendly Indonesian copy, while **Inter** with tabular figures keeps Rupiah amounts vertically aligned and stable as values change.
+Rather than crowding screens with heavy chrome or static instructional paragraphs, secondary guidance lives behind uniform info `(i)` modals and contextual sheets. The dual-font pairing separates voice from precision: **Outfit** handles labels, headings, and friendly Indonesian copy, while **IBM Plex Sans** with tabular figures keeps Rupiah amounts vertically aligned and stable as values change.
 
 **Key Characteristics:**
 - Quiet off-white canvas (`#F8FAFC`) paired with crisp white cards (`#FFFFFF`) and hairline borders (`#E2E8F0` / `#F1F5F9`).
 - Disciplined emerald brand accent (`#006A4E` for primary CTAs and active states, `#059669` for highlights, positive flows, and progress indicators).
-- Dual-font financial hierarchy: **Outfit** for UI copy, **Inter** with `tabular-nums` for currency and numeric pickers.
+- Dual-font financial hierarchy: **Outfit** for UI copy, **IBM Plex Sans** with `tabular-nums` for currency and numeric pickers.
 - Consistent sub-screen anatomy using shared `SubScreenHeader` and `InfoModal` primitives instead of native OS alerts.
 
 ## Colors
@@ -176,19 +176,19 @@ A restrained cool-neutral canvas punctuated by purposeful emerald, rose, and amb
 ## Typography
 
 **UI Font:** `Outfit` (`Outfit_400Regular`, `Outfit_500Medium`, `Outfit_600SemiBold`, `Outfit_700Bold`).  
-**Numeric & Financial Font:** `Inter` (`Inter_400Regular`, `Inter_500Medium`, `Inter_600SemiBold`, `Inter_700Bold`) with `tabular-nums` (`tnum`).
+**Numeric & Financial Font:** `IBM Plex Sans` (`IBMPlexSans_400Regular`, `IBMPlexSans_500Medium`, `IBMPlexSans_600SemiBold`, `IBMPlexSans_700Bold`) with `tabular-nums` (`tnum`).
 
 ### Hierarchy
-- **Display Currency** (`Inter`, Bold 700, 36px, line-height 44px, tracking -0.5px, `tnum`): Hero balance totals (`Sisa Uang Tersedia`).
-- **Currency Medium** (`Inter`, Bold 700, 22px, line-height 28px, `tnum`): Summary card totals (`Kelola Dompet`, `Goals`) and modal figures.
-- **Currency Small** (`Inter`, SemiBold 600, 15px, line-height 20px, `tnum`): Row transaction amounts, budget remainders, and wallet balances.
-- **PIN Digits** (`Inter`, SemiBold 600, 24px, line-height 32px, tracking 1.5px, `tnum`): Keypad entry and numeric display fields.
+- **Display Currency** (`IBM Plex Sans`, Bold 700, 36px, line-height 44px, tracking -0.5px, `tnum`): Hero balance totals (`Sisa Uang Tersedia`).
+- **Currency Medium** (`IBM Plex Sans`, Bold 700, 22px, line-height 28px, `tnum`): Summary card totals (`Kelola Dompet`, `Goals`) and modal figures.
+- **Currency Small** (`IBM Plex Sans`, SemiBold 600, 15px, line-height 20px, `tnum`): Row transaction amounts, budget remainders, and wallet balances.
+- **PIN Digits** (`IBM Plex Sans`, SemiBold 600, 24px, line-height 32px, tracking 1.5px, `tnum`): Keypad entry and numeric display fields.
 - **Section Title** (`Outfit`, Bold 700, 18px, line-height 24px, tracking -0.2px): Top-level screen headings and section titles (`Dompetmu`, `Transaksi Terakhir`, `Budgetmu`).
 - **Body Regular** (`Outfit`, Medium 500, 16px, line-height 22px): Standard body copy and list titles.
 - **Caption** (`Outfit`, Medium 500, 13px, line-height 18px): Subtitles, modal explanations, and helper copy.
 - **Label Small** (`Outfit`, SemiBold 600, 11px, line-height 14px, tracking 0.5px, uppercase): Group eyebrows (`PREFERENSI & PRIVASI`), summary labels (`TOTAL KEUANGAN`), and pill counters.
 
-**The Two-Voice Rule.** Always render monetary amounts, percentages, dates in compact pills, and numeric counters in **Inter** with `tabular-nums`. Always render navigation labels, headings, and Indonesian prose in **Outfit**.
+**The Two-Voice Rule.** Always render monetary amounts, percentages, dates in compact pills, and numeric counters in **IBM Plex Sans** with `tabular-nums`. Always render navigation labels, headings, and Indonesian prose in **Outfit**.
 
 ## Layout
 
@@ -220,10 +220,11 @@ Generous rounded geometry softens financial data while keeping grids compact and
 ## Components
 
 - **Buttons (`AppButton` & CTAs):** Clear visual hierarchy across `primary` (`#006A4E` fill, white bold Outfit text, `#00523C` pressed), `secondary` (`#F1F5F9` fill, `#0F172A` text), `danger` (`#F43F5E` / `#E11D48` fill, white text), `outline` (transparent with `#E2E8F0` border), and disabled (`#E2E8F0` fill with `#94A3B8` text, used on unchanged forms like `Simpan Pengaturan`).
-- **Balance Card (`BalanceCard`):** White rounded card (`24px` radius) containing `Sisa Uang Tersedia`, eye privacy toggle, `Inter Bold` 30–36px balance, hairline divider, tappable cycle period pill (`2 Des – 1 Jan v`, omitting year to protect narrow screens), and masked-aware compact cash flow (`+... • -...` / `+••• • -•••`).
+- **Balance Card (`BalanceCard`):** White rounded card (`24px` radius) containing `Sisa Uang Tersedia`, eye privacy toggle, `IBM Plex Sans Bold` 30–36px balance, hairline divider, tappable cycle period pill (`2 Des – 1 Jan v`, omitting year to protect narrow screens), and masked-aware compact cash flow (`+... • -...` / `+••• • -•••`).
 - **Compact Recent Transactions (`CompactRecentTransactions`):** Single white card holding up to 3 latest entries (`title` + `wallet • category` on left, flush-right amount on right, hairline dividers, zero per-row sync icons on Beranda so numeric alignment stays clean).
 - **Sub-Screen Header (`SubScreenHeader`):** Shared header across `Goals`, `Kategori & Budget`, `Kelola Dompet`, and `Notifikasi` with circular `BackButton` (`36×36px`, `#F1F5F9`/80%), single-line `Outfit Bold` 18px title, optional badge accessory, and matching circular `(i)` info button.
 - **Info Modal (`InfoModal`):** Reusable fade-in centered dialog (`24px` radius, max width `360px`) with emerald-tinted `(i)` badge, title, flexible `paragraphs` and bulleted `points` arrays, full-width `#006A4E` `Mengerti` CTA, backdrop tap dismiss, and Android back support.
+- **Bottom Sheet Modal (`BottomSheetModal`):** Reusable dismissible bottom sheet shell (`src/components/common/BottomSheetModal.jsx`) with `useReduceMotion` animation (`fade`/`slide`), backdrop tap dismiss, centered drag handle pill, light/dark surface tokens, optional standard header (`title`, `subtitle`, circular close `✕` with `hitSlop={8}`), and `overlay` slot for in-modal confirmations without nested `<Modal>`.
 - **Cycle Start Bottom Sheet (`CycleStartBottomSheet`):** 7-column `1–31` grid with crisp white day tiles (`#006A4E` selected with subtle shadow), `#ECFDF5` live preview card with `{totalDays} Hari` pill, short-month note, disabled-until-changed `Simpan Pengaturan` CTA, and inline confirmation overlay comparing current vs new cycle before saving.
 - **Period Picker Bottom Sheet (`PeriodPickerBottomSheet`):** Year stepper + 3×4 grid displaying calendar months (default `cycleStartDay = 1`) or dual-month cycle ranges (`Nov – Des` + `27 Nov–26 Des` when `cycleStartDay > 1`), active-cycle green dot indicator, subtle emerald border, and `Semua Periode` quick option in Riwayat.
 - **Bottom Navigation Bar (`BottomTabBar`):** 4 top-level tabs (`Beranda`, `Riwayat`, `Analitik`, `Profil`) framing a `52×52px` elevated center-docked `+` FAB (`#006A4E`, white 3px border ring) anchored inside safe-area bottom insets.
@@ -232,7 +233,7 @@ Generous rounded geometry softens financial data while keeping grids compact and
 ## Do's and Don'ts
 
 ### Do:
-- **Do** use `Inter` with `tabular-nums` for every Rupiah amount, counter, and numeric grid tile.
+- **Do** use `IBM Plex Sans` with `tabular-nums` for every Rupiah amount, counter, and numeric grid tile.
 - **Do** use `Outfit` for headings, navigation labels, button text, and explanatory Indonesian copy.
 - **Do** use `SubScreenHeader` and `InfoModal` for all sub-screens and explanatory popups instead of native `Alert.alert` or duplicated header markup.
 - **Do** mask both the hero balance and the period cash flow strip (`+••• • -•••`) whenever `isBalanceHidden` is `true`.

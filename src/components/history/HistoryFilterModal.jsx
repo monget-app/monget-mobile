@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useColorScheme } from 'nativewind';
+import { useReduceMotion } from '../../hooks';
 import { colors } from '../../theme/colors';
 
 const sortOptions = [
@@ -133,12 +134,14 @@ const FilterSheetContent = ({
             Filter Lanjutan
           </Text>
           <Text className="text-[12px] font-outfit text-slate-400 mt-0.5">
-            Saring mutasi berdasarkan dompet, kategori, atau urutan
+            Saring transaksi berdasarkan dompet, kategori, atau urutan
           </Text>
         </View>
 
         <TouchableOpacity
           onPress={onClose}
+          accessibilityRole="button"
+          accessibilityLabel="Tutup"
           hitSlop={8}
           className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 active:bg-slate-200 dark:active:bg-slate-700 items-center justify-center"
         >
@@ -209,7 +212,7 @@ const FilterSheetContent = ({
             </View>
             <View className="flex-1">
               <Text className="text-[13px] font-outfit-bold font-bold text-slate-800 dark:text-slate-100">
-                Mutasi Transfer Antar-Dompet
+                Transfer Antar Dompet
               </Text>
               <Text className="text-[11px] font-outfit text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">
                 Transaksi transfer tidak menggunakan kategori pengeluaran maupun pemasukan. Anda dapat memfilter dompet asal/tujuan di atas dan urutan nominal di bawah.
@@ -444,13 +447,14 @@ export const HistoryFilterModal = ({
   onApply,
   onReset,
 }) => {
+  const reduceMotion = useReduceMotion();
   if (!visible) return null;
 
   return (
     <Modal
       visible={visible}
       transparent
-      animationType="slide"
+      animationType={reduceMotion ? 'fade' : 'slide'}
       onRequestClose={onClose}
     >
       <TouchableWithoutFeedback onPress={onClose}>

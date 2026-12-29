@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, TextInput } from 'react-native';
+import { View, Text, TouchableOpacity, TextInput, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useColorScheme } from 'nativewind';
 import { colors } from '../../theme/colors';
@@ -43,10 +43,13 @@ export const PeriodSelectorCard = ({
           autoFocus
           returnKeyType="search"
           clearButtonMode="while-editing"
+          style={Platform.OS === 'web' ? { outlineStyle: 'none' } : undefined}
         />
         {Boolean(searchQuery) && (
           <TouchableOpacity
             onPress={() => onSearchChange && onSearchChange('')}
+            accessibilityRole="button"
+            accessibilityLabel="Hapus pencarian"
             hitSlop={8}
             className="mr-2"
           >
@@ -56,6 +59,8 @@ export const PeriodSelectorCard = ({
         <TouchableOpacity
           onPress={onCloseSearch}
           activeOpacity={0.7}
+          accessibilityRole="button"
+          accessibilityLabel="Batal pencarian"
           className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 active:bg-slate-200 dark:active:bg-slate-700"
         >
           <Text className="text-[12px] font-outfit-medium text-slate-600 dark:text-slate-300">
@@ -79,6 +84,8 @@ export const PeriodSelectorCard = ({
               activeOpacity={0.7}
               disabled={!canGoPrev}
               onPress={onPrevPeriod}
+              accessibilityRole="button"
+              accessibilityLabel="Periode sebelumnya"
               hitSlop={6}
               className={`w-6 h-6 rounded-full bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 items-center justify-center mr-1.5 ${
                 !canGoPrev ? 'opacity-35' : 'active:bg-slate-100 dark:active:bg-slate-700'
@@ -110,6 +117,8 @@ export const PeriodSelectorCard = ({
               activeOpacity={0.7}
               disabled={!canGoNext}
               onPress={onNextPeriod}
+              accessibilityRole="button"
+              accessibilityLabel="Periode berikutnya"
               hitSlop={6}
               className={`w-6 h-6 rounded-full bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 items-center justify-center ml-1.5 ${
                 !canGoNext ? 'opacity-35' : 'active:bg-slate-100 dark:active:bg-slate-700'
@@ -142,7 +151,7 @@ export const PeriodSelectorCard = ({
           accessibilityLabel={hasActiveFilters ? 'Filter transaksi, filter aktif' : 'Filter transaksi'}
           className={`w-10 h-10 rounded-full border items-center justify-center ml-2.5 relative ${
             hasActiveFilters
-              ? 'bg-[#E8F5E9] dark:bg-emerald-950/70 border-brand/40 dark:border-emerald-600/50'
+              ? 'bg-emerald-50 dark:bg-emerald-950/70 border-brand/40 dark:border-emerald-600/50'
               : 'bg-slate-50 dark:bg-slate-800 border-slate-100 dark:border-slate-700 active:bg-slate-100 dark:active:bg-slate-700'
           }`}
         >

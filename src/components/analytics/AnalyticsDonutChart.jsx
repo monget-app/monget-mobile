@@ -77,8 +77,8 @@ export const AnalyticsDonutChart = ({
               color={isPositiveChange ? '#E11D48' : colors.primary}
             />
             <Text
-              className={`text-[11px] font-inter-semibold font-semibold ml-1 ${
-                isPositiveChange ? 'text-rose-600' : 'text-[#059669]'
+              className={`text-[11px] font-numeric-semibold font-semibold tabular-nums ml-1 ${
+                isPositiveChange ? 'text-rose-600' : 'text-primary'
               }`}
             >
               {percentageChange}
@@ -125,10 +125,10 @@ export const AnalyticsDonutChart = ({
         <Text className="text-xs font-outfit text-slate-400 mb-0.5">
           Total Pengeluaran
         </Text>
-        <Text className="font-inter-bold text-[30px] font-bold text-slate-900 dark:text-slate-50 tracking-tight">
-          {isBalanceHidden ? '••••••' : formatRupiah(numericExpense)}
+        <Text className="font-numeric-bold text-[30px] font-bold tabular-nums text-slate-900 dark:text-slate-50 tracking-tight">
+          {isBalanceHidden ? 'Rp ••••••' : formatRupiah(numericExpense)}
         </Text>
-        <Text className="text-[12px] font-outfit-semibold font-semibold text-[#00A854] dark:text-emerald-400 mt-0.5">
+        <Text className="text-[12px] font-outfit-semibold font-semibold text-primary dark:text-emerald-400 mt-0.5">
           Tersebar di {categoryCount} Kategori
         </Text>
       </View>

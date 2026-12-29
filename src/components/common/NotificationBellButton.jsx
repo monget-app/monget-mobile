@@ -3,6 +3,7 @@ import { TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useColorScheme } from 'nativewind';
 import { useAppStore } from '../../store';
+import { useShallow } from 'zustand/react/shallow';
 import { computeNotifications } from '../../utils';
 
 /**
@@ -20,7 +21,17 @@ export const NotificationBellButton = ({ onPress }) => {
     riwayatTransaksi,
     preferences,
     readNotificationIds,
-  } = useAppStore();
+  } = useAppStore(
+    useShallow((state) => ({
+      daftarBudget: state.daftarBudget,
+      isLoggedIn: state.isLoggedIn,
+      pendingSyncCount: state.pendingSyncCount,
+      pendingSyncStatus: state.pendingSyncStatus,
+      riwayatTransaksi: state.riwayatTransaksi,
+      preferences: state.preferences,
+      readNotificationIds: state.readNotificationIds,
+    }))
+  );
 
   const cycleStartDay = preferences?.cycleStartDay ?? 1;
 

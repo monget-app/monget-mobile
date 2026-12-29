@@ -1,19 +1,22 @@
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&display=block');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&display=block');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* Pastikan bobot font (weight) presisi di platform Web */
-.font-outfit-medium, .font-inter-medium {
+/* Pastikan bobot font (weight) & tabular numerals presisi di platform Web */
+.font-outfit-medium, .font-numeric-medium {
   font-weight: 500;
 }
-.font-outfit-semibold, .font-inter-semibold {
+.font-outfit-semibold, .font-numeric-semibold {
   font-weight: 600;
 }
-.font-outfit-bold, .font-inter-bold {
+.font-outfit-bold, .font-numeric-bold {
   font-weight: 700;
+}
+.font-numeric, .font-numeric-medium, .font-numeric-semibold, .font-numeric-bold {
+  font-variant-numeric: tabular-nums;
 }
 
 /* Hilangkan default outline hanya pada klik mouse, tetap tampilkan ring fokus untuk navigasi keyboard */

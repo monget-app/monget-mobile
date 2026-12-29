@@ -3,6 +3,7 @@ import { View, ScrollView, Text, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useShallow } from 'zustand/react/shallow';
 
 // Component Barrel Imports
 import {
@@ -31,6 +32,7 @@ import {
   normalizeCycleStartDay,
 } from '../utils';
 import { useAppStore } from '../store';
+import { insertTransaction } from '../database';
 import { useAdaptiveLayout } from '../hooks';
 import { colors } from '../theme/colors';
 
@@ -55,7 +57,29 @@ export default function HomeScreen() {
     setActiveTab: setGlobalActiveTab,
     isSyncModalOpen,
     setIsSyncModalOpen,
-  } = useAppStore();
+    showToast,
+  } = useAppStore(
+    useShallow((state) => ({
+      saldoUtama: state.saldoUtama,
+      riwayatTransaksi: state.riwayatTransaksi,
+      wallets: state.wallets,
+      categories: state.categories,
+      daftarBudget: state.daftarBudget,
+      goals: state.goals,
+      activeCycleSummary: state.activeCycleSummary,
+      refreshHomeData: state.refreshHomeData,
+      setEditingTransaction: state.setEditingTransaction,
+      deleteTransaction: state.deleteTransaction,
+      isBalanceHidden: state.isBalanceHidden,
+      toggleBalanceVisibility: state.toggleBalanceVisibility,
+      preferences: state.preferences,
+      activeTab: state.activeTab,
+      setActiveTab: state.setActiveTab,
+      isSyncModalOpen: state.isSyncModalOpen,
+      setIsSyncModalOpen: state.setIsSyncModalOpen,
+      showToast: state.showToast,
+    }))
+  );
 
   const { contentContainerStyle: adaptiveContainerStyle } = useAdaptiveLayout();
   const [selectedWallet, setSelectedWallet] = useState('semua');
@@ -156,7 +180,7 @@ export default function HomeScreen() {
           contentContainerStyle={[
             {
               paddingHorizontal: 20,
-              paddingTop: 10,
+              paddingTop: 12,
               paddingBottom: 96,
             },
             adaptiveContainerStyle,
@@ -197,16 +221,17 @@ export default function HomeScreen() {
             onResetFilter={() => setSelectedWallet('semua')}
             onViewAll={() => setCurrentTab('riwayat')}
             onItemPress={(tx) => setSelectedDetailTx(tx)}
+            onAddTransaction={handleFabPress}
           />
 
           {/* Section: Budgetmu */}
-          <View className="mt-3.5">
+          <View className="mt-5">
             <View className="flex-row items-center justify-between mb-3">
               <View>
                 <Text className="font-outfit-bold text-[18px] font-bold text-slate-900 dark:text-slate-50">
                   Budgetmu
                 </Text>
-                <Text className="font-inter text-[11.5px] text-slate-400 mt-0.5">
+                <Text className="font-numeric text-[11.5px] text-slate-400 mt-0.5">
                   {activeCycleRange.compactRangeLabel}
                 </Text>
               </View>
@@ -215,7 +240,7 @@ export default function HomeScreen() {
                 activeOpacity={0.7}
                 className="flex-row items-center py-1 px-2 -mr-2"
               >
-                <Text className="text-[13px] font-outfit-semibold font-semibold text-[#059669] mr-0.5">
+                <Text className="text-[13px] font-outfit-semibold font-semibold text-primary mr-0.5">
                   Atur
                 </Text>
                 <Ionicons name="chevron-forward" size={13} color={colors.primary} style={{ marginTop: 1.5 }} />
@@ -244,7 +269,7 @@ export default function HomeScreen() {
           </View>
 
           {/* Section: Goals */}
-          <View className="mt-4">
+          <View className="mt-5">
             <View className="flex-row items-center justify-between mb-3">
               <Text className="font-outfit-bold text-[18px] font-bold text-slate-900 dark:text-slate-50">
                 Goals
@@ -254,7 +279,7 @@ export default function HomeScreen() {
                 activeOpacity={0.7}
                 className="flex-row items-center py-1 px-2 -mr-2"
               >
-                <Text className="text-[13px] font-outfit-semibold font-semibold text-[#059669] mr-0.5">
+                <Text className="text-[13px] font-outfit-semibold font-semibold text-primary mr-0.5">
                   Atur
                 </Text>
                 <Ionicons name="chevron-forward" size={13} color={colors.primary} style={{ marginTop: 1.5 }} />
@@ -311,6 +336,7 @@ export default function HomeScreen() {
           key={`analytics-${cycleStartDay}`}
           showHeader={false}
           isBalanceHidden={isBalanceHidden}
+          onAddTransaction={handleFabPress}
         />
       )}
 
@@ -358,10 +384,49 @@ export default function HomeScreen() {
         }}
         onDelete={async (tx) => {
           try {
+            const isClosure =
+              tx.category_name === 'Penutupan Dompet' ||
+              tx.category_name === 'Transfer Penutupan' ||
+              (tx.note &&
+                (tx.note.toLowerCase().includes('penutupan dompet') ||
+                  tx.note.toLowerCase().includes('transfer penutupan')));
+
             await deleteTransaction(tx.id);
             setSelectedDetailTx(null);
+
+            if (isClosure) {
+              showToast('Riwayat penutupan dihapus', 'info');
+              return;
+            }
+
+            showToast('Transaksi dihapus', {
+              type: 'info',
+              duration: 4500,
+              action: {
+                label: 'Urungkan',
+                onPress: async () => {
+                  try {
+                    await insertTransaction({
+                      type: tx.type,
+                      amount: Math.abs(Number(tx.amount)) || 0,
+                      wallet_id: tx.wallet_id,
+                      category_id: tx.type === 'transfer' ? null : tx.category_id,
+                      to_wallet_id: tx.type === 'transfer' ? tx.to_wallet_id : null,
+                      note: tx.note || '',
+                      date: tx.date,
+                    });
+                    await refreshHomeData();
+                    showToast('Transaksi dipulihkan', 'success');
+                  } catch (restoreErr) {
+                    console.error('[Undo Delete Transaction Error]', restoreErr);
+                    showToast('Gagal memulihkan transaksi.', 'error');
+                  }
+                },
+              },
+            });
           } catch (err) {
             console.error('[Delete Transaction Error]', err);
+            showToast('Gagal menghapus transaksi.', 'error');
           }
         }}
       />

@@ -1,6 +1,7 @@
-import React from 'react';
-import { View, Text, TouchableOpacity } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { View, Text, TouchableOpacity, Animated, Easing } from 'react-native';
 import { formatRupiah } from '../../utils';
+import { useReduceMotion } from '../../hooks';
 
 /**
  * Komponen Kartu Budget Bulan Ini (BudgetItemCard)
@@ -11,7 +12,7 @@ import { formatRupiah } from '../../utils';
  * - Bawah: Detail nominal terpakai vs total limit budget
  * - Interaksi: Dapat diklik (onPress) untuk membuka bottom sheet rincian budget kategori
  */
-export const BudgetItemCard = (props) => {
+export const BudgetItemCard = React.memo((props) => {
   const budget = props.budget || props;
   const {
     name = 'Makan',
@@ -28,13 +29,35 @@ export const BudgetItemCard = (props) => {
 
   const isOverBudget = remaining < 0;
   const clampedProgress = Math.min(100, Math.max(0, usageRatio));
+  const reduceMotion = useReduceMotion();
+  const [progressAnim] = useState(() => new Animated.Value(clampedProgress));
+
+  useEffect(() => {
+    if (reduceMotion) {
+      progressAnim.setValue(clampedProgress);
+      return undefined;
+    }
+    const anim = Animated.timing(progressAnim, {
+      toValue: clampedProgress,
+      duration: 280,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: false,
+    });
+    anim.start();
+    return () => anim.stop();
+  }, [clampedProgress, reduceMotion, progressAnim]);
+
+  const animatedWidth = progressAnim.interpolate({
+    inputRange: [0, 100],
+    outputRange: ['0%', '100%'],
+  });
 
   return (
     <TouchableOpacity
       activeOpacity={0.75}
       onPress={() => onPress && onPress(budget)}
       accessibilityRole="button"
-      accessibilityLabel={`Budget ${name}, ${isOverBudget ? `melebihi ${formatRupiah(Math.abs(remaining))}` : `sisa ${formatRupiah(remaining)}`}, terpakai ${usageRatio} persen`}
+      accessibilityLabel={`Budget ${name}, ${isBalanceHidden ? 'nominal disembunyikan' : isOverBudget ? `melebihi ${formatRupiah(Math.abs(remaining))}` : `sisa ${formatRupiah(remaining)}`}, terpakai ${usageRatio} persen`}
       className={`bg-white dark:bg-slate-900 rounded-[22px] p-4 border border-slate-100 dark:border-slate-800 shadow-sm mb-3 active:bg-slate-50/80 dark:active:bg-slate-800 ${className}`}
     >
       {/* 1. Baris Atas: Nama Kategori & Sisa / Lewat Anggaran */}
@@ -48,7 +71,7 @@ export const BudgetItemCard = (props) => {
         </Text>
 
         <Text
-          className={`font-inter-bold text-[14px] font-bold ${
+          className={`font-numeric-bold text-[14px] font-bold tabular-nums ${
             isOverBudget ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-slate-50'
           }`}
         >
@@ -62,10 +85,10 @@ export const BudgetItemCard = (props) => {
 
       {/* 2. Progress Bar Track & Dynamic Fill */}
       <View className="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden my-2.5">
-        <View
+        <Animated.View
           className="h-full rounded-full"
           style={{
-            width: `${clampedProgress}%`,
+            width: animatedWidth,
             backgroundColor: barColor,
           }}
         />
@@ -73,15 +96,17 @@ export const BudgetItemCard = (props) => {
 
       {/* 3. Baris Bawah: Terpakai vs Total Limit */}
       <View className="flex-row items-center justify-between">
-        <Text className="text-[12px] font-outfit text-slate-500">
+        <Text className="text-[12px] font-outfit text-slate-500 dark:text-slate-400">
           Terpakai {isBalanceHidden ? '••••' : formatRupiah(spentAmount)}
         </Text>
-        <Text className="text-[12px] font-outfit text-slate-500">
+        <Text className="text-[12px] font-outfit text-slate-500 dark:text-slate-400">
           dari {isBalanceHidden ? '••••' : formatRupiah(budgetLimit)} ({usageRatio}%)
         </Text>
       </View>
     </TouchableOpacity>
   );
-};
+});
+
+BudgetItemCard.displayName = 'BudgetItemCard';
 
 export default BudgetItemCard;

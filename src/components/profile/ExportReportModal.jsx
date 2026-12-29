@@ -7,7 +7,6 @@ import {
   TouchableWithoutFeedback,
   ScrollView,
   ActivityIndicator,
-  Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useColorScheme } from 'nativewind';
@@ -22,6 +21,7 @@ import {
   shiftYearMonth,
 } from '../../utils';
 import { useAppStore } from '../../store';
+import { useReduceMotion } from '../../hooks';
 import { getTransactionCountForExport } from '../../database';
 import { colors } from '../../theme/colors';
 
@@ -48,6 +48,8 @@ const DAY_NAMES = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 export const ExportReportModal = ({ visible, onClose }) => {
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
+  const reduceMotion = useReduceMotion();
+  const showToast = useAppStore((state) => state.showToast);
   const cycleStartDay = normalizeCycleStartDay(
     useAppStore((state) => state.preferences?.cycleStartDay)
   );
@@ -198,7 +200,7 @@ export const ExportReportModal = ({ visible, onClose }) => {
     {
       id: 'pdf',
       title: 'Laporan Ringkas (.PDF)',
-      desc: 'Dokumen rapi berisi ringkasan arus kas & tabel mutasi siap cetak.',
+      desc: 'Ringkasan arus kas & daftar transaksi rapi siap cetak.',
       icon: 'receipt',
       iconColor: isDark ? '#FB7185' : '#E11D48',
       iconBg: 'bg-rose-100 dark:bg-rose-950/70',
@@ -283,10 +285,10 @@ export const ExportReportModal = ({ visible, onClose }) => {
       if (res.success) {
         if (onClose) onClose();
       } else {
-        Alert.alert('Perhatian', res.message || 'Gagal mengekspor laporan.');
+        showToast(res.message || 'Gagal mengekspor laporan.', 'error');
       }
     } catch {
-      Alert.alert('Gagal Ekspor', 'Terjadi kesalahan sistem saat menyusun file.');
+      showToast('Gagal menyusun file laporan. Coba lagi sebentar lagi.', 'error');
     } finally {
       setIsExporting(false);
     }
@@ -303,7 +305,7 @@ export const ExportReportModal = ({ visible, onClose }) => {
       <Modal
         visible={visible}
         transparent
-        animationType="slide"
+        animationType={reduceMotion ? 'fade' : 'slide'}
         onRequestClose={onClose}
       >
         <TouchableWithoutFeedback onPress={onClose}>
@@ -323,6 +325,8 @@ export const ExportReportModal = ({ visible, onClose }) => {
                   </Text>
                   <TouchableOpacity
                     onPress={onClose}
+                    accessibilityRole="button"
+                    accessibilityLabel="Tutup"
                     hitSlop={8}
                     className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 items-center justify-center"
                   >
@@ -591,7 +595,9 @@ export const ExportReportModal = ({ visible, onClose }) => {
                     </Text>
                     <TouchableOpacity
                       onPress={() => setActivePicker(null)}
-                      hitSlop={6}
+                      accessibilityRole="button"
+                      accessibilityLabel="Tutup kalender"
+                      hitSlop={8}
                       className="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-800 items-center justify-center"
                     >
                       <Ionicons name="close" size={16} color={isDark ? '#CBD5E1' : '#64748B'} />

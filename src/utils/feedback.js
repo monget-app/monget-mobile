@@ -1,12 +1,23 @@
-import { Alert, Platform } from 'react-native';
+import { useAppStore } from '../store/useAppStore';
 
 /**
- * Displays a consistent alert dialog across iOS, Android, and Web.
+ * Displays a non-blocking in-app toast notification across iOS, Android, and Web.
  */
-export const showAlert = (title, message = '') => {
-  if (Platform.OS === 'web') {
-    window.alert(message ? `${title}\n\n${message}` : title);
-    return;
+export const showAlert = (title, message = '', type) => {
+  const text = message || title;
+  if (!text) return;
+
+  let resolvedType = type;
+  if (!resolvedType) {
+    const titleStr = String(title || '');
+    if (/gagal|error|perhatian|peringatan|kosong|sama|belum/i.test(titleStr)) {
+      resolvedType = 'error';
+    } else if (/sukses|berhasil/i.test(titleStr)) {
+      resolvedType = 'success';
+    } else {
+      resolvedType = 'info';
+    }
   }
-  Alert.alert(title, message);
+
+  useAppStore.getState().showToast(text, resolvedType);
 };

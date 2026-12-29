@@ -13,6 +13,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useColorScheme } from 'nativewind';
 import { useAppStore } from '../../store';
+import { useReduceMotion } from '../../hooks';
 import { formatInputRupiah, formatRupiah } from '../../utils';
 import { colors } from '../../theme/colors';
 
@@ -177,6 +178,8 @@ const GoalFormContent = ({ goal = null, onClose, onSuccess }) => {
           </View>
           <TouchableOpacity
             onPress={onClose}
+            accessibilityRole="button"
+            accessibilityLabel="Tutup"
             hitSlop={8}
             className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 items-center justify-center active:bg-slate-200 dark:active:bg-slate-700"
           >
@@ -212,7 +215,7 @@ const GoalFormContent = ({ goal = null, onClose, onSuccess }) => {
                 color={isDark ? '#34D399' : colors.primary}
                 style={{ marginRight: 8 }}
               />
-              <Text className="text-[12.5px] font-outfit-medium text-[#047857] dark:text-emerald-300 flex-1">
+              <Text className="text-[12.5px] font-outfit-medium text-primary-dark dark:text-emerald-300 flex-1">
                 {autoCompleteNotice}
               </Text>
             </View>
@@ -237,7 +240,7 @@ const GoalFormContent = ({ goal = null, onClose, onSuccess }) => {
               style={Platform.OS === 'web' ? { outlineStyle: 'none' } : undefined}
               className={`bg-slate-50 dark:bg-slate-800 rounded-2xl px-4 py-3.5 font-outfit-medium text-[15px] text-slate-900 dark:text-slate-50 border ${
                 focusedField === 'name'
-                  ? 'border-[#059669] dark:border-emerald-500 bg-white dark:bg-slate-900'
+                  ? 'border-primary dark:border-emerald-500 bg-white dark:bg-slate-900'
                   : 'border-slate-200 dark:border-slate-700'
               }`}
             />
@@ -253,11 +256,11 @@ const GoalFormContent = ({ goal = null, onClose, onSuccess }) => {
                 targetValidationError
                   ? 'border-rose-400 bg-rose-50/30 dark:bg-rose-950/30'
                   : focusedField === 'target'
-                  ? 'border-[#059669] dark:border-emerald-500 bg-white dark:bg-slate-900'
+                  ? 'border-primary dark:border-emerald-500 bg-white dark:bg-slate-900'
                   : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800'
               }`}
             >
-              <Text className="font-inter-bold text-[15px] font-bold text-slate-400 mr-2">
+              <Text className="font-numeric-bold text-[15px] font-bold text-slate-400 mr-2">
                 Rp
               </Text>
               <TextInput
@@ -270,7 +273,7 @@ const GoalFormContent = ({ goal = null, onClose, onSuccess }) => {
                 placeholderTextColor="#94A3B8"
                 selectionColor={isDark ? '#34D399' : '#006A4E'}
                 style={Platform.OS === 'web' ? { outlineStyle: 'none' } : undefined}
-                className="flex-1 py-3.5 font-inter-bold text-[15px] font-bold text-slate-900 dark:text-slate-50"
+                className="flex-1 py-3.5 font-numeric-bold text-[15px] font-bold text-slate-900 dark:text-slate-50"
               />
             </View>
           </View>
@@ -284,11 +287,11 @@ const GoalFormContent = ({ goal = null, onClose, onSuccess }) => {
               <View
                 className={`flex-row items-center rounded-2xl px-4 border ${
                   focusedField === 'collected'
-                    ? 'border-[#059669] dark:border-emerald-500 bg-white dark:bg-slate-900'
+                    ? 'border-primary dark:border-emerald-500 bg-white dark:bg-slate-900'
                     : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800'
                 }`}
               >
-                <Text className="font-inter-bold text-[15px] font-bold text-slate-400 mr-2">
+                <Text className="font-numeric-bold text-[15px] font-bold text-slate-400 mr-2">
                   Rp
                 </Text>
                 <TextInput
@@ -301,7 +304,7 @@ const GoalFormContent = ({ goal = null, onClose, onSuccess }) => {
                   placeholderTextColor="#94A3B8"
                   selectionColor={isDark ? '#34D399' : '#006A4E'}
                   style={Platform.OS === 'web' ? { outlineStyle: 'none' } : undefined}
-                  className="flex-1 py-3.5 font-inter-bold text-[15px] font-bold text-slate-900 dark:text-slate-50"
+                  className="flex-1 py-3.5 font-numeric-bold text-[15px] font-bold text-slate-900 dark:text-slate-50"
                 />
               </View>
             </View>
@@ -323,9 +326,9 @@ const GoalFormContent = ({ goal = null, onClose, onSuccess }) => {
               selectionColor={isDark ? '#34D399' : '#006A4E'}
               style={Platform.OS === 'web' ? { outlineStyle: 'none' } : undefined}
               maxLength={4}
-              className={`bg-slate-50 dark:bg-slate-800 rounded-2xl px-4 py-3.5 font-inter-semibold text-[15px] text-slate-900 dark:text-slate-50 border ${
+              className={`bg-slate-50 dark:bg-slate-800 rounded-2xl px-4 py-3.5 font-numeric-semibold text-[15px] text-slate-900 dark:text-slate-50 border ${
                 focusedField === 'year'
-                  ? 'border-[#059669] dark:border-emerald-500 bg-white dark:bg-slate-900'
+                  ? 'border-primary dark:border-emerald-500 bg-white dark:bg-slate-900'
                   : 'border-slate-200 dark:border-slate-700'
               }`}
             />
@@ -342,7 +345,7 @@ const GoalFormContent = ({ goal = null, onClose, onSuccess }) => {
             className={`rounded-2xl py-3.5 items-center justify-center flex-row shadow-sm ${
               isSaveDisabled
                 ? 'bg-slate-200 dark:bg-slate-800'
-                : 'bg-[#059669] active:bg-emerald-700'
+                : 'bg-primary active:bg-emerald-700'
             }`}
           >
             <Text
@@ -419,7 +422,7 @@ const GoalFormContent = ({ goal = null, onClose, onSuccess }) => {
                 disabled={isSubmitting}
                 onPress={executeDelete}
                 className={`flex-1 py-3 rounded-xl items-center justify-center ${
-                  isSubmitting ? 'bg-rose-400' : 'bg-[#E11D48] active:bg-[#BE123C]'
+                  isSubmitting ? 'bg-rose-400' : 'bg-danger-dark active:bg-rose-700'
                 }`}
               >
                 <Text className="font-outfit-bold text-[14px] font-bold text-white">
@@ -440,13 +443,14 @@ export const GoalFormBottomSheet = ({
   onClose,
   onSuccess,
 }) => {
+  const reduceMotion = useReduceMotion();
   if (!visible) return null;
 
   return (
     <Modal
       visible={visible}
       transparent
-      animationType="slide"
+      animationType={reduceMotion ? 'fade' : 'slide'}
       onRequestClose={onClose}
     >
       <GoalFormContent

@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useColorScheme } from 'nativewind';
 import { formatRupiah } from '../../utils';
 import { colors } from '../../theme/colors';
 import { EmptyState } from '../common';
@@ -48,6 +49,8 @@ export const WalletCardsSection = ({
   isBalanceHidden = false,
   className = '',
 }) => {
+  const { colorScheme } = useColorScheme();
+  const isDark = colorScheme === 'dark';
   return (
     <View className={`my-3 ${className}`}>
       {/* 1. Header Bar: 'Dompetmu' + Tombol Teks 'Kelola' */}
@@ -137,7 +140,7 @@ export const WalletCardsSection = ({
                 <Text
                   numberOfLines={1}
                   style={{ color: isSelected ? '#34D399' : '#FFFFFF' }}
-                  className="text-[15px] font-outfit-bold font-bold"
+                  className="text-[15px] font-numeric-bold font-bold tabular-nums"
                 >
                   {isBalanceHidden
                     ? '••••••'
@@ -151,12 +154,14 @@ export const WalletCardsSection = ({
           <TouchableOpacity
             activeOpacity={0.7}
             onPress={onAddWalletPress || onManagePress}
-            className="w-[84px] h-[80px] rounded-2xl border border-dashed border-slate-300 bg-white/70 items-center justify-center mr-2 active:bg-slate-100"
+            accessibilityRole="button"
+            accessibilityLabel="Tambah dompet baru"
+            className="w-[84px] h-[80px] rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/70 dark:bg-slate-900/70 items-center justify-center mr-2 active:bg-slate-100 dark:active:bg-slate-800"
           >
-            <View className="w-7 h-7 rounded-full bg-slate-100 items-center justify-center mb-1">
-              <Ionicons name="add" size={16} color="#64748B" />
+            <View className="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-800 items-center justify-center mb-1">
+              <Ionicons name="add" size={16} color={isDark ? '#94A3B8' : '#64748B'} />
             </View>
-            <Text className="text-[11px] font-outfit-medium text-slate-500 font-medium">
+            <Text className="text-[11px] font-outfit-medium text-slate-500 dark:text-slate-400 font-medium">
               Tambah
             </Text>
           </TouchableOpacity>

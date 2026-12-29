@@ -3,13 +3,14 @@ import { View, Text, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../../theme/colors';
 
-export const TransactionHistoryCard = ({
+export const TransactionHistoryCard = React.memo(({
   title = 'Jajan Lawson',
   category = 'Makan & Minum',
   amount = '-Rp 45.000',
   isExpense = true,
   isTransfer = false,
   isSynced = true,
+  showSyncStatus = true,
   onPress,
 }) => {
   return (
@@ -42,34 +43,37 @@ export const TransactionHistoryCard = ({
       <View className="items-end">
         {/* Nominal Text */}
         <Text
-          className={`font-inter-bold text-[15px] font-bold ${
+          className={`font-numeric-bold text-[15px] font-bold tabular-nums ${
             isExpense
-              ? 'text-[#F43F5E]'
+              ? 'text-danger'
               : isTransfer
-              ? 'text-indigo-600'
-              : 'text-[#059669]'
+              ? 'text-indigo-600 dark:text-indigo-400'
+              : 'text-primary'
           }`}
         >
           {amount}
         </Text>
 
-        {/* Sync Status Badge */}
-        {isSynced ? (
-          <View className="flex-row items-center justify-end mt-1">
-            <Ionicons name="cloud-done" size={13} color={colors.primary} />
-            <Text className="text-[11px] font-outfit-medium text-slate-600 ml-1">
-              Tersinkron
-            </Text>
-          </View>
-        ) : (
-          <View className="bg-slate-100 px-2 py-0.5 rounded-full flex-row items-center mt-1">
-            <Ionicons name="cloud-offline-outline" size={11} color="#64748B" />
-            <Text className="text-[11px] font-outfit-medium text-slate-500 ml-1">
-              Belum tersinkron
-            </Text>
-          </View>
-        )}
+        {/* Sync Status Badge (hanya tampil saat user sudah login cloud) */}
+        {showSyncStatus &&
+          (isSynced ? (
+            <View className="flex-row items-center justify-end mt-1">
+              <Ionicons name="cloud-done" size={13} color={colors.primary} />
+              <Text className="text-[11px] font-outfit-medium text-slate-600 dark:text-slate-400 ml-1">
+                Tersinkron
+              </Text>
+            </View>
+          ) : (
+            <View className="bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full flex-row items-center mt-1">
+              <Ionicons name="cloud-offline-outline" size={11} color="#94A3B8" />
+              <Text className="text-[11px] font-outfit-medium text-slate-500 dark:text-slate-400 ml-1">
+                Belum tersinkron
+              </Text>
+            </View>
+          ))}
       </View>
     </TouchableOpacity>
   );
-};
+});
+
+TransactionHistoryCard.displayName = 'TransactionHistoryCard';

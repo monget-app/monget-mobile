@@ -7,13 +7,13 @@ import {
   TouchableWithoutFeedback,
   ScrollView,
   ActivityIndicator,
-  Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useColorScheme } from 'nativewind';
 import Svg, { Path } from 'react-native-svg';
 import { MonGetLogoIcon } from '../common/branding';
 import { useAppStore } from '../../store';
+import { useReduceMotion } from '../../hooks';
 import { colors } from '../../theme/colors';
 
 /**
@@ -71,6 +71,7 @@ const SYNC_OPTIONS = [
 export const SyncSettingsModal = ({ visible, onClose }) => {
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
+  const reduceMotion = useReduceMotion();
   const {
     isLoggedIn,
     user,
@@ -84,6 +85,7 @@ export const SyncSettingsModal = ({ visible, onClose }) => {
     logoutUser,
     setSyncFrequency,
     triggerSync,
+    showToast,
   } = useAppStore();
 
   const [isLoggingIn, setIsLoggingIn] = useState(false);
@@ -110,12 +112,9 @@ export const SyncSettingsModal = ({ visible, onClose }) => {
         name: 'Si Paling Hemat',
         email: 'sipalinghemat@gmail.com',
       });
-      Alert.alert(
-        'Berhasil Terhubung',
-        'Akun Google terhubung! Seluruh transaksi lokalmu sedang di-backup ke Cloud MonGet.'
-      );
+      showToast('Akun Google terhubung! Seluruh transaksi lokalmu sedang di-backup.', 'success');
     } catch {
-      Alert.alert('Gagal Masuk', 'Terjadi kendala saat menghubungkan akun.');
+      showToast('Terjadi kendala saat menghubungkan akun.', 'error');
     } finally {
       setIsLoggingIn(false);
     }
@@ -124,12 +123,9 @@ export const SyncSettingsModal = ({ visible, onClose }) => {
   const handleSyncNow = async () => {
     const success = await triggerSync();
     if (success) {
-      Alert.alert(
-        'Sinkronisasi Sukses',
-        'Seluruh catatan transaksi telah aman ter-backup ke server cloud MonGet!'
-      );
+      showToast('Seluruh catatan transaksi berhasil di-backup ke cloud.', 'success');
     } else {
-      Alert.alert('Gagal Sinkron', 'Periksa koneksi internetmu lalu coba lagi.');
+      showToast('Gagal sinkron. Periksa koneksi internetmu lalu coba lagi.', 'error');
     }
   };
 
@@ -141,7 +137,7 @@ export const SyncSettingsModal = ({ visible, onClose }) => {
     <Modal
       visible={visible}
       transparent
-      animationType="slide"
+      animationType={reduceMotion ? 'fade' : 'slide'}
       onRequestClose={onClose}
     >
       <TouchableWithoutFeedback onPress={onClose}>
@@ -221,6 +217,8 @@ export const SyncSettingsModal = ({ visible, onClose }) => {
                     </Text>
                     <TouchableOpacity
                       onPress={onClose}
+                      accessibilityRole="button"
+                      accessibilityLabel="Tutup"
                       hitSlop={8}
                       className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 items-center justify-center active:bg-slate-200 dark:active:bg-slate-700"
                     >
@@ -230,7 +228,7 @@ export const SyncSettingsModal = ({ visible, onClose }) => {
 
                   {/* Subtitle */}
                   <Text className="text-[12px] font-outfit text-slate-400 mb-4 leading-relaxed">
-                    Simpan data keuanganmu ke server cloud agar tidak hilang saat ganti perangkat.
+                    Cadangkan catatan keuanganmu ke cloud agar tetap aman saat ganti perangkat.
                   </Text>
 
                   <ScrollView showsVerticalScrollIndicator={false} className="mb-2">
@@ -273,7 +271,7 @@ export const SyncSettingsModal = ({ visible, onClose }) => {
                           <View className="flex-row items-center mt-0.5">
                             <View
                               className={`w-2 h-2 rounded-full mr-1.5 ${
-                                unsyncedCount > 0 ? 'bg-amber-500' : 'bg-[#00BC5C]'
+                                unsyncedCount > 0 ? 'bg-amber-500' : 'bg-emerald-500'
                               }`}
                             />
                             <Text className="font-outfit-bold text-[14px] font-bold text-slate-900 dark:text-slate-50">
@@ -293,7 +291,7 @@ export const SyncSettingsModal = ({ visible, onClose }) => {
                           className={`rounded-xl flex-row items-center justify-center self-center active:opacity-90 ${
                             unsyncedCount > 0
                               ? 'bg-brand px-4 py-2.5 shadow-xs'
-                              : 'bg-[#E8F8F0] dark:bg-emerald-950/70 border border-[#BCE8D3] dark:border-emerald-800 px-3.5 py-2 active:bg-emerald-100/60 dark:active:bg-emerald-950'
+                              : 'bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-800 px-3.5 py-2 active:bg-emerald-100/60 dark:active:bg-emerald-950'
                           }`}
                         >
                           {isSyncing ? (
@@ -354,7 +352,7 @@ export const SyncSettingsModal = ({ visible, onClose }) => {
                               <View
                                 className={`w-10 h-10 rounded-2xl items-center justify-center mr-3 border ${
                                   isActive
-                                    ? 'bg-emerald-100/80 dark:bg-emerald-950/80 border-[#BCE8D3] dark:border-emerald-800'
+                                    ? 'bg-emerald-100/80 dark:bg-emerald-950/80 border-emerald-200 dark:border-emerald-800'
                                     : 'bg-slate-50 dark:bg-slate-800 border-slate-200/70 dark:border-slate-700'
                                 }`}
                               >
@@ -460,7 +458,7 @@ export const SyncSettingsModal = ({ visible, onClose }) => {
                       setShowLogoutConfirm(false);
                       await logoutUser();
                     }}
-                    className="flex-1 py-3.5 rounded-2xl bg-[#E11D48] items-center justify-center shadow-xs active:opacity-90"
+                    className="flex-1 py-3.5 rounded-2xl bg-danger-dark items-center justify-center shadow-xs active:opacity-90"
                   >
                     <Text className="text-[13px] font-outfit-bold font-bold text-white">
                       Keluar Akun

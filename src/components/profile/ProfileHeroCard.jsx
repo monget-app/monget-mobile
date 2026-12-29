@@ -41,9 +41,9 @@ const WeightlifterIcon = ({ size = 18, color = '#A7F3D0', style }) => (
 
 export const ProfileHeroCard = ({
   name = 'Si Paling Hemat',
-  badge = 'PRO',
-  streak = '14 Hari',
-  budgetDiscipline = '92%',
+  badge = null,
+  streak = '0 Hari',
+  budgetDiscipline = '—',
   isLoggedIn = false,
   email = 'sipalinghemat@gmail.com',
   syncFrequency = 'auto',
@@ -81,11 +81,13 @@ export const ProfileHeroCard = ({
             >
               {name}
             </Text>
-            <View className="bg-white/20 px-2 py-0.5 rounded-md">
-              <Text className="text-[11px] font-outfit-bold font-bold text-white tracking-wide">
-                {badge}
-              </Text>
-            </View>
+            {Boolean(badge) && (
+              <View className="bg-white/20 px-2 py-0.5 rounded-md">
+                <Text className="text-[11px] font-outfit-bold font-bold text-white tracking-wide">
+                  {badge}
+                </Text>
+              </View>
+            )}
           </View>
 
           <View className="flex-row items-center mt-0.5">
@@ -95,7 +97,7 @@ export const ProfileHeroCard = ({
               </Text>
             ) : (
               <>
-                <View className="w-2 h-2 rounded-full mr-1.5 bg-[#00BC5C]" />
+                <View className="w-2 h-2 rounded-full mr-1.5 bg-emerald-500" />
                 <Text className="text-xs font-outfit text-emerald-100/90">
                   Pengguna Lokal (Offline)
                 </Text>
@@ -114,7 +116,7 @@ export const ProfileHeroCard = ({
           </Text>
           <View className="flex-row items-center">
             <Ionicons name="flame" size={17} color="#FBBF24" style={{ marginRight: 4 }} />
-            <Text className="font-inter-bold text-[16px] font-bold text-white">
+            <Text className="font-numeric-bold text-[16px] font-bold tabular-nums text-white">
               {streak}
             </Text>
           </View>
@@ -127,7 +129,7 @@ export const ProfileHeroCard = ({
           </Text>
           <View className="flex-row items-center">
             <WeightlifterIcon size={18} color="#A7F3D0" style={{ marginRight: 6 }} />
-            <Text className="font-inter-bold text-[16px] font-bold text-white">
+            <Text className="font-numeric-bold text-[16px] font-bold tabular-nums text-white">
               {budgetDiscipline}
             </Text>
           </View>
@@ -138,6 +140,8 @@ export const ProfileHeroCard = ({
       <TouchableOpacity
         activeOpacity={0.9}
         onPress={onLoginSyncPress}
+        accessibilityRole="button"
+        accessibilityLabel={isLoggedIn ? 'Atur sinkronisasi cloud' : 'Aktifkan backup cloud'}
         className="bg-black/20 rounded-2xl p-3 flex-row items-center justify-between border border-white/10"
       >
         {!isLoggedIn ? (
@@ -168,15 +172,11 @@ export const ProfileHeroCard = ({
               </View>
             </View>
 
-            <TouchableOpacity
-              activeOpacity={0.85}
-              onPress={onLoginSyncPress}
-              className="bg-white rounded-full px-4 py-1.5 shadow-xs active:bg-slate-100"
-            >
+            <View className="bg-white rounded-full px-4 py-1.5 shadow-xs">
               <Text className="text-brand font-outfit-bold text-[12px] font-bold">
                 Backup
               </Text>
-            </TouchableOpacity>
+            </View>
           </>
         ) : (
           // Kondisi Sudah Login (Cloud Terhubung)
@@ -208,16 +208,12 @@ export const ProfileHeroCard = ({
               </View>
             </View>
 
-            <TouchableOpacity
-              activeOpacity={0.85}
-              onPress={onLoginSyncPress}
-              className="bg-white rounded-full px-3 py-1.5 shadow-xs flex-row items-center active:bg-slate-100"
-            >
+            <View className="bg-white rounded-full px-3 py-1.5 shadow-xs flex-row items-center">
               <Text className="text-brand font-outfit-bold text-[11px] font-bold mr-1">
                 Atur Sync
               </Text>
               <Ionicons name="chevron-forward" size={12} color={colors.brand} style={{ marginTop: 1 }} />
-            </TouchableOpacity>
+            </View>
           </>
         )}
       </TouchableOpacity>

@@ -91,7 +91,7 @@ export const InfoModal = ({
 
                 return (
                   <View key={idx} className="flex-row items-start">
-                    <View className="w-1.5 h-1.5 rounded-full bg-[#059669] mt-[7px] mr-2.5" />
+                    <View className="w-1.5 h-1.5 rounded-full bg-primary mt-[7px] mr-2.5" />
                     <Text className="flex-1 font-outfit text-[12.5px] text-slate-500 leading-relaxed">
                       {Boolean(pointTitle) && (
                         <Text className="font-outfit-semibold font-semibold text-slate-700">
@@ -111,7 +111,7 @@ export const InfoModal = ({
             onPress={onClose}
             accessibilityRole="button"
             accessibilityLabel={buttonLabel}
-            className="bg-brand active:bg-[#059669] rounded-xl py-3 items-center justify-center"
+            className="bg-brand active:bg-primary rounded-xl py-3 items-center justify-center"
           >
             <Text className="font-outfit-bold text-[14px] font-bold text-white">
               {buttonLabel}

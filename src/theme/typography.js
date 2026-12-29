@@ -2,7 +2,7 @@
  * MonGet Design System V1.0 - Typography Scale
  * Dual-font typography guide for budgeting experiences:
  * - Primary UI: Outfit (Google Fonts)
- * - Numerical / Data: Inter (Google Fonts) with tabular figures
+ * - Numerical / Data: IBM Plex Sans (Google Fonts) with tabular figures
  */
 
 export const fonts = {
@@ -13,28 +13,28 @@ export const fonts = {
     semiBold: 'Outfit_600SemiBold',
     bold: 'Outfit_700Bold',
   },
-  // Inter Font Family (Numerical & Financial Data)
-  inter: {
-    regular: 'Inter_400Regular',
-    medium: 'Inter_500Medium',
-    semiBold: 'Inter_600SemiBold',
-    bold: 'Inter_700Bold',
+  // IBM Plex Sans Font Family (Numerical & Financial Data)
+  numeric: {
+    regular: 'IBMPlexSans_400Regular',
+    medium: 'IBMPlexSans_500Medium',
+    semiBold: 'IBMPlexSans_600SemiBold',
+    bold: 'IBMPlexSans_700Bold',
   },
 };
 
 export const typography = {
-  // 1. Display Currency (INTER • Bold • 36px)
+  // 1. Display Currency (IBM PLEX SANS • Bold • 36px)
   displayCurrency: {
-    fontFamily: fonts.inter.bold,
+    fontFamily: fonts.numeric.bold,
     fontSize: 36,
     lineHeight: 44,
     letterSpacing: -0.5,
     fontVariant: ['tabular-nums'],
   },
 
-  // 2. PIN Digits / Keypad (INTER • Semibold • 24px)
+  // 2. PIN Digits / Keypad (IBM PLEX SANS • Semibold • 24px)
   pinDigits: {
-    fontFamily: fonts.inter.semiBold,
+    fontFamily: fonts.numeric.semiBold,
     fontSize: 24,
     lineHeight: 32,
     letterSpacing: 1.5,
@@ -77,13 +77,13 @@ export const typography = {
     textTransform: 'uppercase',
   },
   currencyMedium: {
-    fontFamily: fonts.inter.bold,
+    fontFamily: fonts.numeric.bold,
     fontSize: 22,
     lineHeight: 28,
     fontVariant: ['tabular-nums'],
   },
   currencySmall: {
-    fontFamily: fonts.inter.semiBold,
+    fontFamily: fonts.numeric.semiBold,
     fontSize: 15,
     lineHeight: 20,
     fontVariant: ['tabular-nums'],

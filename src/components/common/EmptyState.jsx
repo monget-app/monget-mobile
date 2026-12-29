@@ -69,6 +69,8 @@ export const EmptyState = ({
         <TouchableOpacity
           activeOpacity={0.8}
           onPress={onActionPress}
+          accessibilityRole="button"
+          accessibilityLabel={actionLabel}
           className="bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800 px-4 py-2 rounded-xl flex-row items-center mt-3.5 active:bg-emerald-100 dark:active:bg-emerald-950"
         >
           {Boolean(actionIcon) && (

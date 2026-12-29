@@ -14,6 +14,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useColorScheme } from 'nativewind';
 import { useAppStore } from '../../store';
+import { useReduceMotion } from '../../hooks';
 import { formatInputRupiah, formatRupiah } from '../../utils';
 import { colors } from '../../theme/colors';
 
@@ -35,6 +36,7 @@ const GoalFundContent = ({ goal, onClose, onEdit, onSuccess }) => {
     goalFundPref,
     setGoalFundPref,
     mutateGoalFunds,
+    showToast,
   } = useAppStore();
 
   const collected = Number(goal?.collectedAmount) || 0;
@@ -184,6 +186,14 @@ const GoalFundContent = ({ goal, onClose, onEdit, onSuccess }) => {
         setGoalFundPref({ useWallet: true, lastWalletId: activeWalletId });
       }
 
+      if (isDeposit && collected < targetAmount && collected + numericVal >= targetAmount) {
+        showToast(`Target "${goal.name}" tercapai! Selamat!`, 'success');
+      } else if (isDeposit) {
+        showToast(`Dana masuk ${formatRupiah(numericVal)} ke "${goal.name}" tercatat`, 'success');
+      } else {
+        showToast(`Dana keluar ${formatRupiah(numericVal)} dari "${goal.name}" tercatat`, 'info');
+      }
+
       if (onSuccess) onSuccess();
       if (onClose) onClose();
     } catch (error) {
@@ -244,7 +254,7 @@ const GoalFundContent = ({ goal, onClose, onEdit, onSuccess }) => {
               ellipsizeMode="tail"
               className="font-outfit text-[12.5px] text-slate-500 dark:text-slate-400 mt-0.5"
             >
-              <Text className="font-inter-bold font-bold text-slate-800 dark:text-slate-100">
+              <Text className="font-numeric-bold font-bold text-slate-800 dark:text-slate-100">
                 {formatRupiah(collected)}
               </Text>{' '}
               dari {formatRupiah(targetAmount)}
@@ -256,6 +266,8 @@ const GoalFundContent = ({ goal, onClose, onEdit, onSuccess }) => {
               <TouchableOpacity
                 activeOpacity={0.7}
                 onPress={() => onEdit(goal)}
+                accessibilityRole="button"
+                accessibilityLabel="Ubah goal"
                 hitSlop={6}
                 className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 items-center justify-center mr-2 active:bg-slate-200 dark:active:bg-slate-700"
               >
@@ -265,6 +277,8 @@ const GoalFundContent = ({ goal, onClose, onEdit, onSuccess }) => {
             <TouchableOpacity
               activeOpacity={0.7}
               onPress={onClose}
+              accessibilityRole="button"
+              accessibilityLabel="Tutup"
               hitSlop={8}
               className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 items-center justify-center active:bg-slate-200 dark:active:bg-slate-700"
             >
@@ -278,7 +292,7 @@ const GoalFundContent = ({ goal, onClose, onEdit, onSuccess }) => {
           keyboardShouldPersistTaps="handled"
         >
           {/* 2. Segmented Tab: + Dana Masuk | - Dana Keluar */}
-          <View className="bg-[#F1F5F9] dark:bg-slate-800 p-1 rounded-[14px] flex-row mb-4">
+          <View className="bg-slate-100 dark:bg-slate-800 p-1 rounded-[14px] flex-row mb-4">
             <TouchableOpacity
               activeOpacity={0.8}
               onPress={() => handleModeSwitch('deposit')}
@@ -294,7 +308,7 @@ const GoalFundContent = ({ goal, onClose, onEdit, onSuccess }) => {
               />
               <Text
                 className={`text-[13px] font-outfit-bold font-bold ${
-                  isDeposit ? 'text-[#0F172A] dark:text-slate-50' : 'text-[#64748B] dark:text-slate-400'
+                  isDeposit ? 'text-slate-900 dark:text-slate-50' : 'text-slate-500 dark:text-slate-400'
                 }`}
               >
                 Dana Masuk
@@ -317,7 +331,7 @@ const GoalFundContent = ({ goal, onClose, onEdit, onSuccess }) => {
               />
               <Text
                 className={`text-[13px] font-outfit-bold font-bold ${
-                  !isDeposit ? 'text-[#0F172A] dark:text-slate-50' : 'text-[#64748B] dark:text-slate-400'
+                  !isDeposit ? 'text-slate-900 dark:text-slate-50' : 'text-slate-500 dark:text-slate-400'
                 }`}
               >
                 Dana Keluar
@@ -350,11 +364,11 @@ const GoalFundContent = ({ goal, onClose, onEdit, onSuccess }) => {
                 validationWarning
                   ? 'border-rose-400 bg-rose-50/30 dark:bg-rose-950/30'
                   : isFocused
-                  ? 'border-[#059669] dark:border-emerald-500 bg-white dark:bg-slate-800'
+                  ? 'border-primary dark:border-emerald-500 bg-white dark:bg-slate-800'
                   : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800'
               }`}
             >
-              <Text className="font-inter-bold text-[20px] font-bold text-slate-900 dark:text-slate-50 mr-1.5">
+              <Text className="font-numeric-bold text-[20px] font-bold text-slate-900 dark:text-slate-50 mr-1.5">
                 Rp
               </Text>
               <TextInput
@@ -367,7 +381,7 @@ const GoalFundContent = ({ goal, onClose, onEdit, onSuccess }) => {
                 placeholderTextColor="#94A3B8"
                 autoFocus
                 style={Platform.OS === 'web' ? { outlineStyle: 'none' } : undefined}
-                className="flex-1 py-3.5 font-inter-bold text-[20px] font-bold text-slate-900 dark:text-slate-50"
+                className="flex-1 py-3.5 font-numeric-bold text-[20px] font-bold text-slate-900 dark:text-slate-50"
               />
               {Boolean(amount) && (
                 <TouchableOpacity
@@ -397,13 +411,13 @@ const GoalFundContent = ({ goal, onClose, onEdit, onSuccess }) => {
                     onPress={() => handleAddChip(chip.amount)}
                     className={`flex-1 py-2.5 rounded-xl border items-center justify-center ${
                       isMatched
-                        ? 'bg-emerald-50/60 dark:bg-emerald-950/70 border-[#059669] dark:border-emerald-500'
+                        ? 'bg-emerald-50/60 dark:bg-emerald-950/70 border-primary dark:border-emerald-500'
                         : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 active:bg-slate-50 dark:active:bg-slate-700'
                     }`}
                   >
                     <Text
                       className={`text-[13px] font-outfit-semibold font-semibold ${
-                        isMatched ? 'text-[#059669] dark:text-emerald-300' : 'text-slate-700 dark:text-slate-200'
+                        isMatched ? 'text-primary dark:text-emerald-300' : 'text-slate-700 dark:text-slate-200'
                       }`}
                     >
                       {chip.label}
@@ -477,7 +491,7 @@ const GoalFundContent = ({ goal, onClose, onEdit, onSuccess }) => {
                       onPress={() => handleSelectWallet(w)}
                       className={`px-3.5 py-2 rounded-xl border ${
                         isSelected
-                          ? 'bg-emerald-50/80 dark:bg-emerald-950/70 border-[#059669] dark:border-emerald-500'
+                          ? 'bg-emerald-50/80 dark:bg-emerald-950/70 border-primary dark:border-emerald-500'
                           : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 active:bg-slate-50 dark:active:bg-slate-800'
                       }`}
                     >
@@ -506,8 +520,8 @@ const GoalFundContent = ({ goal, onClose, onEdit, onSuccess }) => {
               isActionDisabled
                 ? 'bg-slate-200 dark:bg-slate-800'
                 : isDeposit
-                ? 'bg-brand active:bg-[#059669]'
-                : 'bg-[#0F172A] dark:bg-slate-700 active:bg-slate-800 dark:active:bg-slate-600'
+                ? 'bg-brand active:bg-primary'
+                : 'bg-slate-900 dark:bg-slate-700 active:bg-slate-800 dark:active:bg-slate-600'
             }`}
           >
             <Text
@@ -531,13 +545,14 @@ export const GoalFundBottomSheet = ({
   onEdit,
   onSuccess,
 }) => {
+  const reduceMotion = useReduceMotion();
   if (!visible || !goal) return null;
 
   return (
     <Modal
       visible={visible}
       transparent
-      animationType="slide"
+      animationType={reduceMotion ? 'fade' : 'slide'}
       onRequestClose={onClose}
     >
       <GoalFundContent

@@ -13,6 +13,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useColorScheme } from 'nativewind';
 import { useAppStore } from '../../store';
+import { useReduceMotion } from '../../hooks';
 import { formatInputRupiah, normalizeCycleStartDay, showAlert } from '../../utils';
 import { CycleStartBottomSheet } from '../profile/CycleStartBottomSheet';
 
@@ -161,6 +162,9 @@ const CategoryFormContent = ({
           <TouchableOpacity
             activeOpacity={0.7}
             onPress={handleClose}
+            accessibilityRole="button"
+            accessibilityLabel="Tutup"
+            hitSlop={8}
             className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 items-center justify-center active:bg-slate-200 dark:active:bg-slate-700"
           >
             <Ionicons name="close" size={18} color={isDark ? '#CBD5E1' : '#64748B'} />
@@ -276,7 +280,7 @@ const CategoryFormContent = ({
                   isBudgetFocused ? 'border-brand dark:border-emerald-500' : 'border-slate-200 dark:border-slate-700'
                 }`}
               >
-                <Text className="font-inter-bold text-[14px] font-bold text-slate-500 dark:text-slate-400 mr-2">
+                <Text className="font-numeric-bold text-[14px] font-bold text-slate-500 dark:text-slate-400 mr-2">
                   Rp
                 </Text>
                 <TextInput
@@ -288,7 +292,7 @@ const CategoryFormContent = ({
                   keyboardType="numeric"
                   onFocus={() => setIsBudgetFocused(true)}
                   onBlur={() => setIsBudgetFocused(false)}
-                  className="flex-1 font-inter-bold text-[14px] font-bold text-slate-900 dark:text-slate-50 p-0"
+                  className="flex-1 font-numeric-bold text-[14px] font-bold text-slate-900 dark:text-slate-50 p-0"
                   style={Platform.OS === 'web' ? { outlineStyle: 'none' } : undefined}
                   maxLength={15}
                 />
@@ -301,7 +305,7 @@ const CategoryFormContent = ({
               >
                 <Text className="font-outfit text-[11.5px] text-slate-500 dark:text-slate-400">
                   Berlaku per siklus mulai tgl{' '}
-                  <Text className="font-inter-bold font-bold text-slate-700 dark:text-slate-200">
+                  <Text className="font-numeric-bold font-bold text-slate-700 dark:text-slate-200">
                     {cycleStartDay}
                   </Text>{' '}
                   <Text className="font-outfit-semibold font-semibold text-brand dark:text-emerald-400">
@@ -357,6 +361,7 @@ export const CategoryFormBottomSheet = ({
   onClose,
   onSuccess,
 }) => {
+  const reduceMotion = useReduceMotion();
   const isEdit = mode === 'edit';
   if (!visible || (isEdit && !category)) return null;
 
@@ -368,7 +373,7 @@ export const CategoryFormBottomSheet = ({
     <Modal
       visible={visible}
       transparent
-      animationType="slide"
+      animationType={reduceMotion ? 'fade' : 'slide'}
       onRequestClose={onClose}
     >
       <CategoryFormContent

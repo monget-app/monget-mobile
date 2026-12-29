@@ -15,6 +15,7 @@ export const MonthlySummaryBanner = ({
   totalIncomeVal = 0,
   period = 'Oktober 2026',
   label = null,
+  isBalanceHidden = false,
 }) => {
   const isNetPositive = netCashFlow >= 0;
   const displayLabel = label || 'Keuangan Bulan Ini';
@@ -31,11 +32,15 @@ export const MonthlySummaryBanner = ({
           {displayLabel}
         </Text>
         <Text
-          className={`font-inter-bold text-[24px] font-bold tracking-tight mt-0.5 ${
-            isNetPositive ? 'text-slate-900 dark:text-slate-50' : 'text-rose-600 dark:text-rose-400'
+          className={`font-numeric-bold text-[24px] font-bold tabular-nums tracking-tight mt-0.5 ${
+            isBalanceHidden || isNetPositive
+              ? 'text-slate-900 dark:text-slate-50'
+              : 'text-rose-600 dark:text-rose-400'
           }`}
         >
-          {isNetPositive ? '+' : '-'}Rp {formatRupiah(Math.abs(netCashFlow), false)}
+          {isBalanceHidden
+            ? 'Rp ••••••'
+            : `${isNetPositive ? '+' : '-'}Rp ${formatRupiah(Math.abs(netCashFlow), false)}`}
         </Text>
       </View>
 
@@ -49,13 +54,13 @@ export const MonthlySummaryBanner = ({
               Pemasukan
             </Text>
           </View>
-          <Text className="font-inter-bold text-[14px] font-bold text-emerald-700">
-            +{formatRupiah(totalIncomeVal)}
+          <Text className="font-numeric-bold text-[14px] font-bold tabular-nums text-emerald-700 dark:text-emerald-400">
+            {isBalanceHidden ? '+Rp ••••••' : `+${formatRupiah(totalIncomeVal)}`}
           </Text>
         </View>
 
         {/* Pemisah Vertikal Halus */}
-        <View className="w-[1px] h-7 bg-slate-100 mx-2" />
+        <View className="w-[1px] h-7 bg-slate-100 dark:bg-slate-800 mx-2" />
 
         {/* Kolom Pengeluaran */}
         <View className="flex-1 pl-2">
@@ -65,8 +70,8 @@ export const MonthlySummaryBanner = ({
               Pengeluaran
             </Text>
           </View>
-          <Text className="font-inter-bold text-[14px] font-bold text-rose-600">
-            -{formatRupiah(totalExpenseVal)}
+          <Text className="font-numeric-bold text-[14px] font-bold tabular-nums text-rose-600 dark:text-rose-400">
+            {isBalanceHidden ? '-Rp ••••••' : `-${formatRupiah(totalExpenseVal)}`}
           </Text>
         </View>
       </View>

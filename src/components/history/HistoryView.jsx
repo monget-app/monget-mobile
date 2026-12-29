@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { View, Text, SectionList, Alert, TouchableOpacity } from 'react-native';
+import { View, Text, SectionList, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useColorScheme } from 'nativewind';
 import { HistoryHeader } from './HistoryHeader';
 import { PeriodSelectorCard } from './PeriodSelectorCard';
 import { MonthlySummaryBanner } from './MonthlySummaryBanner';
@@ -22,6 +23,7 @@ import {
   summarizeTransactionMonths,
 } from '../../utils';
 import { useAppStore } from '../../store';
+import { useShallow } from 'zustand/react/shallow';
 import { useAdaptiveLayout } from '../../hooks';
 import { colors } from '../../theme/colors';
 
@@ -71,18 +73,36 @@ export const HistoryView = ({
     wallets = [],
     categories = [],
     preferences,
-  } = useAppStore();
+    setIsSyncModalOpen,
+    isBalanceHidden,
+    isLoggedIn,
+  } = useAppStore(
+    useShallow((state) => ({
+      riwayatTransaksi: state.riwayatTransaksi,
+      refreshHomeData: state.refreshHomeData,
+      wallets: state.wallets,
+      categories: state.categories,
+      preferences: state.preferences,
+      setIsSyncModalOpen: state.setIsSyncModalOpen,
+      isBalanceHidden: state.isBalanceHidden,
+      isLoggedIn: state.isLoggedIn,
+    }))
+  );
+  const { colorScheme } = useColorScheme();
+  const isDark = colorScheme === 'dark';
   const { contentContainerStyle: adaptiveContainerStyle } = useAdaptiveLayout();
   const cycleStartDay = normalizeCycleStartDay(preferences?.cycleStartDay);
+
+  const defaultPeriodYM = getPeriodRange(cycleStartDay, 0).yearMonth;
 
   const [selectedPeriodYM, setSelectedPeriodYM] = useState(() => {
     if (filterParams && typeof filterParams.periodOffset === 'number') {
       return getPeriodRange(cycleStartDay, filterParams.periodOffset).yearMonth;
     }
     if (filterParams?.period) {
-      return getYearMonthFromPeriod(filterParams.period);
+      return getYearMonthFromPeriod(filterParams.period) || defaultPeriodYM;
     }
-    return null;
+    return defaultPeriodYM;
   });
 
   const activePeriodRange = useMemo(
@@ -128,7 +148,7 @@ export const HistoryView = ({
 
         let formattedAmount = `${isExpense ? '-' : '+'}Rp ${formatRupiah(numericAmount, false)}`;
         if (isTransfer) {
-          formattedAmount = `⇄Rp ${formatRupiah(numericAmount, false)}`;
+          formattedAmount = `⇄ Rp ${formatRupiah(numericAmount, false)}`;
         }
 
         let categoryDisplay = tx.category_name || 'Umum';
@@ -160,12 +180,15 @@ export const HistoryView = ({
     return propTransactions || DEFAULT_TRANSACTIONS;
   }, [riwayatTransaksi, propTransactions]);
 
-  // Status apakah filter chip aktif
+  // Status apakah filter chip aktif (periode default siklus berjalan tidak dianggap filter tambahan)
+  const isCustomPeriodFilter = Boolean(
+    selectedPeriodYM !== defaultPeriodYM
+  );
   const hasActiveChips = Boolean(
     selectedWalletId ||
     selectedCategoryId ||
     activeFilter !== 'semua' ||
-    (selectedPeriod && selectedPeriod !== 'Semua Periode')
+    isCustomPeriodFilter
   );
 
   // Status apakah filter lanjutan modal aktif
@@ -521,7 +544,7 @@ export const HistoryView = ({
   };
 
   const handleClearPeriodFilter = () => {
-    setSelectedPeriodYM(null);
+    setSelectedPeriodYM(defaultPeriodYM);
     if (onClearFilterParams) onClearFilterParams();
   };
 
@@ -539,7 +562,7 @@ export const HistoryView = ({
     setSelectedWalletId(null);
     setSelectedCategoryId(null);
     setActiveFilter('semua');
-    setSelectedPeriodYM(null);
+    setSelectedPeriodYM(defaultPeriodYM);
     setSortBy('newest');
     setSearchQuery('');
     if (onClearFilterParams) onClearFilterParams();
@@ -552,11 +575,7 @@ export const HistoryView = ({
   };
 
   const handleCloudSync = () => {
-    Alert.alert(
-      'Status Sinkronisasi Cloud',
-      `${tabCounts.offline} transaksi offline tersimpan aman di SQLite lokal dan siap disinkronkan.`,
-      [{ text: 'Sinkronkan Sekarang', onPress: () => {} }, { text: 'Tutup', style: 'cancel' }]
-    );
+    setIsSyncModalOpen(true);
   };
 
   const router = useRouter();
@@ -594,66 +613,74 @@ export const HistoryView = ({
 
         {/* 2b. Bar Penanda Filter Aktif Interaktif (Chip kategori, periode, tipe, dan dompet) */}
         {hasActiveChips && (
-          <View className="bg-emerald-50/70 border border-emerald-200/80 rounded-2xl px-3.5 py-2.5 mb-3 shadow-2xs">
+          <View className="bg-emerald-50/70 dark:bg-emerald-950/50 border border-emerald-200/80 dark:border-emerald-800 rounded-2xl px-3.5 py-2.5 mb-3 shadow-2xs">
             <View className="flex-row items-center justify-between mb-1.5">
               <View className="flex-row items-center">
-                <Ionicons name="funnel" size={12} color={colors.brand} style={{ marginRight: 5 }} />
-                <Text className="text-[11px] font-outfit-bold font-bold text-brand uppercase tracking-wider">
+                <Ionicons name="funnel" size={12} color={isDark ? '#34D399' : colors.brand} style={{ marginRight: 5 }} />
+                <Text className="text-[11px] font-outfit-bold font-bold text-brand dark:text-emerald-300 uppercase tracking-wider">
                   Filter Aktif
                 </Text>
               </View>
               <TouchableOpacity
                 activeOpacity={0.7}
                 onPress={handleResetAllFilters}
+                accessibilityRole="button"
+                accessibilityLabel="Reset semua filter"
                 hitSlop={6}
                 className="flex-row items-center"
               >
-                <Text className="text-[11px] font-outfit-bold font-bold text-slate-500 mr-0.5">
+                <Text className="text-[11px] font-outfit-bold font-bold text-slate-500 dark:text-slate-400 mr-0.5">
                   Reset Semua
                 </Text>
-                <Ionicons name="close-circle" size={13} color="#64748B" />
+                <Ionicons name="close-circle" size={13} color={isDark ? '#94A3B8' : '#64748B'} />
               </TouchableOpacity>
             </View>
 
             <View className="flex-row flex-wrap items-center">
               {/* Chip Kategori (contoh: Makan ✕) */}
               {selectedCategoryId && (
-                <View className="bg-white border border-emerald-200 px-2.5 py-1 rounded-full flex-row items-center mr-1.5 my-0.5 shadow-2xs">
-                  <Text className="text-[12px] font-outfit-bold font-bold text-brand mr-1.5">
+                <View className="bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800 px-2.5 py-1 rounded-full flex-row items-center mr-1.5 my-0.5 shadow-2xs">
+                  <Text className="text-[12px] font-outfit-bold font-bold text-brand dark:text-emerald-300 mr-1.5">
                     {categories.find((c) => c.id === selectedCategoryId)?.name || 'Kategori'}
                   </Text>
                   <TouchableOpacity
                     onPress={handleClearCategoryFilter}
+                    accessibilityRole="button"
+                    accessibilityLabel="Hapus filter kategori"
                     hitSlop={6}
                     activeOpacity={0.7}
                   >
-                    <Ionicons name="close-circle" size={14} color={colors.brand} />
+                    <Ionicons name="close-circle" size={14} color={isDark ? '#34D399' : colors.brand} />
                   </TouchableOpacity>
                 </View>
               )}
 
-              {/* Chip Periode */}
-              {Boolean(selectedPeriodYM) && (
-                <View className="bg-white border border-emerald-200 px-2.5 py-1 rounded-full flex-row items-center mr-1.5 my-0.5 shadow-2xs">
-                  <Text className="text-[12px] font-outfit-bold font-bold text-brand mr-1.5">
-                    {cycleStartDay > 1
+              {/* Chip Periode (hanya tampil jika bukan periode default berjalan) */}
+              {isCustomPeriodFilter && (
+                <View className="bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800 px-2.5 py-1 rounded-full flex-row items-center mr-1.5 my-0.5 shadow-2xs">
+                  <Text className="text-[12px] font-outfit-bold font-bold text-brand dark:text-emerald-300 mr-1.5">
+                    {!selectedPeriodYM
+                      ? 'Semua Periode'
+                      : cycleStartDay > 1
                       ? selectedPeriod
                       : formatShortPeriod(selectedPeriod)}
                   </Text>
                   <TouchableOpacity
                     onPress={handleClearPeriodFilter}
+                    accessibilityRole="button"
+                    accessibilityLabel="Hapus filter periode"
                     hitSlop={6}
                     activeOpacity={0.7}
                   >
-                    <Ionicons name="close-circle" size={14} color={colors.brand} />
+                    <Ionicons name="close-circle" size={14} color={isDark ? '#34D399' : colors.brand} />
                   </TouchableOpacity>
                 </View>
               )}
 
               {/* Chip Tipe Transaksi (contoh: Pengeluaran ✕) */}
               {activeFilter !== 'semua' && (
-                <View className="bg-white border border-emerald-200 px-2.5 py-1 rounded-full flex-row items-center mr-1.5 my-0.5 shadow-2xs">
-                  <Text className="text-[12px] font-outfit-bold font-bold text-brand mr-1.5">
+                <View className="bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800 px-2.5 py-1 rounded-full flex-row items-center mr-1.5 my-0.5 shadow-2xs">
+                  <Text className="text-[12px] font-outfit-bold font-bold text-brand dark:text-emerald-300 mr-1.5">
                     {activeFilter === 'pengeluaran'
                       ? 'Pengeluaran'
                       : activeFilter === 'pemasukan'
@@ -664,26 +691,30 @@ export const HistoryView = ({
                   </Text>
                   <TouchableOpacity
                     onPress={handleClearTypeFilter}
+                    accessibilityRole="button"
+                    accessibilityLabel="Hapus filter tipe transaksi"
                     hitSlop={6}
                     activeOpacity={0.7}
                   >
-                    <Ionicons name="close-circle" size={14} color={colors.brand} />
+                    <Ionicons name="close-circle" size={14} color={isDark ? '#34D399' : colors.brand} />
                   </TouchableOpacity>
                 </View>
               )}
 
               {/* Chip Dompet */}
               {selectedWalletId && (
-                <View className="bg-white border border-emerald-200 px-2.5 py-1 rounded-full flex-row items-center mr-1.5 my-0.5 shadow-2xs">
-                  <Text className="text-[12px] font-outfit-bold font-bold text-brand mr-1.5">
+                <View className="bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800 px-2.5 py-1 rounded-full flex-row items-center mr-1.5 my-0.5 shadow-2xs">
+                  <Text className="text-[12px] font-outfit-bold font-bold text-brand dark:text-emerald-300 mr-1.5">
                     {wallets.find((w) => w.id === selectedWalletId)?.name || 'Dompet'}
                   </Text>
                   <TouchableOpacity
                     onPress={handleClearWalletFilter}
+                    accessibilityRole="button"
+                    accessibilityLabel="Hapus filter dompet"
                     hitSlop={6}
                     activeOpacity={0.7}
                   >
-                    <Ionicons name="close-circle" size={14} color={colors.brand} />
+                    <Ionicons name="close-circle" size={14} color={isDark ? '#34D399' : colors.brand} />
                   </TouchableOpacity>
                 </View>
               )}
@@ -698,6 +729,7 @@ export const HistoryView = ({
           totalIncomeVal={dynamicIncome}
           period={selectedPeriod}
           label={bannerLabel}
+          isBalanceHidden={isBalanceHidden}
         />
 
         {/* 4. Filter Tabs dengan badge counter */}
@@ -723,8 +755,8 @@ export const HistoryView = ({
         contentContainerStyle={[
           {
             paddingHorizontal: 20,
-            paddingTop: showHeader ? 8 : 14,
-            paddingBottom: 36,
+            paddingTop: showHeader ? 8 : 12,
+            paddingBottom: 96,
           },
           adaptiveContainerStyle,
         ]}
@@ -747,6 +779,7 @@ export const HistoryView = ({
             isExpense={item.isExpense}
             isTransfer={item.isTransfer}
             isSynced={item.isSynced}
+            showSyncStatus={isLoggedIn}
             onPress={() => onTransactionPress && onTransactionPress(item.rawTx || item)}
           />
         )}

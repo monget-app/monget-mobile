@@ -9,9 +9,9 @@ export const Card = ({
   ...props
 }) => {
   const variantClasses = {
-    default: 'bg-white rounded-2xl border border-slate-200 shadow-sm',
-    alert: 'bg-white rounded-2xl border border-rose-200 shadow-sm',
-    outlined: 'bg-white rounded-2xl border border-slate-200',
+    default: 'bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm',
+    alert: 'bg-white dark:bg-slate-900 rounded-2xl border border-rose-200 dark:border-rose-800 shadow-sm',
+    outlined: 'bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800',
   }[variant];
 
   return (

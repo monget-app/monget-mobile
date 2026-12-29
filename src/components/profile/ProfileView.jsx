@@ -1,16 +1,17 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { ScrollView } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ProfileHeader } from './ProfileHeader';
 import { ProfileHeroCard } from './ProfileHeroCard';
 import { FinancialSettingsCard } from './FinancialSettingsCard';
 import { PreferencesSettingsCard } from './PreferencesSettingsCard';
-import { FeedbackCommunityCard } from './FeedbackCommunityCard';
 import { AppVersionFooter } from './AppVersionFooter';
 import { SyncSettingsModal } from '../sync';
 import { ExportReportModal } from './ExportReportModal';
 import { useAppStore } from '../../store';
+import { useShallow } from 'zustand/react/shallow';
 import { useAdaptiveLayout } from '../../hooks';
+import { extractLocalSQLDate, toSQLDate } from '../../utils';
 
 export const ProfileView = ({
   showHeader = false,
@@ -27,11 +28,61 @@ export const ProfileView = ({
     pendingSyncCount,
     pendingSyncStatus,
     riwayatTransaksi,
-    showToast,
-  } = useAppStore();
+    daftarBudget,
+  } = useAppStore(
+    useShallow((state) => ({
+      isLoggedIn: state.isLoggedIn,
+      user: state.user,
+      syncFrequency: state.syncFrequency,
+      lastSyncTime: state.lastSyncTime,
+      pendingSyncCount: state.pendingSyncCount,
+      pendingSyncStatus: state.pendingSyncStatus,
+      riwayatTransaksi: state.riwayatTransaksi,
+      daftarBudget: state.daftarBudget,
+    }))
+  );
 
   const [isSyncSettingsVisible, setIsSyncSettingsVisible] = useState(false);
   const [isExportModalVisible, setIsExportModalVisible] = useState(false);
+
+  const streakLabel = useMemo(() => {
+    const dateSet = new Set();
+    if (Array.isArray(riwayatTransaksi)) {
+      riwayatTransaksi.forEach((tx) => {
+        const ymd = extractLocalSQLDate(tx?.date);
+        if (ymd) dateSet.add(ymd);
+      });
+    }
+    if (dateSet.size === 0) return '0 Hari';
+
+    const today = new Date();
+    const cursor = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    const todaySQL = toSQLDate(cursor);
+    if (!dateSet.has(todaySQL)) {
+      cursor.setDate(cursor.getDate() - 1);
+      if (!dateSet.has(toSQLDate(cursor))) {
+        return '0 Hari';
+      }
+    }
+
+    let count = 0;
+    while (dateSet.has(toSQLDate(cursor))) {
+      count += 1;
+      cursor.setDate(cursor.getDate() - 1);
+    }
+    return `${count} Hari`;
+  }, [riwayatTransaksi]);
+
+  const budgetDisciplineLabel = useMemo(() => {
+    const budgeted = Array.isArray(daftarBudget)
+      ? daftarBudget.filter((b) => Number(b?.budgetLimit || 0) > 0)
+      : [];
+    if (budgeted.length === 0) return '—';
+    const withinCount = budgeted.filter(
+      (b) => Number(b?.spentAmount || 0) <= Number(b.budgetLimit)
+    ).length;
+    return `${Math.round((withinCount / budgeted.length) * 100)}%`;
+  }, [daftarBudget]);
 
   const unsyncedCount =
     typeof pendingSyncCount === 'number' && pendingSyncCount >= 0
@@ -57,9 +108,6 @@ export const ProfileView = ({
       case 'kategori':
         router.push('/categories');
         break;
-      case 'investasi':
-        showToast('Kelola Investasi akan segera hadir');
-        break;
       case 'target':
         router.push('/goals');
         break;
@@ -71,10 +119,6 @@ export const ProfileView = ({
     }
   };
 
-  const handleFeedbackPress = () => {
-    showToast('Beri Masukan Aplikasi akan segera hadir');
-  };
-
   return (
     <>
       <ScrollView
@@ -82,8 +126,8 @@ export const ProfileView = ({
         contentContainerStyle={[
           {
             paddingHorizontal: 20,
-            paddingTop: showHeader ? 8 : 14,
-            paddingBottom: 36,
+            paddingTop: showHeader ? 8 : 12,
+            paddingBottom: 96,
           },
           adaptiveContainerStyle,
         ]}
@@ -99,9 +143,9 @@ export const ProfileView = ({
         {/* 2. Main Forest Green Profile Hero Card */}
         <ProfileHeroCard
           name={user?.name || 'Si Paling Hemat'}
-          badge="PRO"
-          streak="14 Hari"
-          budgetDiscipline="92%"
+          badge={null}
+          streak={streakLabel}
+          budgetDiscipline={budgetDisciplineLabel}
           isLoggedIn={isLoggedIn}
           email={user?.email}
           syncFrequency={syncFrequency}
@@ -117,10 +161,7 @@ export const ProfileView = ({
         {/* 4. Section: Preferensi & Privasi */}
         <PreferencesSettingsCard />
 
-        {/* 5. Feedback Community Card */}
-        <FeedbackCommunityCard onFeedbackPress={handleFeedbackPress} />
-
-        {/* 6. Version & Tagline Footer */}
+        {/* 5. Version & Tagline Footer */}
         <AppVersionFooter />
       </ScrollView>
 

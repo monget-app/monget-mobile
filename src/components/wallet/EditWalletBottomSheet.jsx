@@ -13,6 +13,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useColorScheme } from 'nativewind';
 import { useAppStore } from '../../store';
+import { useReduceMotion } from '../../hooks';
 import { formatInputRupiah, formatRupiah, showAlert } from '../../utils';
 
 /**
@@ -121,6 +122,9 @@ const EditWalletContent = ({ wallet, onClose, onSuccess }) => {
           <TouchableOpacity
             activeOpacity={0.7}
             onPress={onClose}
+            accessibilityRole="button"
+            accessibilityLabel="Tutup"
+            hitSlop={8}
             className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 active:bg-slate-200 dark:active:bg-slate-700 items-center justify-center"
           >
             <Ionicons name="close" size={18} color={isDark ? '#CBD5E1' : '#64748B'} />
@@ -144,7 +148,7 @@ const EditWalletContent = ({ wallet, onClose, onSuccess }) => {
               Nama Dompet <Text className="text-red-500">*</Text>
             </Text>
             <View
-              className={`bg-[#F1F3F9] dark:bg-slate-800 rounded-2xl px-4 py-3 border ${
+              className={`bg-slate-100 dark:bg-slate-800 rounded-2xl px-4 py-3 border ${
                 isNameFocused ? 'border-emerald-600/70 dark:border-emerald-500 bg-white dark:bg-slate-900' : 'border-slate-200/60 dark:border-slate-700'
               }`}
             >
@@ -177,11 +181,11 @@ const EditWalletContent = ({ wallet, onClose, onSuccess }) => {
             </View>
 
             <View
-              className={`bg-[#F1F3F9] dark:bg-slate-800 rounded-2xl px-4 py-3 flex-row items-center border ${
+              className={`bg-slate-100 dark:bg-slate-800 rounded-2xl px-4 py-3 flex-row items-center border ${
                 isBalanceFocused ? 'border-emerald-600/70 dark:border-emerald-500 bg-white dark:bg-slate-900' : 'border-slate-200/60 dark:border-slate-700'
               }`}
             >
-              <Text className="font-inter-bold text-[15px] font-bold text-slate-800 dark:text-slate-100 mr-2">
+              <Text className="font-numeric-bold text-[15px] font-bold text-slate-800 dark:text-slate-100 mr-2">
                 Rp
               </Text>
               <TextInput
@@ -193,7 +197,7 @@ const EditWalletContent = ({ wallet, onClose, onSuccess }) => {
                 placeholderTextColor="#94A3B8"
                 keyboardType="numeric"
                 selectionColor={isDark ? '#34D399' : '#006A4E'}
-                className="text-[15px] font-inter-bold font-bold text-slate-900 dark:text-slate-50 p-0 flex-1"
+                className="text-[15px] font-numeric-bold font-bold text-slate-900 dark:text-slate-50 p-0 flex-1"
                 style={Platform.OS === 'web' ? { outlineStyle: 'none' } : undefined}
               />
             </View>
@@ -249,8 +253,8 @@ const EditWalletContent = ({ wallet, onClose, onSuccess }) => {
               <Text className="text-[11.5px] font-outfit text-slate-500 dark:text-slate-400 mt-3 leading-relaxed">
                 Selisih{' '}
                 <Text
-                  className={`font-inter-semibold font-semibold ${
-                    delta > 0 ? 'text-[#059669] dark:text-emerald-400' : 'text-[#D97706] dark:text-amber-400'
+                  className={`font-numeric-semibold font-semibold ${
+                    delta > 0 ? 'text-primary dark:text-emerald-400' : 'text-warning dark:text-amber-400'
                   }`}
                 >
                   {delta > 0 ? '+' : '-'}
@@ -298,12 +302,13 @@ const EditWalletContent = ({ wallet, onClose, onSuccess }) => {
  * Komponen Bottom Sheet untuk Mengubah Data Dompet (Nama & Nominal Saldo)
  */
 export const EditWalletBottomSheet = ({ visible, wallet, onClose, onSuccess }) => {
+  const reduceMotion = useReduceMotion();
   if (!visible || !wallet) return null;
 
   return (
     <Modal
       visible={visible}
-      animationType="slide"
+      animationType={reduceMotion ? 'fade' : 'slide'}
       transparent
       onRequestClose={onClose}
     >

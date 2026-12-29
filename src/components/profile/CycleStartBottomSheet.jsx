@@ -9,6 +9,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useColorScheme } from 'nativewind';
 import { useAppStore } from '../../store';
+import { useReduceMotion } from '../../hooks';
 import { getPeriodRange, normalizeCycleStartDay } from '../../utils';
 import { colors } from '../../theme/colors';
 
@@ -138,10 +139,10 @@ const CycleStartContent = ({
                     }
                   >
                     <Text
-                      className={`text-[13.5px] ${
+                      className={`text-[13.5px] tabular-nums ${
                         isSelected
-                          ? 'font-inter-bold font-bold text-white'
-                          : 'font-inter-semibold font-semibold text-slate-800 dark:text-slate-100'
+                          ? 'font-numeric-bold font-bold text-white'
+                          : 'font-numeric-semibold font-semibold text-slate-800 dark:text-slate-100'
                       }`}
                     >
                       {day}
@@ -154,7 +155,7 @@ const CycleStartContent = ({
         </View>
 
         {/* Kartu Live Preview */}
-        <View className="bg-[#ECFDF5] dark:bg-emerald-950/50 border border-emerald-200/80 dark:border-emerald-800 rounded-[18px] px-3.5 py-3 flex-row items-center justify-between">
+        <View className="bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/80 dark:border-emerald-800 rounded-[18px] px-3.5 py-3 flex-row items-center justify-between">
           <View
             className="w-10 h-10 rounded-full bg-white dark:bg-slate-900 border border-emerald-100 dark:border-emerald-800 items-center justify-center mr-3"
             style={{
@@ -169,19 +170,19 @@ const CycleStartContent = ({
           </View>
 
           <View className="flex-1 pr-2">
-            <Text className="font-outfit-medium text-[11.5px] font-medium text-[#059669] dark:text-emerald-400">
+            <Text className="font-outfit-medium text-[11.5px] font-medium text-primary dark:text-emerald-400">
               Periode aktif saat ini
             </Text>
             <Text
               numberOfLines={1}
-              className="font-inter-bold text-[14px] font-bold text-slate-900 dark:text-slate-50 mt-0.5"
+              className="font-numeric-bold text-[14px] font-bold text-slate-900 dark:text-slate-50 mt-0.5"
             >
               {previewRange.rangeWithYearLabel}
             </Text>
           </View>
 
           <View className="bg-emerald-100/90 dark:bg-emerald-950/80 border border-emerald-200/70 dark:border-emerald-800 px-2.5 py-1 rounded-full">
-            <Text className="font-inter-bold text-[11px] font-bold text-brand dark:text-emerald-300">
+            <Text className="font-numeric-bold text-[11px] font-bold tabular-nums text-brand dark:text-emerald-300">
               {previewRange.totalDays} Hari
             </Text>
           </View>
@@ -251,17 +252,17 @@ const CycleStartContent = ({
             </Text>
 
             {/* Ringkasan Perbandingan Siklus Lama -> Baru */}
-            <View className="bg-[#F8FAFC] dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 rounded-2xl p-3.5 mb-5 flex-row items-center justify-between">
+            <View className="bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 rounded-2xl p-3.5 mb-5 flex-row items-center justify-between">
               <View className="flex-1 items-center">
                 <Text className="font-outfit text-[11px] text-slate-400">
                   Saat Ini
                 </Text>
-                <Text className="font-inter-bold text-[14px] font-bold text-slate-700 dark:text-slate-200 mt-0.5">
+                <Text className="font-numeric-bold text-[14px] font-bold text-slate-700 dark:text-slate-200 mt-0.5">
                   Tgl {normalizedInitialDay}
                 </Text>
                 <Text
                   numberOfLines={1}
-                  className="font-inter text-[11px] text-slate-400 mt-0.5"
+                  className="font-numeric text-[11px] text-slate-400 mt-0.5"
                 >
                   {currentRange.compactRangeLabel}
                 </Text>
@@ -278,12 +279,12 @@ const CycleStartContent = ({
                 <Text className="font-outfit-semibold text-[11px] font-semibold text-brand dark:text-emerald-400">
                   Baru
                 </Text>
-                <Text className="font-inter-bold text-[14px] font-bold text-brand dark:text-emerald-400 mt-0.5">
+                <Text className="font-numeric-bold text-[14px] font-bold text-brand dark:text-emerald-400 mt-0.5">
                   Tgl {selectedDay}
                 </Text>
                 <Text
                   numberOfLines={1}
-                  className="font-inter-medium text-[11px] text-[#059669] dark:text-emerald-300 mt-0.5"
+                  className="font-numeric-medium text-[11px] text-primary dark:text-emerald-300 mt-0.5"
                 >
                   {previewRange.compactRangeLabel}
                 </Text>
@@ -329,6 +330,7 @@ export const CycleStartBottomSheet = ({ visible, onClose, onSaved }) => {
   const cycleStartDay = useAppStore(
     (state) => state.preferences?.cycleStartDay ?? 1
   );
+  const reduceMotion = useReduceMotion();
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -359,7 +361,7 @@ export const CycleStartBottomSheet = ({ visible, onClose, onSaved }) => {
     <Modal
       visible={visible}
       transparent
-      animationType="slide"
+      animationType={reduceMotion ? 'fade' : 'slide'}
       onRequestClose={handleRequestClose}
     >
       <CycleStartContent

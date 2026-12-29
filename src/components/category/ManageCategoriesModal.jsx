@@ -4,13 +4,14 @@ import {
   Text,
   Modal,
   TouchableOpacity,
-  ScrollView,
+  FlatList,
   RefreshControl,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useColorScheme } from 'nativewind';
 import { useAppStore } from '../../store';
+import { useAdaptiveLayout, useReduceMotion } from '../../hooks';
 import {
   formatRupiah,
   normalizeCycleStartDay,
@@ -26,12 +27,14 @@ import { colors } from '../../theme/colors';
 
 /**
  * Komponen Kelola Kategori (ManageCategoriesModal)
- * Mengikuti DESIGN_SYSTEM.md: Tailwind NativeWind, warna brand #006A4E,
- * tipografi Outfit (UI) & Inter (angka/nominal), serta kartu #FFFFFF di atas kanvas #F8FAFC.
+ * Mengikuti DESIGN.md: Tailwind NativeWind, warna brand #006A4E,
+ * tipografi Outfit (UI) & IBM Plex Sans (angka/nominal), serta kartu #FFFFFF di atas kanvas #F8FAFC.
  */
 export const ManageCategoriesModal = ({ visible = true, onClose, asScreen = false }) => {
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
+  const { contentContainerStyle: adaptiveContainerStyle } = useAdaptiveLayout();
+  const reduceMotion = useReduceMotion();
   const {
     categories,
     preferences,
@@ -117,10 +120,12 @@ export const ManageCategoriesModal = ({ visible = true, onClose, asScreen = fals
           onInfoPress={handleInfoPress}
         />
 
-        {/* 2. Main Scrollable Content */}
-        <ScrollView
+        {/* 2. Virtualized Category List */}
+        <FlatList
+          data={currentList}
+          keyExtractor={(item) => String(item.id)}
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingBottom: 40 }}
+          contentContainerStyle={[{ paddingBottom: 40 }, asScreen ? adaptiveContainerStyle : null]}
           refreshControl={
             <RefreshControl
               refreshing={isRefreshing}
@@ -128,126 +133,135 @@ export const ManageCategoriesModal = ({ visible = true, onClose, asScreen = fals
               colors={[colors.brand]}
             />
           }
-        >
-          {/* Segmented Filter Tab: Pengeluaran vs Pemasukan */}
-          <View
-            className={`flex-row bg-slate-200/80 dark:bg-slate-800 rounded-2xl p-1 mx-5 mt-4 ${
-              activeTab === 'expense' ? 'mb-2.5' : 'mb-3'
-            }`}
-          >
-            <TouchableOpacity
-              onPress={() => setActiveTab('expense')}
-              activeOpacity={0.8}
-              className={`flex-1 flex-row items-center justify-center py-2.5 rounded-xl ${
-                activeTab === 'expense' ? 'bg-white dark:bg-slate-900 shadow-xs' : 'bg-transparent'
-              }`}
-            >
-              <Text
-                className={`font-outfit-bold text-[13px] font-bold mr-1.5 ${
-                  activeTab === 'expense' ? 'text-slate-900 dark:text-slate-50' : 'text-slate-500 dark:text-slate-400'
-                }`}
-              >
-                Pengeluaran
-              </Text>
+          ListHeaderComponent={
+            <>
+              {/* Segmented Filter Tab: Pengeluaran vs Pemasukan */}
               <View
-                className={`px-1.5 py-0.5 rounded-full ${
-                  activeTab === 'expense' ? 'bg-rose-100 dark:bg-rose-950/70' : 'bg-slate-300 dark:bg-slate-700'
+                className={`flex-row bg-slate-200/80 dark:bg-slate-800 rounded-2xl p-1 mx-5 mt-4 ${
+                  activeTab === 'expense' ? 'mb-2.5' : 'mb-3'
                 }`}
               >
-                <Text
-                  className={`font-inter-bold text-[11px] font-bold ${
-                    activeTab === 'expense' ? 'text-rose-600 dark:text-rose-400' : 'text-slate-600 dark:text-slate-300'
+                <TouchableOpacity
+                  onPress={() => setActiveTab('expense')}
+                  activeOpacity={0.8}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Kategori pengeluaran, ${expenseCategories.length}`}
+                  accessibilityState={{ selected: activeTab === 'expense' }}
+                  className={`flex-1 flex-row items-center justify-center py-2.5 rounded-xl ${
+                    activeTab === 'expense' ? 'bg-white dark:bg-slate-900 shadow-xs' : 'bg-transparent'
                   }`}
                 >
-                  {expenseCategories.length}
-                </Text>
-              </View>
-            </TouchableOpacity>
+                  <Text
+                    className={`font-outfit-bold text-[13px] font-bold mr-1.5 ${
+                      activeTab === 'expense' ? 'text-slate-900 dark:text-slate-50' : 'text-slate-500 dark:text-slate-400'
+                    }`}
+                  >
+                    Pengeluaran
+                  </Text>
+                  <View
+                    className={`px-1.5 py-0.5 rounded-full ${
+                      activeTab === 'expense' ? 'bg-rose-100 dark:bg-rose-950/70' : 'bg-slate-300 dark:bg-slate-700'
+                    }`}
+                  >
+                    <Text
+                      className={`font-numeric-bold text-[11px] font-bold ${
+                        activeTab === 'expense' ? 'text-rose-600 dark:text-rose-400' : 'text-slate-600 dark:text-slate-300'
+                      }`}
+                    >
+                      {expenseCategories.length}
+                    </Text>
+                  </View>
+                </TouchableOpacity>
 
-            <TouchableOpacity
-              onPress={() => setActiveTab('income')}
-              activeOpacity={0.8}
-              className={`flex-1 flex-row items-center justify-center py-2.5 rounded-xl ${
-                activeTab === 'income' ? 'bg-white dark:bg-slate-900 shadow-xs' : 'bg-transparent'
-              }`}
-            >
-              <Text
-                className={`font-outfit-bold text-[13px] font-bold mr-1.5 ${
-                  activeTab === 'income' ? 'text-slate-900 dark:text-slate-50' : 'text-slate-500 dark:text-slate-400'
-                }`}
-              >
-                Pemasukan
-              </Text>
-              <View
-                className={`px-1.5 py-0.5 rounded-full ${
-                  activeTab === 'income' ? 'bg-emerald-100 dark:bg-emerald-950/70' : 'bg-slate-300 dark:bg-slate-700'
-                }`}
-              >
-                <Text
-                  className={`font-inter-bold text-[11px] font-bold ${
-                    activeTab === 'income' ? 'text-[#059669] dark:text-emerald-400' : 'text-slate-600 dark:text-slate-300'
+                <TouchableOpacity
+                  onPress={() => setActiveTab('income')}
+                  activeOpacity={0.8}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Kategori pemasukan, ${incomeCategories.length}`}
+                  accessibilityState={{ selected: activeTab === 'income' }}
+                  className={`flex-1 flex-row items-center justify-center py-2.5 rounded-xl ${
+                    activeTab === 'income' ? 'bg-white dark:bg-slate-900 shadow-xs' : 'bg-transparent'
                   }`}
                 >
-                  {incomeCategories.length}
-                </Text>
+                  <Text
+                    className={`font-outfit-bold text-[13px] font-bold mr-1.5 ${
+                      activeTab === 'income' ? 'text-slate-900 dark:text-slate-50' : 'text-slate-500 dark:text-slate-400'
+                    }`}
+                  >
+                    Pemasukan
+                  </Text>
+                  <View
+                    className={`px-1.5 py-0.5 rounded-full ${
+                      activeTab === 'income' ? 'bg-emerald-100 dark:bg-emerald-950/70' : 'bg-slate-300 dark:bg-slate-700'
+                    }`}
+                  >
+                    <Text
+                      className={`font-numeric-bold text-[11px] font-bold ${
+                        activeTab === 'income' ? 'text-primary dark:text-emerald-400' : 'text-slate-600 dark:text-slate-300'
+                      }`}
+                    >
+                      {incomeCategories.length}
+                    </Text>
+                  </View>
+                </TouchableOpacity>
               </View>
-            </TouchableOpacity>
-          </View>
 
-          {/* Status & Pintasan Siklus Bulanan (Khusus Tab Pengeluaran) */}
-          {activeTab === 'expense' && (
-            <TouchableOpacity
-              activeOpacity={0.7}
-              onPress={() => setIsCycleSheetVisible(true)}
-              className="mx-5 mb-3 px-1 self-start flex-row items-center"
-            >
-              <Ionicons
-                name="calendar-outline"
-                size={13}
-                color={isDark ? '#94A3B8' : '#64748B'}
-                style={{ marginRight: 5 }}
-              />
-              <Text className="font-outfit text-[12px] text-slate-500 dark:text-slate-400">
-                Budget di-reset tiap tanggal{' '}
-                <Text className="font-inter-semibold font-semibold text-slate-700 dark:text-slate-200">
-                  {cycleStartDay}
+              {/* Status & Pintasan Siklus Bulanan (Khusus Tab Pengeluaran) */}
+              {activeTab === 'expense' && (
+                <TouchableOpacity
+                  activeOpacity={0.7}
+                  onPress={() => setIsCycleSheetVisible(true)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Ubah siklus bulanan, saat ini tanggal ${cycleStartDay}`}
+                  className="mx-5 mb-3 px-1 self-start flex-row items-center"
+                >
+                  <Ionicons
+                    name="calendar-outline"
+                    size={13}
+                    color={isDark ? '#94A3B8' : '#64748B'}
+                    style={{ marginRight: 5 }}
+                  />
+                  <Text className="font-outfit text-[12px] text-slate-500 dark:text-slate-400">
+                    Budget di-reset tiap tanggal{' '}
+                    <Text className="font-numeric-semibold font-semibold text-slate-700 dark:text-slate-200">
+                      {cycleStartDay}
+                    </Text>
+                    {' • '}
+                    <Text className="font-outfit-bold font-bold text-brand dark:text-emerald-400">
+                      Ubah
+                    </Text>
+                  </Text>
+                </TouchableOpacity>
+              )}
+
+              {/* Tombol Tambah Kategori */}
+              <TouchableOpacity
+                onPress={() => setIsAddSheetVisible(true)}
+                activeOpacity={0.85}
+                accessibilityRole="button"
+                accessibilityLabel={`Tambah kategori ${activeTab === 'expense' ? 'pengeluaran' : 'pemasukan'}`}
+                className="bg-brand active:bg-brand-pressed rounded-2xl py-3 px-4 mx-5 flex-row items-center justify-center shadow-sm"
+              >
+                <Ionicons name="add-circle" size={19} color="#FFFFFF" />
+                <Text className="font-outfit-bold text-[14px] font-bold text-white ml-2">
+                  Tambah Kategori {activeTab === 'expense' ? 'Pengeluaran' : 'Pemasukan'}
                 </Text>
-                {' • '}
-                <Text className="font-outfit-bold font-bold text-brand dark:text-emerald-400">
-                  Ubah
+              </TouchableOpacity>
+
+              {/* Section Header: Daftar Kategori */}
+              <View className="flex-row items-center justify-between mx-5 mt-5 mb-2.5">
+                <Text className="font-outfit-bold text-[16px] font-bold text-slate-900 dark:text-slate-50">
+                  Daftar Kategori
                 </Text>
-              </Text>
-            </TouchableOpacity>
-          )}
-
-          {/* Tombol Tambah Kategori */}
-          <TouchableOpacity
-            onPress={() => setIsAddSheetVisible(true)}
-            activeOpacity={0.85}
-            accessibilityRole="button"
-            accessibilityLabel={`Tambah kategori ${activeTab === 'expense' ? 'pengeluaran' : 'pemasukan'}`}
-            className="bg-brand active:bg-brand-pressed rounded-2xl py-3 px-4 mx-5 flex-row items-center justify-center shadow-sm"
-          >
-            <Ionicons name="add-circle" size={19} color="#FFFFFF" />
-            <Text className="font-outfit-bold text-[14px] font-bold text-white ml-2">
-              Tambah Kategori {activeTab === 'expense' ? 'Pengeluaran' : 'Pemasukan'}
-            </Text>
-          </TouchableOpacity>
-
-          {/* Section Header: Daftar Kategori */}
-          <View className="flex-row items-center justify-between mx-5 mt-5 mb-2.5">
-            <Text className="font-outfit-bold text-[16px] font-bold text-slate-900 dark:text-slate-50">
-              Daftar Kategori
-            </Text>
-            <View className="bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-100 dark:border-emerald-800 px-2.5 py-0.5 rounded-full">
-              <Text className="font-inter-bold text-[11px] font-bold text-brand dark:text-emerald-300">
-                {currentList.length} Kategori
-              </Text>
-            </View>
-          </View>
-
-          {/* Empty State atau List Kategori */}
-          {currentList.length === 0 ? (
+                <View className="bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-100 dark:border-emerald-800 px-2.5 py-0.5 rounded-full">
+                  <Text className="font-numeric-bold text-[11px] font-bold text-brand dark:text-emerald-300">
+                    {currentList.length} Kategori
+                  </Text>
+                </View>
+              </View>
+            </>
+          }
+          ListEmptyComponent={
             <EmptyState
               className="mx-5"
               icon="pricetags-outline"
@@ -256,64 +270,60 @@ export const ManageCategoriesModal = ({ visible = true, onClose, asScreen = fals
               }`}
               description="Tambahkan kategori baru melalui tombol di atas."
             />
-          ) : (
-            currentList.map((item) => (
-              <View
-                key={item.id}
-                className="bg-white dark:bg-slate-900 rounded-[20px] px-4 py-3 mx-5 mb-2 border border-slate-100 dark:border-slate-800 flex-row items-center justify-between shadow-2xs"
-              >
-                <View className="flex-1 mr-3">
-                  <View className="flex-row items-center">
-                    <View
-                      className={`w-2 h-2 rounded-full mr-2 ${
-                        activeTab === 'expense' ? 'bg-rose-500' : 'bg-emerald-500'
-                      }`}
-                    />
-                    <Text
-                      className="font-outfit-bold text-[15px] font-bold text-slate-900 dark:text-slate-50 flex-1"
-                      numberOfLines={1}
-                      ellipsizeMode="tail"
-                    >
-                      {item.name}
-                    </Text>
-                  </View>
-                  <Text className="font-inter text-[12px] text-slate-400 mt-0.5 ml-4">
-                    {`${item.transaction_count || 0} transaksi`}
-                    {item.type === 'expense'
-                      ? item.monthly_budget > 0
-                        ? ` • Budget: Rp ${formatRupiah(item.monthly_budget, false)}/bln`
-                        : ' • Tanpa batas budget'
-                      : ''}
+          }
+          renderItem={({ item }) => (
+            <View className="bg-white dark:bg-slate-900 rounded-[20px] px-4 py-3 mx-5 mb-2 border border-slate-100 dark:border-slate-800 flex-row items-center justify-between shadow-2xs">
+              <View className="flex-1 mr-3">
+                <View className="flex-row items-center">
+                  <View
+                    className={`w-2 h-2 rounded-full mr-2 ${
+                      activeTab === 'expense' ? 'bg-rose-500' : 'bg-emerald-500'
+                    }`}
+                  />
+                  <Text
+                    className="font-outfit-bold text-[15px] font-bold text-slate-900 dark:text-slate-50 flex-1"
+                    numberOfLines={1}
+                    ellipsizeMode="tail"
+                  >
+                    {item.name}
                   </Text>
                 </View>
-
-                <View className="flex-row items-center">
-                  <TouchableOpacity
-                    onPress={() => setEditingCategory(item)}
-                    activeOpacity={0.7}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Ubah kategori ${item.name}`}
-                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                    className="p-1.5 mr-1"
-                  >
-                    <Ionicons name="pencil-outline" size={18} color={isDark ? '#CBD5E1' : '#475569'} />
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    onPress={() => handleDeletePress(item)}
-                    activeOpacity={0.7}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Hapus kategori ${item.name}`}
-                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                    className="p-1.5"
-                  >
-                    <Ionicons name="trash-outline" size={18} color="#E11D48" />
-                  </TouchableOpacity>
-                </View>
+                <Text className="font-numeric text-[12px] text-slate-400 mt-0.5 ml-4">
+                  {`${item.transaction_count || 0} transaksi`}
+                  {item.type === 'expense'
+                    ? item.monthly_budget > 0
+                      ? ` • Budget: Rp ${formatRupiah(item.monthly_budget, false)}/bln`
+                      : ' • Tanpa batas budget'
+                    : ''}
+                </Text>
               </View>
-            ))
+
+              <View className="flex-row items-center">
+                <TouchableOpacity
+                  onPress={() => setEditingCategory(item)}
+                  activeOpacity={0.7}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Ubah kategori ${item.name}`}
+                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  className="p-1.5 mr-1"
+                >
+                  <Ionicons name="pencil-outline" size={18} color={isDark ? '#CBD5E1' : '#475569'} />
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  onPress={() => handleDeletePress(item)}
+                  activeOpacity={0.7}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Hapus kategori ${item.name}`}
+                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  className="p-1.5"
+                >
+                  <Ionicons name="trash-outline" size={18} color="#E11D48" />
+                </TouchableOpacity>
+              </View>
+            </View>
           )}
-        </ScrollView>
+        />
 
         {/* 3. Bottom Sheet: Tambah Kategori */}
         <AddCategoryBottomSheet
@@ -398,7 +408,7 @@ export const ManageCategoriesModal = ({ visible = true, onClose, asScreen = fals
               </Text>
 
               <Text className="font-outfit text-[13px] text-slate-500 dark:text-slate-400 text-center leading-relaxed mb-5">
-                Kategori ini akan dinonaktifkan (soft delete).
+                Kategori ini akan disembunyikan dari pilihan transaksi baru.
                 {categoryToDelete?.transaction_count > 0
                   ? ` Sebanyak ${categoryToDelete.transaction_count} transaksi yang menggunakan kategori ini akan tetap aman tersimpan di riwayat.`
                   : ' Kategori ini belum memiliki transaksi.'}
@@ -421,7 +431,7 @@ export const ManageCategoriesModal = ({ visible = true, onClose, asScreen = fals
                   disabled={isDeleting}
                   activeOpacity={0.8}
                   className={`flex-1 py-3 rounded-xl items-center justify-center flex-row ${
-                    isDeleting ? 'bg-slate-400' : 'bg-[#E11D48] active:bg-[#BE123C]'
+                    isDeleting ? 'bg-slate-400' : 'bg-danger-dark active:bg-rose-700'
                   }`}
                 >
                   <Text className="font-outfit-bold text-[14px] font-bold text-white">
@@ -454,7 +464,7 @@ export const ManageCategoriesModal = ({ visible = true, onClose, asScreen = fals
   return (
     <Modal
       visible={visible}
-      animationType="slide"
+      animationType={reduceMotion ? 'fade' : 'slide'}
       presentationStyle="pageSheet"
       onRequestClose={onClose}
     >

@@ -4,11 +4,11 @@ import { formatRupiah } from '../../utils';
 
 /**
  * Komponen Kartu Rincian Kategori Pengeluaran
- * Sesuai UI Kit MonGet (NativeWind typography: Outfit & Inter):
+ * Sesuai UI Kit MonGet (NativeWind typography: Outfit & IBM Plex Sans):
  * - Sisi Kiri: Dot warna + Nama Kategori (Outfit Bold) + Jumlah Transaksi (Outfit Regular)
- * - Sisi Kanan: Nominal Rupiah (Inter Bold) + Persentase Porsi (Outfit SemiBold)
+ * - Sisi Kanan: Nominal Rupiah (IBM Plex Sans Bold) + Persentase Porsi (Outfit SemiBold)
  */
-export const CategoryExpenseItem = ({
+export const CategoryExpenseItem = React.memo(({
   name = 'Transport',
   transactionCount = 0,
   totalAmount = 0,
@@ -40,16 +40,18 @@ export const CategoryExpenseItem = ({
 
       {/* Sisi Kanan: Nominal & Persentase Porsi */}
       <View className="items-end">
-        <Text className="font-inter-bold text-[15px] font-bold text-slate-900 dark:text-slate-50">
+        <Text className="font-numeric-bold text-[15px] font-bold tabular-nums text-slate-900 dark:text-slate-50">
           {isBalanceHidden ? 'Rp ••••••' : formatRupiah(totalAmount)}
         </Text>
         <Text
           style={{ color }}
-          className="text-[12px] font-outfit-semibold font-semibold mt-0.5"
+          className="text-[12px] font-numeric-semibold font-semibold tabular-nums mt-0.5"
         >
           {percentage}% porsi
         </Text>
       </View>
     </View>
   );
-};
+});
+
+CategoryExpenseItem.displayName = 'CategoryExpenseItem';

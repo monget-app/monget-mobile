@@ -6,7 +6,8 @@ import { useAppStore } from '../../store';
 import { useReduceMotion } from '../../hooks';
 
 /**
- * Global non-blocking toast pill untuk informasi status / fitur "segera hadir".
+ * Global non-blocking toast pill untuk notifikasi status semantik (success, error, info)
+ * serta aksi opsional (mis. Urungkan / Buka Pengaturan).
  * Dipicu dari mana saja lewat useAppStore.getState().showToast(...).
  */
 export const ToastBanner = () => {
@@ -51,6 +52,26 @@ export const ToastBanner = () => {
 
   if (!toast?.message) return null;
 
+  const toastType = toast.type || 'info';
+  const variantStyles = {
+    success: {
+      icon: 'checkmark-circle',
+      color: '#34D399',
+      borderClass: 'border-emerald-700/60 dark:border-emerald-600/70',
+    },
+    error: {
+      icon: 'alert-circle',
+      color: '#FB7185',
+      borderClass: 'border-rose-700/60 dark:border-rose-500/70',
+    },
+    info: {
+      icon: 'information-circle',
+      color: '#A7F3D0',
+      borderClass: 'border-slate-700 dark:border-slate-600',
+    },
+  };
+  const variant = variantStyles[toastType] || variantStyles.info;
+
   return (
     <View
       pointerEvents="box-none"
@@ -69,24 +90,48 @@ export const ToastBanner = () => {
           transform: [{ translateY: translateYAnim }],
         }}
       >
-        <TouchableOpacity
-          activeOpacity={0.9}
-          onPress={hideToast}
+        <View
           accessibilityRole="alert"
           accessibilityLiveRegion="polite"
-          accessibilityLabel={`Tutup notifikasi: ${toast.message}`}
-          className="bg-slate-900 border border-slate-800 rounded-2xl px-4 py-3 shadow-lg flex-row items-center max-w-[360px]"
+          className={`bg-slate-900 dark:bg-slate-800 border ${variant.borderClass} rounded-2xl px-4 py-3 shadow-lg flex-row items-center max-w-[360px]`}
         >
-          <Ionicons
-            name="time-outline"
-            size={17}
-            color="#A7F3D0"
-            style={{ marginRight: 8 }}
-          />
-          <Text className="font-outfit-medium text-[13px] text-white flex-shrink">
-            {toast.message}
-          </Text>
-        </TouchableOpacity>
+          <TouchableOpacity
+            activeOpacity={0.9}
+            onPress={hideToast}
+            accessibilityRole="button"
+            accessibilityLabel={`Tutup notifikasi: ${toast.message}`}
+            className="flex-row items-center flex-shrink"
+          >
+            <Ionicons
+              name={variant.icon}
+              size={18}
+              color={variant.color}
+              style={{ marginRight: 8 }}
+            />
+            <Text className="font-outfit-medium text-[13px] text-white flex-shrink">
+              {toast.message}
+            </Text>
+          </TouchableOpacity>
+
+          {toast.action?.label && (
+            <TouchableOpacity
+              activeOpacity={0.8}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel={toast.action.label}
+              onPress={() => {
+                const onPress = toast.action?.onPress;
+                hideToast();
+                if (onPress) onPress();
+              }}
+              className="bg-emerald-500/20 border border-emerald-400/40 rounded-xl px-2.5 py-1 ml-2.5 flex-shrink-0"
+            >
+              <Text className="font-outfit-bold text-[12px] font-bold text-emerald-300">
+                {toast.action.label}
+              </Text>
+            </TouchableOpacity>
+          )}
+        </View>
       </Animated.View>
     </View>
   );

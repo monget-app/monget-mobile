@@ -1,6 +1,6 @@
 import '../../global.css';
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, Appearance } from 'react-native';
+import { View, Text, TouchableOpacity, Appearance } from 'react-native';
 import { useColorScheme } from 'nativewind';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -15,24 +15,56 @@ import {
   Outfit_700Bold,
 } from '@expo-google-fonts/outfit';
 import {
-  Inter_400Regular,
-  Inter_500Medium,
-  Inter_600SemiBold,
-  Inter_700Bold,
-} from '@expo-google-fonts/inter';
+  IBMPlexSans_400Regular,
+  IBMPlexSans_500Medium,
+  IBMPlexSans_600SemiBold,
+  IBMPlexSans_700Bold,
+} from '@expo-google-fonts/ibm-plex-sans';
 import { colors } from '../theme/colors';
 import { useAppStore } from '../store';
 import { SplashScreenView, ToastBanner } from '../components/common';
+import { configureNotificationHandler } from '../utils/dailyReminder';
+
+configureNotificationHandler();
+
+export function ErrorBoundary({ retry }) {
+  return (
+    <View className="flex-1 bg-canvas dark:bg-slate-950 items-center justify-center px-6">
+      <View className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-[28px] p-6 w-full max-w-[360px] items-center shadow-sm">
+        <View className="w-12 h-12 rounded-2xl bg-rose-50 dark:bg-rose-950/60 items-center justify-center mb-3.5">
+          <Ionicons name="alert-circle-outline" size={26} color="#E11D48" />
+        </View>
+        <Text className="font-outfit-bold text-[17px] font-bold text-slate-900 dark:text-slate-50 text-center">
+          Terjadi Kendala Sementara
+        </Text>
+        <Text className="font-outfit text-[13px] text-slate-500 dark:text-slate-400 text-center leading-relaxed mt-1.5 mb-5">
+          Data keuangan lokalmu tetap aman di perangkat. Coba muat ulang aplikasi.
+        </Text>
+        <TouchableOpacity
+          activeOpacity={0.85}
+          onPress={retry}
+          accessibilityRole="button"
+          accessibilityLabel="Muat ulang aplikasi"
+          className="w-full bg-brand py-3 rounded-2xl items-center justify-center"
+        >
+          <Text className="font-outfit-bold text-[14px] font-bold text-white">
+            Muat Ulang
+          </Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+}
 
 const APP_FONTS = {
   Outfit_400Regular,
   Outfit_500Medium,
   Outfit_600SemiBold,
   Outfit_700Bold,
-  Inter_400Regular,
-  Inter_500Medium,
-  Inter_600SemiBold,
-  Inter_700Bold,
+  IBMPlexSans_400Regular,
+  IBMPlexSans_500Medium,
+  IBMPlexSans_600SemiBold,
+  IBMPlexSans_700Bold,
   ...Ionicons.font,
 };
 

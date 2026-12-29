@@ -18,12 +18,13 @@ import {
   normalizeCycleStartDay,
 } from '../../utils';
 import { useAppStore } from '../../store';
+import { useReduceMotion } from '../../hooks';
 import { EmptyState } from '../common';
 import { colors } from '../../theme/colors';
 
 /**
  * Bottom Sheet Detail Rincian Budget Kategori
- * Sesuai UI Design System MonGet (DESIGN_SYSTEM.md):
+ * Sesuai UI Design System MonGet (DESIGN.md):
  * - Header: Nama Kategori + Subtitle Periode (dengan pintasan ubah siklus) + tombol Edit & Tutup
  * - Card Status: Sisa saldo, badge persentase, progress bar, terpakai vs limit, serta highlight batas aman harian
  * - Section Transaksi: "Pengeluaran Bulan Ini" dengan link "Lihat Semua >" dan daftar mutasi kategori
@@ -42,6 +43,7 @@ export const BudgetDetailBottomSheet = ({
   const { riwayatTransaksi, preferences } = useAppStore();
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
+  const reduceMotion = useReduceMotion();
   const cycleStartDay = normalizeCycleStartDay(preferences?.cycleStartDay);
 
   const range = getPeriodRange(cycleStartDay, 0);
@@ -96,11 +98,11 @@ export const BudgetDetailBottomSheet = ({
   let statusTheme = {
     barColor: colors.primary,
     badgeBg: 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-100 dark:border-emerald-800',
-    badgeText: 'text-[#059669] dark:text-emerald-300',
+    badgeText: 'text-primary dark:text-emerald-300',
     stripBg: 'bg-emerald-50/70 dark:bg-emerald-950/50 border-emerald-100/80 dark:border-emerald-800',
     stripIcon: 'time-outline',
     stripIconColor: isDark ? '#34D399' : colors.primary,
-    stripText: 'text-[#047857] dark:text-emerald-300',
+    stripText: 'text-primary-dark dark:text-emerald-300',
     stripMessage: `Batas aman: ${formatRupiah(safeDailyBudget)}/hari • Sisa ${remainingDays} hari`,
   };
 
@@ -145,7 +147,7 @@ export const BudgetDetailBottomSheet = ({
     <Modal
       visible={visible}
       transparent
-      animationType="slide"
+      animationType={reduceMotion ? 'fade' : 'slide'}
       onRequestClose={onClose}
     >
       <TouchableWithoutFeedback onPress={onClose}>
@@ -190,6 +192,8 @@ export const BudgetDetailBottomSheet = ({
                   <TouchableOpacity
                     activeOpacity={0.7}
                     onPress={() => onEdit && onEdit(budget)}
+                    accessibilityRole="button"
+                    accessibilityLabel="Ubah budget"
                     hitSlop={6}
                     className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 items-center justify-center mr-2 active:bg-slate-200 dark:active:bg-slate-700"
                   >
@@ -199,6 +203,8 @@ export const BudgetDetailBottomSheet = ({
                   <TouchableOpacity
                     activeOpacity={0.7}
                     onPress={onClose}
+                    accessibilityRole="button"
+                    accessibilityLabel="Tutup"
                     hitSlop={6}
                     className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 items-center justify-center active:bg-slate-200 dark:active:bg-slate-700"
                   >
@@ -215,7 +221,7 @@ export const BudgetDetailBottomSheet = ({
                 <View className="bg-white dark:bg-slate-800/70 rounded-2xl p-4 border border-slate-100 dark:border-slate-700 shadow-sm mb-4">
                   {/* Baris Atas: Sisa Saldo & Badge Persentase */}
                   <View className="flex-row items-center justify-between">
-                    <Text className="font-inter-bold text-[20px] font-bold text-slate-900 dark:text-slate-50">
+                    <Text className="font-numeric-bold text-[20px] font-bold tabular-nums text-slate-900 dark:text-slate-50">
                       {isOverBudget
                         ? `Lewat ${formatRupiah(Math.abs(remaining))}`
                         : `Sisa ${formatRupiah(remaining)}`}
@@ -224,7 +230,7 @@ export const BudgetDetailBottomSheet = ({
                       className={`px-2.5 py-1 rounded-full border ${statusTheme.badgeBg}`}
                     >
                       <Text
-                        className={`text-[11px] font-outfit-semibold font-semibold ${statusTheme.badgeText}`}
+                        className={`text-[11px] font-numeric-semibold font-semibold tabular-nums ${statusTheme.badgeText}`}
                       >
                         {usageRatio}% terpakai
                       </Text>
@@ -281,7 +287,7 @@ export const BudgetDetailBottomSheet = ({
                       onPress={() => onViewAll && onViewAll(budget)}
                       className="py-1 px-1 -mr-1"
                     >
-                      <Text className="font-outfit-semibold text-[13px] text-[#059669] dark:text-emerald-400">
+                      <Text className="font-outfit-semibold text-[13px] text-primary dark:text-emerald-400">
                         Lihat Semua &gt;
                       </Text>
                     </TouchableOpacity>
@@ -335,7 +341,7 @@ export const BudgetDetailBottomSheet = ({
                           </View>
 
                           {/* Sisi Kanan: Nominal Rupiah (Konsisten Merah) */}
-                          <Text className="font-inter-bold text-[15px] font-bold text-[#F43F5E]">
+                          <Text className="font-numeric-bold text-[15px] font-bold tabular-nums text-danger">
                             -Rp {formatRupiah(tx.amount, false)}
                           </Text>
                         </TouchableOpacity>
@@ -348,7 +354,7 @@ export const BudgetDetailBottomSheet = ({
                 <TouchableOpacity
                   activeOpacity={0.85}
                   onPress={() => onAddExpense && onAddExpense(budget)}
-                  className="bg-[#059669] rounded-2xl py-3.5 px-4 items-center justify-center flex-row shadow-sm active:bg-emerald-700"
+                  className="bg-primary rounded-2xl py-3.5 px-4 items-center justify-center flex-row shadow-sm active:bg-emerald-700"
                 >
                   <Ionicons
                     name="add"

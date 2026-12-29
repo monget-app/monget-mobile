@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { Linking } from 'react-native';
 import {
   getHomeData,
   getWalletsWithBalance,
@@ -26,6 +27,12 @@ import {
   mutateGoalFunds as dbMutateGoalFunds,
 } from '../database';
 import { normalizeCycleStartDay } from '../utils/period';
+import {
+  normalizeReminderTime,
+  formatReminderTime,
+  requestAndScheduleDailyReminder,
+  cancelDailyReminder,
+} from '../utils/dailyReminder';
 
 let toastTimer = null;
 
@@ -68,7 +75,9 @@ export const useAppStore = create((set, get) => ({
   // State Pengaturan Aplikasi & Privasi (Persisten di SQLite app_settings)
   preferences: {
     hideBalanceOnLaunch: false, // Default: saldo terlihat
-    nightReminder: true,        // Default: pengingat 20:00 WIB aktif
+    nightReminder: true,        // Default: pengingat harian aktif
+    reminderHour: 20,           // Default: 20:00 waktu lokal perangkat
+    reminderMinute: 0,
     cycleStartDay: 1,           // Default: siklus kalender (tanggal 1)
     themeMode: 'system',        // 'system' | 'light' | 'dark'
   },
@@ -96,17 +105,40 @@ export const useAppStore = create((set, get) => ({
   activeTab: 'beranda',
   isManageCategoriesModalOpen: false,
   isSyncModalOpen: false,
-  toast: null, // { id, message }
+  toast: null, // { id, message, type, action }
   setActiveTab: (tab) => set({ activeTab: tab }),
   setIsManageCategoriesModalOpen: (isOpen) => set({ isManageCategoriesModalOpen: isOpen }),
   setIsSyncModalOpen: (isOpen) => set({ isSyncModalOpen: isOpen }),
-  showToast: (message, duration = 2600) => {
+  showToast: (message, optionsOrType = {}) => {
     if (!message) return;
     if (toastTimer) {
       clearTimeout(toastTimer);
     }
+
+    let type = 'info';
+    let duration = 2600;
+    let action = null;
+
+    if (typeof optionsOrType === 'number') {
+      duration = optionsOrType;
+    } else if (typeof optionsOrType === 'string') {
+      if (['success', 'error', 'info'].includes(optionsOrType)) {
+        type = optionsOrType;
+      }
+    } else if (optionsOrType && typeof optionsOrType === 'object') {
+      if (['success', 'error', 'info'].includes(optionsOrType.type)) {
+        type = optionsOrType.type;
+      }
+      if (typeof optionsOrType.duration === 'number') {
+        duration = optionsOrType.duration;
+      }
+      if (optionsOrType.action && typeof optionsOrType.action.onPress === 'function') {
+        action = optionsOrType.action;
+      }
+    }
+
     const id = Date.now();
-    set({ toast: { id, message } });
+    set({ toast: { id, message, type, action } });
     toastTimer = setTimeout(() => {
       if (get().toast?.id === id) {
         set({ toast: null });
@@ -130,12 +162,17 @@ export const useAppStore = create((set, get) => ({
       const defaultPrefs = {
         hideBalanceOnLaunch: false,
         nightReminder: true,
+        reminderHour: 20,
+        reminderMinute: 0,
         cycleStartDay: 1,
         themeMode: 'system',
       };
       const prefs = saved.preferences
         ? { ...defaultPrefs, ...saved.preferences }
         : defaultPrefs;
+      const normalizedTime = normalizeReminderTime(prefs.reminderHour, prefs.reminderMinute);
+      prefs.reminderHour = normalizedTime.hour;
+      prefs.reminderMinute = normalizedTime.minute;
       prefs.cycleStartDay = normalizeCycleStartDay(prefs.cycleStartDay);
       if (!['system', 'light', 'dark'].includes(prefs.themeMode)) {
         prefs.themeMode = 'system';
@@ -213,6 +250,112 @@ export const useAppStore = create((set, get) => ({
   },
 
   /**
+   * Mengaktifkan atau mematikan pengingat harian lokal (OS notification).
+   * Jika izin OS ditolak, toggle dikembalikan ke OFF dengan pintasan ke pengaturan perangkat.
+   */
+  setDailyReminderEnabled: async (enabled) => {
+    const currentPrefs = get().preferences;
+    const { hour, minute } = normalizeReminderTime(
+      currentPrefs?.reminderHour,
+      currentPrefs?.reminderMinute
+    );
+
+    if (!enabled) {
+      await cancelDailyReminder();
+      const updatedPrefs = { ...currentPrefs, nightReminder: false };
+      set({ preferences: updatedPrefs });
+      await saveAppSetting('preferences', updatedPrefs);
+      get().showToast('Pengingat harian dimatikan', 'info');
+      return false;
+    }
+
+    const res = await requestAndScheduleDailyReminder(hour, minute);
+    if (res.status === 'denied') {
+      const updatedPrefs = { ...currentPrefs, nightReminder: false };
+      set({ preferences: updatedPrefs });
+      await saveAppSetting('preferences', updatedPrefs);
+      get().showToast('Izin notifikasi ditolak di perangkatmu', {
+        type: 'error',
+        duration: 4500,
+        action: {
+          label: 'Buka Pengaturan',
+          onPress: () => {
+            Linking.openSettings().catch(() => {});
+          },
+        },
+      });
+      return false;
+    }
+
+    const updatedPrefs = {
+      ...currentPrefs,
+      nightReminder: true,
+      reminderHour: hour,
+      reminderMinute: minute,
+    };
+    set({ preferences: updatedPrefs });
+    await saveAppSetting('preferences', updatedPrefs);
+
+    if (res.status === 'web_unsupported') {
+      get().showToast(
+        `Pengingat pukul ${formatReminderTime(hour, minute)} disimpan (aktif di Android/iOS)`,
+        'info'
+      );
+    } else {
+      get().showToast(
+        `Pengingat harian aktif pukul ${formatReminderTime(hour, minute)}`,
+        'success'
+      );
+    }
+    return true;
+  },
+
+  /**
+   * Mengubah jam pengingat harian dan menjadwalkan ulang notifikasi lokal jika sedang aktif.
+   */
+  setDailyReminderTime: async (hour, minute) => {
+    const currentPrefs = get().preferences;
+    const { hour: safeHour, minute: safeMinute } = normalizeReminderTime(hour, minute);
+    const updatedPrefs = {
+      ...currentPrefs,
+      reminderHour: safeHour,
+      reminderMinute: safeMinute,
+    };
+    set({ preferences: updatedPrefs });
+    await saveAppSetting('preferences', updatedPrefs);
+
+    const formatted = formatReminderTime(safeHour, safeMinute);
+    if (currentPrefs?.nightReminder) {
+      const res = await requestAndScheduleDailyReminder(safeHour, safeMinute);
+      if (res.status === 'denied') {
+        const revertedPrefs = { ...updatedPrefs, nightReminder: false };
+        set({ preferences: revertedPrefs });
+        await saveAppSetting('preferences', revertedPrefs);
+        get().showToast('Izin notifikasi ditolak di perangkatmu', {
+          type: 'error',
+          duration: 4500,
+          action: {
+            label: 'Buka Pengaturan',
+            onPress: () => {
+              Linking.openSettings().catch(() => {});
+            },
+          },
+        });
+        return false;
+      }
+      if (res.status === 'web_unsupported') {
+        get().showToast(`Pengingat diatur ke pukul ${formatted} (aktif di Android/iOS)`, 'info');
+      } else {
+        get().showToast(`Pengingat harian diatur ke pukul ${formatted}`, 'success');
+      }
+      return true;
+    }
+
+    get().showToast(`Jam pengingat disimpan (${formatted})`, 'success');
+    return true;
+  },
+
+  /**
    * Mengatur tanggal awal siklus bulanan (1..31), menyimpan permanen ke SQLite,
    * lalu menyegarkan ulang Budget dan Analitik agar langsung selaras.
    */
@@ -228,7 +371,7 @@ export const useAppStore = create((set, get) => ({
     });
     await saveAppSetting('preferences', updatedPrefs);
     await get().refreshHomeData();
-    get().showToast(`Siklus bulanan diatur mulai tanggal ${safeDay}`);
+    get().showToast(`Siklus bulanan diatur mulai tanggal ${safeDay}`, 'success');
   },
 
   /**

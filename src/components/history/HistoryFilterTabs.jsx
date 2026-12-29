@@ -77,12 +77,12 @@ export const HistoryFilterTabs = ({
             {typeof f.count === 'number' && (
               <View
                 className={`ml-1.5 px-1.5 py-0.5 rounded-full ${
-                  isActive ? 'bg-white/25' : 'bg-slate-100'
+                  isActive ? 'bg-white/25' : 'bg-slate-100 dark:bg-slate-800'
                 }`}
               >
                 <Text
-                  className={`text-[11px] font-outfit-bold font-bold ${
-                    isActive ? 'text-white' : 'text-slate-500'
+                  className={`text-[11px] font-numeric-bold font-bold tabular-nums ${
+                    isActive ? 'text-white' : 'text-slate-500 dark:text-slate-300'
                   }`}
                 >
                   {f.count}

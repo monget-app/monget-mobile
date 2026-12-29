@@ -2,13 +2,13 @@ import React, { useState } from 'react';
 import {
   View,
   Text,
-  Modal,
   TouchableOpacity,
   TouchableWithoutFeedback,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useColorScheme } from 'nativewind';
 import { formatRupiah } from '../../utils';
+import { BottomSheetModal } from '../common';
 import { colors } from '../../theme/colors';
 
 /**
@@ -92,33 +92,64 @@ export const TransactionDetailModal = ({
     }
   };
 
-  return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="slide"
-      onRequestClose={handleRequestClose}
-    >
-      <TouchableWithoutFeedback onPress={handleRequestClose}>
-        <View className="flex-1 bg-slate-900/50 justify-end">
-          <TouchableWithoutFeedback>
-            <View className="bg-white dark:bg-slate-900 border-t border-transparent dark:border-slate-800 rounded-t-[32px] px-5 pt-3 pb-8 shadow-2xl">
-              {/* Drag Handle Indicator */}
-              <View className="w-12 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full self-center mb-3" />
+  const deleteConfirmOverlay = showDeleteConfirm ? (
+    <View className="absolute inset-0 bg-slate-900/60 items-center justify-center p-6 z-50">
+      <TouchableWithoutFeedback onPress={() => setShowDeleteConfirm(false)}>
+        <View className="absolute inset-0" />
+      </TouchableWithoutFeedback>
 
-              {/* Header: Title & Close Button */}
-              <View className="flex-row items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 mb-4">
-                <Text className="text-[17px] font-outfit-bold font-bold text-slate-900 dark:text-slate-50">
-                  Rincian Transaksi
-                </Text>
-                <TouchableOpacity
-                  onPress={handleClose}
-                  hitSlop={8}
-                  className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 items-center justify-center"
-                >
-                  <Ionicons name="close" size={18} color={isDark ? '#CBD5E1' : '#64748B'} />
-                </TouchableOpacity>
-              </View>
+      <View className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-[28px] p-6 w-full max-w-[360px] shadow-2xl">
+        <View className="w-12 h-12 rounded-2xl bg-rose-50 dark:bg-rose-950/60 border border-rose-100 dark:border-rose-800 items-center justify-center self-center mb-3.5">
+          <Ionicons
+            name="trash-outline"
+            size={24}
+            color={isDark ? '#FB7185' : '#E11D48'}
+          />
+        </View>
+
+        <Text className="font-outfit-bold text-[17px] font-bold text-slate-900 dark:text-slate-50 text-center mb-1.5">
+          {deleteTitle}
+        </Text>
+
+        <Text className="font-outfit text-[13px] text-slate-500 dark:text-slate-400 text-center leading-relaxed mb-5">
+          {deleteMessage}
+        </Text>
+
+        <View className="flex-row gap-x-2.5">
+          <TouchableOpacity
+            activeOpacity={0.8}
+            onPress={() => setShowDeleteConfirm(false)}
+            className="flex-1 bg-slate-100 dark:bg-slate-800 active:bg-slate-200 dark:active:bg-slate-700 py-3 rounded-xl items-center justify-center"
+          >
+            <Text className="font-outfit-bold text-[14px] font-bold text-slate-700 dark:text-slate-200">
+              Batal
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            activeOpacity={0.85}
+            onPress={handleConfirmDelete}
+            className="flex-1 bg-danger-dark active:bg-rose-700 py-3 rounded-xl items-center justify-center"
+          >
+            <Text className="font-outfit-bold text-[14px] font-bold text-white">
+              Ya, Hapus
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    </View>
+  ) : null;
+
+  return (
+    <BottomSheetModal
+      visible={visible}
+      onClose={handleClose}
+      onRequestClose={handleRequestClose}
+      title="Rincian Transaksi"
+      headerBorder
+      sheetClassName="rounded-t-[32px]"
+      overlay={deleteConfirmOverlay}
+    >
 
               {/* Nominal & Type Card */}
               <View className="bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700 rounded-2xl p-4 items-center mb-4">
@@ -167,7 +198,7 @@ export const TransactionDetailModal = ({
                 </View>
 
                 <Text
-                  className={`text-[32px] font-inter-bold font-bold ${
+                  className={`text-[32px] font-numeric-bold font-bold tabular-nums ${
                     isExpense
                       ? 'text-rose-600 dark:text-rose-400'
                       : isIncome
@@ -313,60 +344,7 @@ export const TransactionDetailModal = ({
                   </Text>
                 </TouchableOpacity>
               </View>
-            </View>
-          </TouchableWithoutFeedback>
-
-          {/* Modal Konfirmasi Hapus Transaksi (In-App) */}
-          {showDeleteConfirm && (
-            <View className="absolute inset-0 bg-slate-900/60 items-center justify-center p-6 z-50">
-              <TouchableWithoutFeedback onPress={() => setShowDeleteConfirm(false)}>
-                <View className="absolute inset-0" />
-              </TouchableWithoutFeedback>
-
-              <View className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-[28px] p-6 w-full max-w-[360px] shadow-2xl">
-                <View className="w-12 h-12 rounded-2xl bg-rose-50 dark:bg-rose-950/60 border border-rose-100 dark:border-rose-800 items-center justify-center self-center mb-3.5">
-                  <Ionicons
-                    name="trash-outline"
-                    size={24}
-                    color={isDark ? '#FB7185' : '#E11D48'}
-                  />
-                </View>
-
-                <Text className="font-outfit-bold text-[17px] font-bold text-slate-900 dark:text-slate-50 text-center mb-1.5">
-                  {deleteTitle}
-                </Text>
-
-                <Text className="font-outfit text-[13px] text-slate-500 dark:text-slate-400 text-center leading-relaxed mb-5">
-                  {deleteMessage}
-                </Text>
-
-                <View className="flex-row gap-x-2.5">
-                  <TouchableOpacity
-                    activeOpacity={0.8}
-                    onPress={() => setShowDeleteConfirm(false)}
-                    className="flex-1 bg-slate-100 dark:bg-slate-800 active:bg-slate-200 dark:active:bg-slate-700 py-3 rounded-xl items-center justify-center"
-                  >
-                    <Text className="font-outfit-bold text-[14px] font-bold text-slate-700 dark:text-slate-200">
-                      Batal
-                    </Text>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    activeOpacity={0.85}
-                    onPress={handleConfirmDelete}
-                    className="flex-1 bg-[#E11D48] active:bg-[#BE123C] py-3 rounded-xl items-center justify-center"
-                  >
-                    <Text className="font-outfit-bold text-[14px] font-bold text-white">
-                      Ya, Hapus
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
-            </View>
-          )}
-        </View>
-      </TouchableWithoutFeedback>
-    </Modal>
+    </BottomSheetModal>
   );
 };
 

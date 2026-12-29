@@ -15,6 +15,7 @@ import {
   summarizeTransactionMonths,
 } from '../../utils';
 import { useAppStore } from '../../store';
+import { useShallow } from 'zustand/react/shallow';
 import { useAdaptiveLayout } from '../../hooks';
 import { colors } from '../../theme/colors';
 
@@ -23,6 +24,7 @@ export const AnalyticsView = ({
   onCloudPress,
   onNotificationPress,
   isBalanceHidden = false,
+  onAddTransaction,
 }) => {
   // Ambil state agregasi analitik, preferensi siklus, transaksi, dan action loadAnalytics
   const {
@@ -30,7 +32,14 @@ export const AnalyticsView = ({
     riwayatTransaksi = [],
     preferences,
     loadAnalytics,
-  } = useAppStore();
+  } = useAppStore(
+    useShallow((state) => ({
+      analyticsData: state.analyticsData,
+      riwayatTransaksi: state.riwayatTransaksi,
+      preferences: state.preferences,
+      loadAnalytics: state.loadAnalytics,
+    }))
+  );
 
   const { contentContainerStyle: adaptiveContainerStyle } = useAdaptiveLayout();
   const { colorScheme } = useColorScheme();
@@ -75,7 +84,7 @@ export const AnalyticsView = ({
           {
             paddingHorizontal: 20,
             paddingTop: showHeader ? 8 : 12,
-            paddingBottom: 36,
+            paddingBottom: 96,
           },
           adaptiveContainerStyle,
         ]}
@@ -94,6 +103,9 @@ export const AnalyticsView = ({
             activeOpacity={0.7}
             disabled={!canGoPrev}
             onPress={() => canGoPrev && setSelectedYearMonth(prevYM)}
+            accessibilityRole="button"
+            accessibilityLabel="Periode sebelumnya"
+            hitSlop={8}
             className={`w-8 h-8 rounded-full bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 shadow-xs items-center justify-center ${
               !canGoPrev ? 'opacity-35' : 'active:bg-slate-50 dark:active:bg-slate-800'
             }`}
@@ -122,6 +134,9 @@ export const AnalyticsView = ({
             activeOpacity={0.7}
             disabled={!canGoNext}
             onPress={() => canGoNext && setSelectedYearMonth(nextYM)}
+            accessibilityRole="button"
+            accessibilityLabel="Periode berikutnya"
+            hitSlop={8}
             className={`w-8 h-8 rounded-full bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 shadow-xs items-center justify-center ${
               !canGoNext ? 'opacity-35' : 'active:bg-slate-50 dark:active:bg-slate-800'
             }`}
@@ -139,6 +154,9 @@ export const AnalyticsView = ({
             icon="pie-chart-outline"
             title="Belum Ada Pengeluaran"
             description={`Belum ada catatan pengeluaran pada ${selectedLabel}.`}
+            actionLabel={onAddTransaction ? 'Catat Pengeluaran' : undefined}
+            actionIcon="add-circle"
+            onActionPress={onAddTransaction}
           />
         ) : (
           <>

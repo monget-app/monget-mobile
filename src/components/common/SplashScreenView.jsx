@@ -64,7 +64,7 @@ export const SplashScreenView = () => {
   }, [reduceMotion, fadeAnim, scaleAnim, pulseAnim]);
 
   return (
-    <View className="flex-1 bg-canvas items-center justify-center px-6 relative">
+    <View className="flex-1 bg-canvas dark:bg-slate-950 items-center justify-center px-6 relative">
       {/* Main Brand Hero Container */}
       <Animated.View
         style={{
@@ -84,8 +84,8 @@ export const SplashScreenView = () => {
         </View>
 
         {/* Brand Jargon / Tagline Badge */}
-        <View className="mt-3.5 px-4 py-1.5 rounded-full bg-white/90 border border-emerald-100/80 shadow-sm items-center justify-center">
-          <Text className="font-outfit-medium text-[12px] font-medium text-emerald-800 tracking-tight text-center">
+        <View className="mt-3.5 px-4 py-1.5 rounded-full bg-white/90 dark:bg-slate-900 border border-emerald-100/80 dark:border-emerald-800 shadow-sm items-center justify-center">
+          <Text className="font-outfit-medium text-[12px] font-medium text-emerald-800 dark:text-emerald-300 tracking-tight text-center">
             Aman Sampai Akhir Bulan, Tenang Buat Masa Depan
           </Text>
         </View>

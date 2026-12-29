@@ -3,7 +3,7 @@ import {
   View,
   Text,
   TouchableOpacity,
-  ScrollView,
+  FlatList,
   RefreshControl,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -150,6 +150,9 @@ export default function NotificationScreen() {
             activeOpacity={0.7}
             onPress={handleMarkAllRead}
             disabled={unreadCount === 0}
+            accessibilityRole="button"
+            accessibilityLabel="Tandai semua notifikasi sudah dibaca"
+            accessibilityState={{ disabled: unreadCount === 0 }}
             className={`py-1.5 px-3.5 rounded-full border flex-row items-center ${
               unreadCount > 0
                 ? 'bg-emerald-50 dark:bg-emerald-950/60 active:bg-emerald-100 dark:active:bg-emerald-950 border-emerald-200/70 dark:border-emerald-800'
@@ -178,6 +181,9 @@ export default function NotificationScreen() {
         <TouchableOpacity
           activeOpacity={0.7}
           onPress={() => setActiveTab('all')}
+          accessibilityRole="button"
+          accessibilityLabel="Filter semua notifikasi"
+          accessibilityState={{ selected: activeTab === 'all' }}
           className={`px-4 py-2 rounded-full border flex-row items-center ${
             activeTab === 'all'
               ? 'bg-brand border-brand'
@@ -211,6 +217,9 @@ export default function NotificationScreen() {
         <TouchableOpacity
           activeOpacity={0.7}
           onPress={() => setActiveTab('budget')}
+          accessibilityRole="button"
+          accessibilityLabel="Filter notifikasi budget bulanan"
+          accessibilityState={{ selected: activeTab === 'budget' }}
           className={`px-4 py-2 rounded-full border flex-row items-center ${
             activeTab === 'budget'
               ? 'bg-brand border-brand'
@@ -244,6 +253,9 @@ export default function NotificationScreen() {
         <TouchableOpacity
           activeOpacity={0.7}
           onPress={() => setActiveTab('sync')}
+          accessibilityRole="button"
+          accessibilityLabel="Filter notifikasi sinkronisasi"
+          accessibilityState={{ selected: activeTab === 'sync' }}
           className={`px-4 py-2 rounded-full border flex-row items-center ${
             activeTab === 'sync'
               ? 'bg-brand border-brand'
@@ -275,9 +287,12 @@ export default function NotificationScreen() {
         </TouchableOpacity>
       </View>
 
-      {/* 3. Daftar Notifikasi atau Empty State Sesuai Desain */}
-      <ScrollView
+      {/* 3. Daftar Notifikasi atau Empty State (Virtualized FlatList) */}
+      <FlatList
+        data={filteredNotifications}
+        keyExtractor={(item) => String(item.id)}
         showsVerticalScrollIndicator={false}
+        ItemSeparatorComponent={() => <View className="h-3" />}
         contentContainerStyle={[
           {
             flexGrow: 1,
@@ -295,83 +310,80 @@ export default function NotificationScreen() {
             tintColor="#006A4E"
           />
         }
-      >
-        {filteredNotifications.length === 0 ? (
+        ListEmptyComponent={
           <EmptyState
             variant="page"
             icon="notifications-off-outline"
             title="Belum ada notifikasi"
             description="Semua pengingat budget dan sinkronisasi akan muncul di sini."
           />
-        ) : (
-          <View className="gap-y-3">
-            {filteredNotifications.map((item) => {
-              const isUnread = !item.isRead;
-              return (
-                <TouchableOpacity
-                  key={item.id}
-                  activeOpacity={0.8}
-                  onPress={() => handleNotificationClick(item)}
-                  className={`p-4 rounded-[22px] border transition-all ${
-                    isUnread
-                      ? 'bg-emerald-50/50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800 shadow-xs'
-                      : 'bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800'
-                  }`}
-                >
-                  <View className="flex-row items-start">
-                    {/* Icon Box */}
-                    <View className={`w-10 h-10 rounded-xl ${item.iconBg} items-center justify-center mr-3 mt-0.5`}>
-                      <Ionicons name={item.icon} size={20} color={item.iconColor} />
-                    </View>
+        }
+        renderItem={({ item }) => {
+          const isUnread = !item.isRead;
+          return (
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={() => handleNotificationClick(item)}
+              accessibilityRole="button"
+              accessibilityLabel={`${item.title}. ${item.message}`}
+              className={`p-4 rounded-[22px] border transition-all ${
+                isUnread
+                  ? 'bg-emerald-50/50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800 shadow-xs'
+                  : 'bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800'
+              }`}
+            >
+              <View className="flex-row items-start">
+                {/* Icon Box */}
+                <View className={`w-10 h-10 rounded-xl ${item.iconBg} items-center justify-center mr-3 mt-0.5`}>
+                  <Ionicons name={item.icon} size={20} color={item.iconColor} />
+                </View>
 
-                    {/* Body Content */}
-                    <View className="flex-1">
-                      <View className="flex-row items-center justify-between mb-0.5">
-                        <Text className="text-[11px] font-outfit-bold font-bold text-slate-400 uppercase tracking-wider">
-                          {item.category}
-                        </Text>
-                        <View className="flex-row items-center">
-                          <Text className="text-[11px] font-outfit text-slate-400 mr-1.5">
-                            {item.date}
-                          </Text>
-                          {/* Dot Indikator Belum Dibaca */}
-                          {isUnread && (
-                            <View className="w-2 h-2 rounded-full bg-emerald-500 ml-0.5" />
-                          )}
-                        </View>
-                      </View>
-
-                      <Text
-                        className={`text-[13.5px] font-outfit-bold font-bold mb-1 ${
-                          isUnread ? 'text-slate-900 dark:text-slate-50' : 'text-slate-700 dark:text-slate-200'
-                        }`}
-                      >
-                        {item.title}
+                {/* Body Content */}
+                <View className="flex-1">
+                  <View className="flex-row items-center justify-between mb-0.5">
+                    <Text className="text-[11px] font-outfit-bold font-bold text-slate-400 uppercase tracking-wider">
+                      {item.category}
+                    </Text>
+                    <View className="flex-row items-center">
+                      <Text className="text-[11px] font-outfit text-slate-400 mr-1.5">
+                        {item.date}
                       </Text>
-
-                      <Text className="text-[12px] font-outfit text-slate-600 dark:text-slate-300 leading-relaxed mb-2">
-                        {item.message}
-                      </Text>
-
-                      {/* Action Pill Hint */}
-                      <View className="flex-row items-center pt-1 border-t border-slate-100 dark:border-slate-800">
-                        <Text className="text-[11px] font-outfit-bold font-bold text-brand dark:text-emerald-400 mr-1">
-                          {item.type === 'budget'
-                            ? 'Buka Kategori & Budget'
-                            : item.type === 'sync'
-                            ? 'Buka Pengaturan Sync'
-                            : 'Lihat Laporan'}
-                        </Text>
-                        <Ionicons name="arrow-forward" size={11} color={isDark ? '#34D399' : colors.brand} />
-                      </View>
+                      {/* Dot Indikator Belum Dibaca */}
+                      {isUnread && (
+                        <View className="w-2 h-2 rounded-full bg-emerald-500 ml-0.5" />
+                      )}
                     </View>
                   </View>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-        )}
-      </ScrollView>
+
+                  <Text
+                    className={`text-[13.5px] font-outfit-bold font-bold mb-1 ${
+                      isUnread ? 'text-slate-900 dark:text-slate-50' : 'text-slate-700 dark:text-slate-200'
+                    }`}
+                  >
+                    {item.title}
+                  </Text>
+
+                  <Text className="text-[12px] font-outfit text-slate-600 dark:text-slate-300 leading-relaxed mb-2">
+                    {item.message}
+                  </Text>
+
+                  {/* Action Pill Hint */}
+                  <View className="flex-row items-center pt-1 border-t border-slate-100 dark:border-slate-800">
+                    <Text className="text-[11px] font-outfit-bold font-bold text-brand dark:text-emerald-400 mr-1">
+                      {item.type === 'budget'
+                        ? 'Buka Kategori & Budget'
+                        : item.type === 'sync'
+                        ? 'Buka Pengaturan Sync'
+                        : 'Lihat Laporan'}
+                    </Text>
+                    <Ionicons name="arrow-forward" size={11} color={isDark ? '#34D399' : colors.brand} />
+                  </View>
+                </View>
+              </View>
+            </TouchableOpacity>
+          );
+        }}
+      />
     </SafeAreaView>
   );
 }

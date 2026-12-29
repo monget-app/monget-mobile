@@ -2,6 +2,7 @@ import React from 'react';
 import { TouchableOpacity, View, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppStore } from '../../store';
+import { useShallow } from 'zustand/react/shallow';
 import { getSyncStatusIcon } from '../../utils';
 import { colors } from '../../theme/colors';
 
@@ -14,7 +15,16 @@ import { colors } from '../../theme/colors';
  * - Sedang proses sync: ActivityIndicator
  */
 export const CloudSyncButton = ({ onPress }) => {
-  const { isLoggedIn, pendingSyncCount, pendingSyncStatus, riwayatTransaksi, isSyncing } = useAppStore();
+  const { isLoggedIn, pendingSyncCount, pendingSyncStatus, riwayatTransaksi, isSyncing } =
+    useAppStore(
+      useShallow((state) => ({
+        isLoggedIn: state.isLoggedIn,
+        pendingSyncCount: state.pendingSyncCount,
+        pendingSyncStatus: state.pendingSyncStatus,
+        riwayatTransaksi: state.riwayatTransaksi,
+        isSyncing: state.isSyncing,
+      }))
+    );
 
   const unsyncedCount =
     typeof pendingSyncCount === 'number' && pendingSyncCount >= 0

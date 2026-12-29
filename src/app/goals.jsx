@@ -3,7 +3,7 @@ import {
   View,
   Text,
   TouchableOpacity,
-  ScrollView,
+  FlatList,
   RefreshControl,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -166,7 +166,9 @@ export default function GoalsScreen() {
         onInfoPress={handleInfoPress}
       />
 
-      <ScrollView
+      <FlatList
+        data={displayedGoals}
+        keyExtractor={(item) => String(item.id)}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[
           { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 36 },
@@ -180,115 +182,124 @@ export default function GoalsScreen() {
             tintColor={colors.primary}
           />
         }
-      >
-        {/* 2. Summary Card: Total Dana Terkumpul */}
-        <View className="bg-white dark:bg-slate-900 rounded-[22px] p-4 border border-slate-100 dark:border-slate-800 shadow-sm mb-4">
-          <View className="flex-row items-center justify-between">
-            <Text className="font-outfit text-[13px] text-slate-500 dark:text-slate-400">
-              Total Dana Terkumpul
-            </Text>
-            <View className="bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-100/80 dark:border-emerald-800 px-2.5 py-0.5 rounded-full">
-              <Text className="font-outfit-bold text-[12px] font-bold text-[#059669] dark:text-emerald-300">
-                {overallPercentage}%
+        ListHeaderComponent={
+          <>
+            {/* 2. Summary Card: Total Dana Terkumpul */}
+            <View className="bg-white dark:bg-slate-900 rounded-[22px] p-4 border border-slate-100 dark:border-slate-800 shadow-sm mb-4">
+              <View className="flex-row items-center justify-between">
+                <Text className="font-outfit text-[13px] text-slate-500 dark:text-slate-400">
+                  Total Dana Terkumpul
+                </Text>
+                <View className="bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-100/80 dark:border-emerald-800 px-2.5 py-0.5 rounded-full">
+                  <Text className="font-outfit-bold text-[12px] font-bold text-primary dark:text-emerald-300">
+                    {overallPercentage}%
+                  </Text>
+                </View>
+              </View>
+
+              <Text className="font-numeric-bold text-[28px] font-bold tabular-nums text-slate-900 dark:text-slate-50 mt-1 mb-2.5 tracking-tight">
+                {isBalanceHidden ? 'Rp ••••••' : formatRupiah(totalCollected)}
+              </Text>
+
+              <View className="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden mb-2.5">
+                <View
+                  className="h-full rounded-full bg-primary"
+                  style={{ width: `${Math.min(100, overallPercentage)}%` }}
+                />
+              </View>
+
+              <Text className="font-outfit text-[12px] text-slate-500 dark:text-slate-400">
+                dari total target{' '}
+                {isBalanceHidden ? '••••••' : formatRupiah(totalTarget)} •{' '}
+                <Text className="font-outfit-semibold font-semibold text-slate-700 dark:text-slate-200">
+                  {activeGoals.length} goal aktif
+                </Text>
               </Text>
             </View>
-          </View>
 
-          <Text className="font-inter-bold text-[28px] font-bold text-slate-900 dark:text-slate-50 mt-1 mb-2.5 tracking-tight">
-            {isBalanceHidden ? 'Rp ••••••' : formatRupiah(totalCollected)}
-          </Text>
-
-          <View className="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden mb-2.5">
-            <View
-              className="h-full rounded-full bg-[#059669]"
-              style={{ width: `${Math.min(100, overallPercentage)}%` }}
-            />
-          </View>
-
-          <Text className="font-outfit text-[12px] text-slate-500 dark:text-slate-400">
-            dari total target{' '}
-            {isBalanceHidden ? '••••••' : formatRupiah(totalTarget)} •{' '}
-            <Text className="font-outfit-semibold font-semibold text-slate-700 dark:text-slate-200">
-              {activeGoals.length} goal aktif
-            </Text>
-          </Text>
-        </View>
-
-        {/* 3. Tombol Aksi Utama (Full-Width): Tambah Goal Baru (Global di atas Tab Status) */}
-        <TouchableOpacity
-          onPress={openCreateForm}
-          activeOpacity={0.85}
-          className="bg-brand active:bg-[#059669] rounded-[14px] py-3 px-4 mb-4 flex-row items-center justify-center shadow-sm"
-        >
-          <Ionicons name="add-circle" size={19} color="#FFFFFF" />
-          <Text className="font-outfit-bold text-[14px] font-bold text-white ml-2">
-            Tambah Goal Baru
-          </Text>
-        </TouchableOpacity>
-
-        {/* 4. Segmented Tabs: Aktif & Tercapai (Menyaring langsung daftar kartu di bawahnya) */}
-        <View className="bg-[#E2E8F0] dark:bg-slate-800 p-1 rounded-[14px] flex-row mb-4">
-          <TouchableOpacity
-            activeOpacity={0.8}
-            onPress={() => setActiveTab('active')}
-            className={`flex-1 flex-row items-center justify-center py-[9px] rounded-[11px] ${
-              activeTab === 'active' ? 'bg-white dark:bg-slate-900 shadow-2xs' : ''
-            }`}
-          >
-            <Text
-              className={`text-[13px] font-outfit-bold font-bold mr-1.5 ${
-                activeTab === 'active' ? 'text-[#0F172A] dark:text-slate-50' : 'text-[#64748B] dark:text-slate-400'
-              }`}
+            {/* 3. Tombol Aksi Utama (Full-Width): Tambah Goal Baru (Global di atas Tab Status) */}
+            <TouchableOpacity
+              onPress={openCreateForm}
+              activeOpacity={0.85}
+              accessibilityRole="button"
+              accessibilityLabel="Tambah goal baru"
+              className="bg-brand active:bg-primary rounded-[14px] py-3 px-4 mb-4 flex-row items-center justify-center shadow-sm"
             >
-              Aktif
-            </Text>
-            <View
-              className={`px-1.5 py-[1.5px] rounded-[10px] ${
-                activeTab === 'active' ? 'bg-[#D1FAE5] dark:bg-emerald-950/70' : 'bg-[#CBD5E1] dark:bg-slate-700'
-              }`}
-            >
-              <Text
-                className={`text-[11px] font-outfit-bold font-bold ${
-                  activeTab === 'active' ? 'text-[#059669] dark:text-emerald-300' : 'text-[#475569] dark:text-slate-300'
+              <Ionicons name="add-circle" size={19} color="#FFFFFF" />
+              <Text className="font-outfit-bold text-[14px] font-bold text-white ml-2">
+                Tambah Goal Baru
+              </Text>
+            </TouchableOpacity>
+
+            {/* 4. Segmented Tabs: Aktif & Tercapai (Menyaring langsung daftar kartu di bawahnya) */}
+            <View className="bg-slate-200 dark:bg-slate-800 p-1 rounded-[14px] flex-row mb-4">
+              <TouchableOpacity
+                activeOpacity={0.8}
+                onPress={() => setActiveTab('active')}
+                accessibilityRole="button"
+                accessibilityLabel={`Goal aktif, ${activeGoals.length}`}
+                accessibilityState={{ selected: activeTab === 'active' }}
+                className={`flex-1 flex-row items-center justify-center py-[9px] rounded-[11px] ${
+                  activeTab === 'active' ? 'bg-white dark:bg-slate-900 shadow-2xs' : ''
                 }`}
               >
-                {activeGoals.length}
-              </Text>
-            </View>
-          </TouchableOpacity>
+                <Text
+                  className={`text-[13px] font-outfit-bold font-bold mr-1.5 ${
+                    activeTab === 'active' ? 'text-slate-900 dark:text-slate-50' : 'text-slate-500 dark:text-slate-400'
+                  }`}
+                >
+                  Aktif
+                </Text>
+                <View
+                  className={`px-1.5 py-[1.5px] rounded-[10px] ${
+                    activeTab === 'active' ? 'bg-emerald-100 dark:bg-emerald-950/70' : 'bg-slate-300 dark:bg-slate-700'
+                  }`}
+                >
+                  <Text
+                    className={`text-[11px] font-outfit-bold font-bold ${
+                      activeTab === 'active' ? 'text-primary dark:text-emerald-300' : 'text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    {activeGoals.length}
+                  </Text>
+                </View>
+              </TouchableOpacity>
 
-          <TouchableOpacity
-            activeOpacity={0.8}
-            onPress={() => setActiveTab('completed')}
-            className={`flex-1 flex-row items-center justify-center py-[9px] rounded-[11px] ${
-              activeTab === 'completed' ? 'bg-white dark:bg-slate-900 shadow-2xs' : ''
-            }`}
-          >
-            <Text
-              className={`text-[13px] font-outfit-bold font-bold mr-1.5 ${
-                activeTab === 'completed' ? 'text-[#0F172A] dark:text-slate-50' : 'text-[#64748B] dark:text-slate-400'
-              }`}
-            >
-              Tercapai
-            </Text>
-            <View
-              className={`px-1.5 py-[1.5px] rounded-[10px] ${
-                activeTab === 'completed' ? 'bg-[#D1FAE5] dark:bg-emerald-950/70' : 'bg-[#CBD5E1] dark:bg-slate-700'
-              }`}
-            >
-              <Text
-                className={`text-[11px] font-outfit-bold font-bold ${
-                  activeTab === 'completed' ? 'text-[#059669] dark:text-emerald-300' : 'text-[#475569] dark:text-slate-300'
+              <TouchableOpacity
+                activeOpacity={0.8}
+                onPress={() => setActiveTab('completed')}
+                accessibilityRole="button"
+                accessibilityLabel={`Goal tercapai, ${completedGoals.length}`}
+                accessibilityState={{ selected: activeTab === 'completed' }}
+                className={`flex-1 flex-row items-center justify-center py-[9px] rounded-[11px] ${
+                  activeTab === 'completed' ? 'bg-white dark:bg-slate-900 shadow-2xs' : ''
                 }`}
               >
-                {completedGoals.length}
-              </Text>
+                <Text
+                  className={`text-[13px] font-outfit-bold font-bold mr-1.5 ${
+                    activeTab === 'completed' ? 'text-slate-900 dark:text-slate-50' : 'text-slate-500 dark:text-slate-400'
+                  }`}
+                >
+                  Tercapai
+                </Text>
+                <View
+                  className={`px-1.5 py-[1.5px] rounded-[10px] ${
+                    activeTab === 'completed' ? 'bg-emerald-100 dark:bg-emerald-950/70' : 'bg-slate-300 dark:bg-slate-700'
+                  }`}
+                >
+                  <Text
+                    className={`text-[11px] font-outfit-bold font-bold ${
+                      activeTab === 'completed' ? 'text-primary dark:text-emerald-300' : 'text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    {completedGoals.length}
+                  </Text>
+                </View>
+              </TouchableOpacity>
             </View>
-          </TouchableOpacity>
-        </View>
-
-        {/* 5. Daftar Kartu Goals (Langsung tampil tanpa sub-judul tambahan) */}
-        {displayedGoals.length === 0 ? (
+          </>
+        }
+        ListEmptyComponent={
           <EmptyState
             className="mb-4"
             icon="flag-outline"
@@ -303,112 +314,114 @@ export default function GoalsScreen() {
                 : 'Goal yang sudah terpenuhi 100% akan tampil di sini sebagai pencapaianmu.'
             }
           />
-        ) : (
-          displayedGoals.map((goal) => {
-            const estimateStr = formatMonthlyEstimate(
-              goal.remainingAmount,
-              goal.targetYear
-            );
+        }
+        renderItem={({ item: goal }) => {
+          const estimateStr = formatMonthlyEstimate(
+            goal.remainingAmount,
+            goal.targetYear
+          );
 
-            return (
-              <View
-                key={goal.id}
-                className="bg-white dark:bg-slate-900 rounded-[22px] p-4 border border-slate-100 dark:border-slate-800 shadow-sm mb-3.5"
-              >
-                {/* Header Kartu: Nama, Tanggal Dibuat, Badge %, & Tombol Edit */}
-                <View className="flex-row items-start justify-between">
-                  <View className="flex-1 mr-2">
-                    <Text
-                      numberOfLines={1}
-                      ellipsizeMode="tail"
-                      className="font-outfit-bold text-[16px] font-bold text-slate-900 dark:text-slate-50"
-                    >
-                      {goal.name}
-                    </Text>
-                    <Text className="font-outfit text-[12px] text-slate-400 mt-0.5">
-                      Dibuat {formatMonthYearShort(goal.createdAt)}
-                    </Text>
-                  </View>
-
-                  <View className="flex-row items-center">
-                    <View className="bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-100/80 dark:border-emerald-800 px-2.5 py-0.5 rounded-full mr-2">
-                      <Text className="font-outfit-bold text-[12px] font-bold text-[#059669] dark:text-emerald-300">
-                        {goal.percentage}%
-                      </Text>
-                    </View>
-                    <TouchableOpacity
-                      activeOpacity={0.7}
-                      onPress={() => openEditForm(goal)}
-                      hitSlop={8}
-                      className="w-8 h-8 rounded-full bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 items-center justify-center active:bg-slate-100 dark:active:bg-slate-700"
-                    >
-                      <Ionicons name="pencil" size={14} color={isDark ? '#CBD5E1' : '#64748B'} />
-                    </TouchableOpacity>
-                  </View>
-                </View>
-
-                {/* Progress Bar */}
-                <View className="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden my-3">
-                  <View
-                    className="h-full rounded-full bg-[#059669]"
-                    style={{ width: `${Math.min(100, goal.percentage)}%` }}
-                  />
-                </View>
-
-                {/* Nominal Terkumpul vs Target */}
-                <View className="flex-row items-center justify-between">
-                  <Text className="font-outfit text-[12.5px] text-slate-500 dark:text-slate-400">
-                    Terkumpul{' '}
-                    <Text className="font-inter-bold font-bold text-slate-900 dark:text-slate-50">
-                      {isBalanceHidden
-                        ? '••••'
-                        : formatRupiah(goal.collectedAmount)}
-                    </Text>
-                  </Text>
-                  <Text className="font-outfit text-[12.5px] text-slate-500 dark:text-slate-400">
-                    Target{' '}
-                    {isBalanceHidden ? '••••' : formatRupiah(goal.targetAmount)}
-                  </Text>
-                </View>
-
-                {/* Kurang / Target Tahun & Estimasi Bulanan */}
-                {goal.isCompleted ? (
-                  <Text className="text-[12px] font-outfit-semibold text-[#059669] dark:text-emerald-400 mt-1.5">
-                    Goal telah tercapai penuh!
-                  </Text>
-                ) : goal.targetYear && estimateStr ? (
-                  <Text className="text-[12px] font-outfit text-slate-400 mt-1.5">
-                    Target {goal.targetYear} •{' '}
-                    <Text className="font-outfit-semibold text-[#059669] dark:text-emerald-400">
-                      Estimasi {estimateStr}
-                    </Text>
-                  </Text>
-                ) : (
-                  <Text className="text-[12px] font-outfit text-slate-400 mt-1.5">
-                    Kurang{' '}
-                    {isBalanceHidden
-                      ? '••••'
-                      : formatRupiah(goal.remainingAmount)}
-                  </Text>
-                )}
-
-                {/* Tombol Aksi Tunggal (Penuh): Catat Dana (Pintu tunggal Tambah / Kurangi Dana) */}
-                <View className="mt-3.5">
-                  <TouchableOpacity
-                    activeOpacity={0.8}
-                    onPress={() => openFundSheet(goal)}
-                    className="w-full bg-emerald-50/90 dark:bg-emerald-950/60 border border-emerald-200/70 dark:border-emerald-800 rounded-xl py-2.5 items-center justify-center active:bg-emerald-100 dark:active:bg-emerald-950"
+          return (
+            <View className="bg-white dark:bg-slate-900 rounded-[22px] p-4 border border-slate-100 dark:border-slate-800 shadow-sm mb-3.5">
+              {/* Header Kartu: Nama, Tanggal Dibuat, Badge %, & Tombol Edit */}
+              <View className="flex-row items-start justify-between">
+                <View className="flex-1 mr-2">
+                  <Text
+                    numberOfLines={1}
+                    ellipsizeMode="tail"
+                    className="font-outfit-bold text-[16px] font-bold text-slate-900 dark:text-slate-50"
                   >
-                    <Text className="font-outfit-bold text-[13.5px] font-bold text-[#059669] dark:text-emerald-300">
-                      Catat Dana
+                    {goal.name}
+                  </Text>
+                  <Text className="font-outfit text-[12px] text-slate-400 mt-0.5">
+                    Dibuat {formatMonthYearShort(goal.createdAt)}
+                  </Text>
+                </View>
+
+                <View className="flex-row items-center">
+                  <View className="bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-100/80 dark:border-emerald-800 px-2.5 py-0.5 rounded-full mr-2">
+                    <Text className="font-outfit-bold text-[12px] font-bold text-primary dark:text-emerald-300">
+                      {goal.percentage}%
                     </Text>
+                  </View>
+                  <TouchableOpacity
+                    activeOpacity={0.7}
+                    onPress={() => openEditForm(goal)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Ubah goal ${goal.name}`}
+                    hitSlop={8}
+                    className="w-8 h-8 rounded-full bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 items-center justify-center active:bg-slate-100 dark:active:bg-slate-700"
+                  >
+                    <Ionicons name="pencil" size={14} color={isDark ? '#CBD5E1' : '#64748B'} />
                   </TouchableOpacity>
                 </View>
               </View>
-            );
-          })
-        )}
-      </ScrollView>
+
+              {/* Progress Bar */}
+              <View className="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden my-3">
+                <View
+                  className="h-full rounded-full bg-primary"
+                  style={{ width: `${Math.min(100, goal.percentage)}%` }}
+                />
+              </View>
+
+              {/* Nominal Terkumpul vs Target */}
+              <View className="flex-row items-center justify-between">
+                <Text className="font-outfit text-[12.5px] text-slate-500 dark:text-slate-400">
+                  Terkumpul{' '}
+                  <Text className="font-numeric-bold font-bold tabular-nums text-slate-900 dark:text-slate-50">
+                    {isBalanceHidden
+                      ? '••••'
+                      : formatRupiah(goal.collectedAmount)}
+                  </Text>
+                </Text>
+                <Text className="font-outfit text-[12.5px] text-slate-500 dark:text-slate-400">
+                  Target{' '}
+                  <Text className="font-numeric-semibold font-semibold tabular-nums text-slate-600 dark:text-slate-300">
+                    {isBalanceHidden ? '••••' : formatRupiah(goal.targetAmount)}
+                  </Text>
+                </Text>
+              </View>
+
+              {/* Kurang / Target Tahun & Estimasi Bulanan */}
+              {goal.isCompleted ? (
+                <Text className="text-[12px] font-outfit-semibold text-primary dark:text-emerald-400 mt-1.5">
+                  Goal telah tercapai penuh!
+                </Text>
+              ) : goal.targetYear && estimateStr ? (
+                <Text className="text-[12px] font-outfit text-slate-400 mt-1.5">
+                  Target {goal.targetYear} •{' '}
+                  <Text className="font-outfit-semibold text-primary dark:text-emerald-400">
+                    Estimasi {estimateStr}
+                  </Text>
+                </Text>
+              ) : (
+                <Text className="text-[12px] font-outfit text-slate-400 mt-1.5">
+                  Kurang{' '}
+                  {isBalanceHidden
+                    ? '••••'
+                    : formatRupiah(goal.remainingAmount)}
+                </Text>
+              )}
+
+              {/* Tombol Aksi Tunggal (Penuh): Catat Dana (Pintu tunggal Tambah / Kurangi Dana) */}
+              <View className="mt-3.5">
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  onPress={() => openFundSheet(goal)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Catat dana untuk ${goal.name}`}
+                  className="w-full bg-emerald-50/90 dark:bg-emerald-950/60 border border-emerald-200/70 dark:border-emerald-800 rounded-xl py-2.5 items-center justify-center active:bg-emerald-100 dark:active:bg-emerald-950"
+                >
+                  <Text className="font-outfit-bold text-[13.5px] font-bold text-primary dark:text-emerald-300">
+                    Catat Dana
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          );
+        }}
+      />
 
       {/* Bottom Sheet Form Tambah / Edit Target */}
       <GoalFormBottomSheet

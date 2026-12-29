@@ -13,12 +13,14 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useColorScheme } from 'nativewind';
 import { useAppStore } from '../../store';
+import { useReduceMotion } from '../../hooks';
 import { formatInputRupiah, formatRupiah, showAlert } from '../../utils';
 
 export const AddWalletBottomSheet = ({ visible, onClose, onSuccess }) => {
   const { wallets, addWallet } = useAppStore();
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
+  const reduceMotion = useReduceMotion();
 
   const [newWalletName, setNewWalletName] = useState('');
   const [newWalletBalance, setNewWalletBalance] = useState('0');
@@ -96,7 +98,7 @@ export const AddWalletBottomSheet = ({ visible, onClose, onSuccess }) => {
   return (
     <Modal
       visible={visible}
-      animationType="slide"
+      animationType={reduceMotion ? 'fade' : 'slide'}
       transparent
       onRequestClose={handleClose}
     >
@@ -126,6 +128,9 @@ export const AddWalletBottomSheet = ({ visible, onClose, onSuccess }) => {
             <TouchableOpacity
               activeOpacity={0.7}
               onPress={handleClose}
+              accessibilityRole="button"
+              accessibilityLabel="Tutup"
+              hitSlop={8}
               className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 active:bg-slate-200 dark:active:bg-slate-700 items-center justify-center"
             >
               <Ionicons name="close" size={18} color={isDark ? '#CBD5E1' : '#64748B'} />
@@ -149,7 +154,7 @@ export const AddWalletBottomSheet = ({ visible, onClose, onSuccess }) => {
                 Nama Dompet <Text className="text-red-500">*</Text>
               </Text>
               <View
-                className={`bg-[#F1F3F9] dark:bg-slate-800 rounded-2xl px-4 py-3 border ${
+                className={`bg-slate-100 dark:bg-slate-800 rounded-2xl px-4 py-3 border ${
                   isInputFocused ? 'border-emerald-600/70 dark:border-emerald-500 bg-white dark:bg-slate-900' : 'border-slate-200/60 dark:border-slate-700'
                 }`}
               >
@@ -175,11 +180,11 @@ export const AddWalletBottomSheet = ({ visible, onClose, onSuccess }) => {
               </Text>
 
               <View
-                className={`bg-[#F1F3F9] dark:bg-slate-800 rounded-2xl px-4 py-3 flex-row items-center border ${
+                className={`bg-slate-100 dark:bg-slate-800 rounded-2xl px-4 py-3 flex-row items-center border ${
                   isBalanceInputFocused ? 'border-emerald-600/70 dark:border-emerald-500 bg-white dark:bg-slate-900' : 'border-slate-200/60 dark:border-slate-700'
                 }`}
               >
-                <Text className="font-inter-bold text-[15px] font-bold text-slate-800 dark:text-slate-100 mr-2">
+                <Text className="font-numeric-bold text-[15px] font-bold text-slate-800 dark:text-slate-100 mr-2">
                   Rp
                 </Text>
                 <TextInput
@@ -191,7 +196,7 @@ export const AddWalletBottomSheet = ({ visible, onClose, onSuccess }) => {
                   placeholderTextColor="#94A3B8"
                   keyboardType="numeric"
                   selectionColor={isDark ? '#34D399' : '#006A4E'}
-                  className="text-[15px] font-inter-bold font-bold text-slate-900 dark:text-slate-50 p-0 flex-1"
+                  className="text-[15px] font-numeric-bold font-bold text-slate-900 dark:text-slate-50 p-0 flex-1"
                   style={Platform.OS === 'web' ? { outlineStyle: 'none' } : undefined}
                 />
               </View>
@@ -227,7 +232,7 @@ export const AddWalletBottomSheet = ({ visible, onClose, onSuccess }) => {
               {/* Helper teks halus saat saldo awal > 0 */}
               {parseInt(newWalletBalance, 10) > 0 && (
                 <Text className="text-[11.5px] font-outfit text-slate-500 dark:text-slate-400 mt-3 leading-relaxed">
-                  Saldo awal <Text className="font-inter-semibold font-semibold text-slate-700 dark:text-slate-200">{formatRupiah(parseInt(newWalletBalance, 10))}</Text> otomatis dicatat sebagai pemasukan{' '}
+                  Saldo awal <Text className="font-numeric-semibold font-semibold text-slate-700 dark:text-slate-200">{formatRupiah(parseInt(newWalletBalance, 10))}</Text> otomatis dicatat sebagai pemasukan{' '}
                   <Text className="font-outfit-semibold font-semibold text-slate-700 dark:text-slate-200">Saldo Awal</Text>.
                 </Text>
               )}

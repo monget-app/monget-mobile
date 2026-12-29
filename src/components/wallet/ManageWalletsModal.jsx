@@ -4,8 +4,7 @@ import {
   Text,
   Modal,
   TouchableOpacity,
-  ScrollView,
-  Alert,
+  FlatList,
   KeyboardAvoidingView,
   Platform,
   RefreshControl,
@@ -14,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useColorScheme } from 'nativewind';
 import { useAppStore } from '../../store';
+import { useAdaptiveLayout, useReduceMotion } from '../../hooks';
 import { formatRupiah } from '../../utils';
 import { SubScreenHeader } from '../ui';
 import { EmptyState, InfoModal } from '../common';
@@ -38,9 +38,11 @@ import { colors } from '../../theme/colors';
  *   b) Hapus & catat penarikan (tercatat di riwayat sebagai Penutupan Dompet).
  */
 export const ManageWalletsModal = ({ visible = true, onClose, asScreen = false }) => {
-  const { wallets, fetchWallets, deleteWallet, isBalanceHidden } = useAppStore();
+  const { wallets, fetchWallets, deleteWallet, isBalanceHidden, showToast } = useAppStore();
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
+  const { contentContainerStyle: adaptiveContainerStyle } = useAdaptiveLayout();
+  const reduceMotion = useReduceMotion();
 
   // State untuk form Tambah Dompet (Bottom Sheet) & Modal Info
   const [isAddSheetVisible, setIsAddSheetVisible] = useState(false);
@@ -118,11 +120,7 @@ export const ManageWalletsModal = ({ visible = true, onClose, asScreen = false }
     } catch (error) {
       console.error('[handleConfirmDelete Error]', error);
       const msg = error?.message || 'Terjadi kesalahan saat menghapus dompet.';
-      if (Platform.OS === 'web') {
-        window.alert(msg);
-      } else {
-        Alert.alert('Gagal', msg);
-      }
+      showToast(msg, 'error');
     } finally {
       setIsDeleting(false);
     }
@@ -140,11 +138,7 @@ export const ManageWalletsModal = ({ visible = true, onClose, asScreen = false }
     } catch (error) {
       console.error('[handleTransferAndDelete Error]', error);
       const msg = error?.message || 'Terjadi kesalahan saat transfer dan hapus dompet.';
-      if (Platform.OS === 'web') {
-        window.alert(msg);
-      } else {
-        Alert.alert('Gagal', msg);
-      }
+      showToast(msg, 'error');
     } finally {
       setIsDeleting(false);
     }
@@ -160,11 +154,7 @@ export const ManageWalletsModal = ({ visible = true, onClose, asScreen = false }
     } catch (error) {
       console.error('[handleCloseAndDelete Error]', error);
       const msg = error?.message || 'Terjadi kesalahan saat menutup dompet.';
-      if (Platform.OS === 'web') {
-        window.alert(msg);
-      } else {
-        Alert.alert('Gagal', msg);
-      }
+      showToast(msg, 'error');
     } finally {
       setIsDeleting(false);
     }
@@ -188,109 +178,108 @@ export const ManageWalletsModal = ({ visible = true, onClose, asScreen = false }
             onInfoPress={handleInfoPress}
           />
 
-          {/* 2. Scrollable Body Content */}
-          <ScrollView
+          {/* 2. Virtualized Wallet List */}
+          <FlatList
+            data={wallets}
+            keyExtractor={(item) => String(item.id)}
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={{ paddingBottom: 40 }}
+            contentContainerStyle={[{ paddingBottom: 40 }, asScreen ? adaptiveContainerStyle : null]}
             refreshControl={
               <RefreshControl refreshing={isRefreshing} onRefresh={handleRefresh} />
             }
-          >
-            {/* Kartu Ringkasan Tipis: Total Saldo Seluruh Dompet */}
-            <View className="bg-white dark:bg-slate-900 rounded-[22px] px-4 py-3.5 border border-slate-100 dark:border-slate-800 shadow-sm mx-5 mt-4 mb-3.5 flex-row items-center justify-between">
-              <View className="flex-1 pr-3">
-                <Text className="font-outfit text-[12.5px] text-slate-500 dark:text-slate-400">
-                  Total Saldo
-                </Text>
-                <Text className="font-inter-bold text-[22px] font-bold text-slate-900 dark:text-slate-50 mt-0.5 tracking-tight">
-                  {isBalanceHidden ? 'Rp ••••••' : formatRupiah(totalWalletBalance)}
-                </Text>
-              </View>
-              <View className="bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-100/80 dark:border-emerald-800 px-3 py-1 rounded-full">
-                <Text className="font-inter-bold text-[12px] font-bold text-brand dark:text-emerald-300">
-                  {wallets.length} Dompet
-                </Text>
-              </View>
-            </View>
+            ListHeaderComponent={
+              <>
+                {/* Kartu Ringkasan Tipis: Total Saldo Seluruh Dompet */}
+                <View className="bg-white dark:bg-slate-900 rounded-[22px] px-4 py-3.5 border border-slate-100 dark:border-slate-800 shadow-sm mx-5 mt-4 mb-3.5 flex-row items-center justify-between">
+                  <View className="flex-1 pr-3">
+                    <Text className="font-outfit text-[12.5px] text-slate-500 dark:text-slate-400">
+                      Total Saldo
+                    </Text>
+                    <Text className="font-numeric-bold text-[22px] font-bold text-slate-900 dark:text-slate-50 mt-0.5 tracking-tight">
+                      {isBalanceHidden ? 'Rp ••••••' : formatRupiah(totalWalletBalance)}
+                    </Text>
+                  </View>
+                  <View className="bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-100/80 dark:border-emerald-800 px-3 py-1 rounded-full">
+                    <Text className="font-numeric-bold text-[12px] font-bold text-brand dark:text-emerald-300">
+                      {wallets.length} Dompet
+                    </Text>
+                  </View>
+                </View>
 
-            {/* 3. Tombol Tambah Dompet Baru (Membuka Bottom Sheet Form) */}
-            <TouchableOpacity
-              activeOpacity={0.85}
-              onPress={() => setIsAddSheetVisible(true)}
-              accessibilityRole="button"
-              accessibilityLabel="Tambah dompet baru"
-              className="bg-brand active:bg-brand-pressed rounded-2xl py-3.5 px-5 mx-5 flex-row items-center justify-center shadow-sm"
-            >
-              <Ionicons name="add-circle" size={20} color="#FFFFFF" />
-              <Text className="font-outfit-bold text-[15px] font-semibold text-white ml-2">
-                Tambah Dompet Baru
-              </Text>
-            </TouchableOpacity>
+                {/* 3. Tombol Tambah Dompet Baru (Membuka Bottom Sheet Form) */}
+                <TouchableOpacity
+                  activeOpacity={0.85}
+                  onPress={() => setIsAddSheetVisible(true)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Tambah dompet baru"
+                  className="bg-brand active:bg-brand-pressed rounded-2xl py-3.5 px-5 mx-5 flex-row items-center justify-center shadow-sm"
+                >
+                  <Ionicons name="add-circle" size={20} color="#FFFFFF" />
+                  <Text className="font-outfit-bold text-[15px] font-semibold text-white ml-2">
+                    Tambah Dompet Baru
+                  </Text>
+                </TouchableOpacity>
 
-            {/* 4. Section Header: DAFTAR DOMPET (Persis Gambar 2) */}
-            <View className="flex-row items-center justify-between mx-5 mt-6 mb-3">
-              <Text className="font-outfit-bold text-[17px] font-bold text-slate-900 dark:text-slate-50">
-                Daftar Dompet
-              </Text>
-              <View className="bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-100 dark:border-emerald-800 px-3 py-1 rounded-full items-center justify-center">
-                <Text className="font-inter-bold text-[12px] font-semibold text-brand dark:text-emerald-300">
-                  {wallets.length} Dompet
-                </Text>
-              </View>
-            </View>
-
-            {/* 5. Daftar Kartu Dompet (Persis Gambar 2) */}
-            {wallets.length === 0 ? (
+                {/* 4. Section Header: DAFTAR DOMPET */}
+                <View className="flex-row items-center justify-between mx-5 mt-6 mb-3">
+                  <Text className="font-outfit-bold text-[17px] font-bold text-slate-900 dark:text-slate-50">
+                    Daftar Dompet
+                  </Text>
+                  <View className="bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-100 dark:border-emerald-800 px-3 py-1 rounded-full items-center justify-center">
+                    <Text className="font-numeric-bold text-[12px] font-semibold text-brand dark:text-emerald-300">
+                      {wallets.length} Dompet
+                    </Text>
+                  </View>
+                </View>
+              </>
+            }
+            ListEmptyComponent={
               <EmptyState
                 className="mx-5"
                 icon="wallet-outline"
                 title="Belum Ada Dompet"
                 description="Tambahkan dompet pertamamu melalui tombol di atas."
               />
-            ) : (
-              wallets.map((wallet) => (
-                <View
-                  key={wallet.id}
-                  className="bg-white dark:bg-slate-900 rounded-[20px] px-4 py-3.5 mx-5 mb-3 border border-slate-100 dark:border-slate-800 shadow-sm flex-row items-center justify-between"
-                >
-                  {/* Left Column: Nama & Saldo Akumulasi SQLite */}
-                  <View className="flex-1 mr-3">
-                    <Text className="font-outfit-bold text-[15px] font-bold text-slate-900 dark:text-slate-50">
-                      {wallet.name}
-                    </Text>
-                    <Text className="font-inter text-[13px] text-slate-500 dark:text-slate-400 mt-0.5">
-                      {formatRupiah(wallet.balance)}
-                    </Text>
-                  </View>
-
-                  {/* Right Column: Tombol Edit (Pencil) & Hapus (Trash) */}
-                  <View className="flex-row items-center gap-x-3.5">
-                    <TouchableOpacity
-                      activeOpacity={0.7}
-                      onPress={() => handleStartEdit(wallet)}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Ubah dompet ${wallet.name}`}
-                      hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                      className="p-1.5"
-                    >
-                      <Ionicons name="pencil-outline" size={18} color={isDark ? '#CBD5E1' : '#475569'} />
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                      activeOpacity={0.7}
-                      onPress={() => handleDeleteWallet(wallet)}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Hapus dompet ${wallet.name}`}
-                      hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                      className="p-1.5"
-                    >
-                      <Ionicons name="trash-outline" size={18} color="#E11D48" />
-                    </TouchableOpacity>
-                  </View>
+            }
+            renderItem={({ item: wallet }) => (
+              <View className="bg-white dark:bg-slate-900 rounded-[20px] px-4 py-3.5 mx-5 mb-3 border border-slate-100 dark:border-slate-800 shadow-sm flex-row items-center justify-between">
+                {/* Left Column: Nama & Saldo Akumulasi SQLite */}
+                <View className="flex-1 mr-3">
+                  <Text className="font-outfit-bold text-[15px] font-bold text-slate-900 dark:text-slate-50">
+                    {wallet.name}
+                  </Text>
+                  <Text className="font-numeric text-[13px] text-slate-500 dark:text-slate-400 mt-0.5">
+                    {formatRupiah(wallet.balance)}
+                  </Text>
                 </View>
-              ))
+
+                {/* Right Column: Tombol Edit (Pencil) & Hapus (Trash) */}
+                <View className="flex-row items-center gap-x-3.5">
+                  <TouchableOpacity
+                    activeOpacity={0.7}
+                    onPress={() => handleStartEdit(wallet)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Ubah dompet ${wallet.name}`}
+                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                    className="p-1.5"
+                  >
+                    <Ionicons name="pencil-outline" size={18} color={isDark ? '#CBD5E1' : '#475569'} />
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    activeOpacity={0.7}
+                    onPress={() => handleDeleteWallet(wallet)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Hapus dompet ${wallet.name}`}
+                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                    className="p-1.5"
+                  >
+                    <Ionicons name="trash-outline" size={18} color="#E11D48" />
+                  </TouchableOpacity>
+                </View>
+              </View>
             )}
-          </ScrollView>
+          />
         </KeyboardAvoidingView>
 
         {/* 6. Bottom Sheet: Form Ubah Dompet (Nama & Nominal Saldo) */}
@@ -349,7 +338,7 @@ export const ManageWalletsModal = ({ visible = true, onClose, asScreen = false }
                   disabled={isDeleting}
                   onPress={handleConfirmDelete}
                   className={`flex-1 py-3 rounded-2xl items-center justify-center ${
-                    isDeleting ? 'bg-rose-400' : 'bg-[#E11D48] active:bg-[#BE123C]'
+                    isDeleting ? 'bg-rose-400' : 'bg-danger-dark active:bg-rose-700'
                   }`}
                 >
                   <Text className="font-outfit-bold text-[14px] font-semibold text-white">
@@ -392,7 +381,7 @@ export const ManageWalletsModal = ({ visible = true, onClose, asScreen = false }
               <Text className="font-outfit text-[13px] text-slate-500 dark:text-slate-400 text-center leading-relaxed mb-1">
                 Dompet <Text className="font-outfit-bold font-bold text-slate-800 dark:text-slate-100">{`"${walletWithBalance?.name}"`}</Text>
               </Text>
-              <Text className="font-inter-bold text-[20px] font-bold text-emerald-600 dark:text-emerald-400 text-center mb-4">
+              <Text className="font-numeric-bold text-[20px] font-bold text-emerald-600 dark:text-emerald-400 text-center mb-4">
                 {formatRupiah(walletWithBalance?.balance || 0)}
               </Text>
 
@@ -463,7 +452,7 @@ export const ManageWalletsModal = ({ visible = true, onClose, asScreen = false }
                             {target.name}
                           </Text>
                         </View>
-                        <Text className="font-inter text-[12px] text-slate-400">
+                        <Text className="font-numeric text-[12px] text-slate-400">
                           {formatRupiah(target.balance)}
                         </Text>
                       </TouchableOpacity>
@@ -476,7 +465,7 @@ export const ManageWalletsModal = ({ visible = true, onClose, asScreen = false }
                         disabled={isDeleting}
                         onPress={handleTransferAndDelete}
                         className={`mt-2 py-3 rounded-xl items-center justify-center ${
-                          isDeleting ? 'bg-emerald-400' : 'bg-[#059669] active:bg-[#047857]'
+                          isDeleting ? 'bg-emerald-400' : 'bg-primary active:bg-primary-dark'
                         }`}
                       >
                         <Text className="font-outfit-bold text-[13px] font-semibold text-white">
@@ -585,7 +574,7 @@ export const ManageWalletsModal = ({ visible = true, onClose, asScreen = false }
   return (
     <Modal
       visible={visible}
-      animationType="slide"
+      animationType={reduceMotion ? 'fade' : 'slide'}
       presentationStyle="pageSheet"
       onRequestClose={onClose}
     >

@@ -8,7 +8,6 @@ import {
   TouchableWithoutFeedback,
   ScrollView,
   Platform,
-  Alert,
   Keyboard,
   KeyboardAvoidingView,
 } from 'react-native';
@@ -23,7 +22,40 @@ import {
 } from '../../constants';
 import { insertTransaction, SYSTEM_CATEGORY_NAMES } from '../../database';
 import { useAppStore } from '../../store';
+import { useReduceMotion, useAdaptiveLayout } from '../../hooks';
 import { colors } from '../../theme/colors';
+import {
+  toSQLDate,
+  extractLocalSQLDate,
+  MONTH_NAMES_ID,
+  MONTH_SHORT_NAMES_ID,
+} from '../../utils';
+
+const WEEKDAY_LABELS_ID = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+
+const parseInitialDate = (dateInput) => {
+  if (!dateInput) return new Date();
+  const parsed = new Date(dateInput);
+  if (!Number.isNaN(parsed.getTime())) return parsed;
+  const ymd = extractLocalSQLDate(dateInput);
+  if (ymd && /^\d{4}-\d{2}-\d{2}$/.test(ymd)) {
+    const [y, m, d] = ymd.split('-').map(Number);
+    return new Date(y, m - 1, d, 12, 0, 0, 0);
+  }
+  return new Date();
+};
+
+const formatSelectedDateLabel = (dateObj) => {
+  const today = new Date();
+  const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+  const selectedSQL = toSQLDate(dateObj);
+  if (selectedSQL === toSQLDate(today)) return 'Hari ini';
+  if (selectedSQL === toSQLDate(yesterday)) return 'Kemarin';
+  const base = `${dateObj.getDate()} ${MONTH_SHORT_NAMES_ID[dateObj.getMonth()]}`;
+  return dateObj.getFullYear() !== today.getFullYear()
+    ? `${base} ${dateObj.getFullYear()}`
+    : base;
+};
 
 /**
  * Konten Form Transaksi (Mount baru setiap kali mode / editingTransaction berubah)
@@ -41,10 +73,12 @@ const AddTransactionContent = ({
     editingTransaction,
     setEditingTransaction,
     updateTransaction,
+    showToast,
   } = useAppStore();
 
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
+  const { sheetContainerStyle } = useAdaptiveLayout();
   const chevronColor = isDark ? '#94A3B8' : '#64748B';
 
   const availableWallets =
@@ -100,6 +134,14 @@ const AddTransactionContent = ({
       : ''
   );
 
+  const [selectedDate, setSelectedDate] = useState(() =>
+    parseInitialDate(editingTransaction?.date)
+  );
+  const [calendarMonth, setCalendarMonth] = useState(() => {
+    const base = parseInitialDate(editingTransaction?.date);
+    return new Date(base.getFullYear(), base.getMonth(), 1);
+  });
+
   // Kategori dinamis dari SQLite store (sembunyikan kategori sistem) dengan fallback ke konstanta
   const currentCategories = useMemo(() => {
     if (categories && categories.length > 0) {
@@ -141,22 +183,73 @@ const AddTransactionContent = ({
     isTransfer && currentFromWallet?.id === currentToWallet?.id;
   const hasNoWallets = availableWallets.length === 0;
 
-  const isSubmitDisabled = isTransfer
-    ? hasInsufficientWallets || isSameWallet
-    : hasNoWallets;
+  const isSubmitDisabled =
+    isSaving ||
+    (isTransfer
+      ? hasInsufficientWallets || isSameWallet
+      : hasNoWallets);
 
-  // Cross-platform alert helper
-  const notifyUser = (title, message) => {
-    if (Platform.OS === 'web') {
-      window.alert(`${title}\n\n${message}`);
-    } else {
-      Alert.alert(title, message);
-    }
+  // In-app toast notification helper
+  const notifyUser = (title, message, type = 'info') => {
+    showToast(message || title, type);
   };
 
-  // Floating Dropdown state: null | 'category' | 'wallet-source' | 'wallet-from' | 'wallet-to'
+  // Floating Dropdown state: null | 'category' | 'wallet-source' | 'wallet-from' | 'wallet-to' | 'date'
   const [activeDropdown, setActiveDropdown] = useState(null);
   const [isInputFocused, setIsInputFocused] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+
+  const todayDate = useMemo(() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  }, []);
+  const todaySQL = toSQLDate(todayDate);
+  const yesterdayDate = useMemo(
+    () => new Date(todayDate.getFullYear(), todayDate.getMonth(), todayDate.getDate() - 1),
+    [todayDate]
+  );
+  const yesterdaySQL = toSQLDate(yesterdayDate);
+  const selectedDateSQL = toSQLDate(selectedDate);
+
+  const calendarYear = calendarMonth.getFullYear();
+  const calendarMonthIdx = calendarMonth.getMonth();
+  const firstDayOffset = new Date(calendarYear, calendarMonthIdx, 1).getDay();
+  const daysInCalendarMonth = new Date(calendarYear, calendarMonthIdx + 1, 0).getDate();
+  const isNextMonthFuture =
+    calendarYear > todayDate.getFullYear() ||
+    (calendarYear === todayDate.getFullYear() && calendarMonthIdx >= todayDate.getMonth());
+
+  const calendarCells = useMemo(() => {
+    const cells = [];
+    for (let i = 0; i < firstDayOffset; i += 1) {
+      cells.push({ key: `empty-${i}`, day: null });
+    }
+    for (let day = 1; day <= daysInCalendarMonth; day += 1) {
+      const cellDate = new Date(calendarYear, calendarMonthIdx, day, 12, 0, 0, 0);
+      const sql = toSQLDate(cellDate);
+      cells.push({
+        key: sql,
+        day,
+        sql,
+        isFuture: sql > todaySQL,
+        isSelected: sql === selectedDateSQL,
+        isToday: sql === todaySQL,
+      });
+    }
+    return cells;
+  }, [calendarYear, calendarMonthIdx, firstDayOffset, daysInCalendarMonth, todaySQL, selectedDateSQL]);
+
+  const handleSelectDate = (year, monthIdx, day) => {
+    const chosenSQL = toSQLDate(new Date(year, monthIdx, day));
+    if (chosenSQL > todaySQL) return;
+    if (chosenSQL === todaySQL) {
+      setSelectedDate(new Date());
+    } else {
+      setSelectedDate(new Date(year, monthIdx, day, 12, 0, 0, 0));
+    }
+    setCalendarMonth(new Date(year, monthIdx, 1));
+    setActiveDropdown(null);
+  };
 
   const currentQuickChips =
     transactionType === 'transfer'
@@ -199,7 +292,7 @@ const AddTransactionContent = ({
   const handleQuickAdd = (value) => {
     Keyboard.dismiss();
     const currentInteger = parseInt(amount, 10) || 0;
-    const nextAmount = currentInteger + value;
+    const nextAmount = Math.min(999_999_999_999, currentInteger + value);
     setAmount(nextAmount.toString());
   };
 
@@ -209,26 +302,28 @@ const AddTransactionContent = ({
   };
 
   const handleSaveTransaction = async () => {
+    if (isSaving) return;
     const numericAmount = parseInt(amount, 10) || 0;
     if (numericAmount <= 0) {
-      notifyUser('Nominal Kosong', 'Silakan masukkan nominal transaksi lebih dari 0.');
+      notifyUser('Nominal Kosong', 'Silakan masukkan nominal transaksi lebih dari 0.', 'error');
       return;
     }
 
     if (!isTransfer && !currentSelectedCategory) {
-      notifyUser('Kategori Belum Dipilih', 'Silakan pilih kategori transaksi.');
+      notifyUser('Kategori Belum Dipilih', 'Silakan pilih kategori transaksi.', 'error');
       return;
     }
 
     if (isTransfer) {
       if (!currentFromWallet || !currentToWallet) {
-        notifyUser('Peringatan', 'Silakan pilih dompet asal dan dompet tujuan.');
+        notifyUser('Peringatan', 'Silakan pilih dompet asal dan dompet tujuan.', 'error');
         return;
       }
       if (currentFromWallet.id === currentToWallet.id) {
         notifyUser(
           'Dompet Sama',
-          'Dompet asal dan tujuan tidak boleh sama. Silakan pilih dompet tujuan yang berbeda.'
+          'Dompet asal dan tujuan tidak boleh sama. Silakan pilih dompet tujuan yang berbeda.',
+          'error'
         );
         return;
       }
@@ -245,15 +340,17 @@ const AddTransactionContent = ({
       fromWallet: transactionType === 'transfer' ? currentFromWallet : null,
       toWallet: transactionType === 'transfer' ? currentToWallet : null,
       note: note.trim(),
-      date: editingTransaction?.date || new Date().toISOString(),
+      date: selectedDate.toISOString(),
     };
 
     try {
+      setIsSaving(true);
       if (editingTransaction) {
         await updateTransaction(editingTransaction, payload);
         notifyUser(
-          'Transaksi Berhasil Diperbarui!',
-          `Perubahan transaksi sebesar Rp ${formatRupiah(amount)} berhasil disimpan.`
+          'Perubahan tersimpan',
+          'Perubahan transaksi tersimpan',
+          'success'
         );
       } else {
         const savedTransaction = await insertTransaction(payload);
@@ -263,10 +360,13 @@ const AddTransactionContent = ({
           onSubmit(savedTransaction);
         }
 
-        notifyUser(
-          'Transaksi Berhasil!',
-          `Transaksi sebesar Rp ${formatRupiah(amount)} berhasil disimpan ke database lokal SQLite.`
-        );
+        const successMsg =
+          transactionType === 'transfer'
+            ? `Transfer Rp ${formatRupiah(amount)} selesai`
+            : transactionType === 'income'
+            ? `Pemasukan Rp ${formatRupiah(amount)} tercatat`
+            : `Pengeluaran Rp ${formatRupiah(amount)} tercatat`;
+        notifyUser(successMsg, successMsg, 'success');
       }
 
       setEditingTransaction(null);
@@ -277,8 +377,11 @@ const AddTransactionContent = ({
       console.error('[SQLite Error] Gagal menyimpan transaksi:', error);
       notifyUser(
         'Gagal Menyimpan Transaksi',
-        error.message || 'Terjadi kesalahan saat menyimpan transaksi ke database lokal.'
+        error.message || 'Gagal menyimpan transaksi. Coba tekan simpan sekali lagi.',
+        'error'
       );
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -303,7 +406,7 @@ const AddTransactionContent = ({
       </TouchableWithoutFeedback>
 
       <View
-        style={{ maxHeight: '92%' }}
+        style={[{ maxHeight: '92%' }, sheetContainerStyle]}
         className="bg-white dark:bg-slate-900 border-t border-transparent dark:border-slate-800 rounded-t-[32px] px-5 pt-3 pb-8 shadow-2xl relative"
       >
         {/* Top Drag Handle Indicator */}
@@ -439,6 +542,9 @@ const AddTransactionContent = ({
                   <TouchableOpacity
                     activeOpacity={0.8}
                     onPress={handleSwapWallets}
+                    accessibilityRole="button"
+                    accessibilityLabel="Tukar dompet asal dan tujuan"
+                    hitSlop={8}
                     className="w-8 h-8 rounded-full bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200 dark:border-indigo-700 items-center justify-center mx-2"
                   >
                     <Ionicons name="swap-horizontal" size={16} color={isDark ? '#818CF8' : '#4F46E5'} />
@@ -654,17 +760,49 @@ const AddTransactionContent = ({
           )}
 
           {/* 3. Area Tampilan Nominal (Amount Display dengan formatRupiah) */}
-          <View className="items-center py-1">
-            <Text className="text-[11px] font-outfit-semibold text-slate-400 tracking-widest uppercase mb-1">
-              {transactionType === 'expense'
-                ? 'Nominal Pengeluaran'
-                : transactionType === 'income'
-                ? 'Nominal Pemasukan'
-                : 'Nominal Transfer'}
-            </Text>
+          <View className="relative z-20 py-1">
+            <View className="flex-row items-center justify-between mb-1">
+              <Text className="text-[11px] font-outfit-semibold text-slate-400 tracking-widest uppercase">
+                {transactionType === 'expense'
+                  ? 'Nominal Pengeluaran'
+                  : transactionType === 'income'
+                  ? 'Nominal Pemasukan'
+                  : 'Nominal Transfer'}
+              </Text>
+              <TouchableOpacity
+                activeOpacity={0.7}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={`Pilih tanggal transaksi, saat ini ${formatSelectedDateLabel(selectedDate)}`}
+                onPress={() => {
+                  Keyboard.dismiss();
+                  setCalendarMonth(
+                    new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1)
+                  );
+                  setActiveDropdown(activeDropdown === 'date' ? null : 'date');
+                }}
+                className="flex-row items-center bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 rounded-full px-2.5 py-1"
+              >
+                <Ionicons
+                  name="calendar-outline"
+                  size={12}
+                  color={isDark ? '#34D399' : colors.brand}
+                  style={{ marginRight: 4 }}
+                />
+                <Text className="text-[11px] font-outfit-semibold text-slate-700 dark:text-slate-200 mr-1">
+                  {formatSelectedDateLabel(selectedDate)}
+                </Text>
+                <Ionicons
+                  name={activeDropdown === 'date' ? 'chevron-up' : 'chevron-down'}
+                  size={12}
+                  color={chevronColor}
+                />
+              </TouchableOpacity>
+            </View>
+
             <View className="flex-row items-baseline justify-center">
               <Text
-                className={`text-[24px] font-inter-semibold mr-1.5 ${
+                className={`text-[24px] font-numeric-semibold mr-1.5 ${
                   transactionType === 'expense'
                     ? 'text-rose-500'
                     : transactionType === 'income'
@@ -679,10 +817,171 @@ const AddTransactionContent = ({
                   : '⇄'}{' '}
                 Rp
               </Text>
-              <Text className="text-[36px] font-inter-bold font-bold text-slate-900 dark:text-slate-50 tracking-tight">
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.7}
+                className="text-[36px] font-numeric-bold font-bold tabular-nums text-slate-900 dark:text-slate-50 tracking-tight"
+              >
                 {formatRupiah(amount)}
               </Text>
             </View>
+
+            {activeDropdown === 'date' && (
+              <View className="mt-2 bg-white dark:bg-slate-800 rounded-2xl p-3 border border-slate-200/90 dark:border-slate-700 shadow-lg">
+                <View className="flex-row items-center justify-between pb-2 mb-2 border-b border-slate-100 dark:border-slate-700">
+                  <Text className="text-[11px] font-outfit-bold text-slate-400 font-bold uppercase tracking-wider">
+                    Pilih Tanggal
+                  </Text>
+                  <TouchableOpacity
+                    onPress={() => setActiveDropdown(null)}
+                    hitSlop={8}
+                    className="w-5 h-5 rounded-full bg-slate-100 dark:bg-slate-700 items-center justify-center"
+                  >
+                    <Ionicons name="close" size={13} color={isDark ? '#CBD5E1' : '#64748B'} />
+                  </TouchableOpacity>
+                </View>
+
+                <View className="flex-row gap-x-2 mb-2.5">
+                  <TouchableOpacity
+                    activeOpacity={0.75}
+                    onPress={() =>
+                      handleSelectDate(
+                        todayDate.getFullYear(),
+                        todayDate.getMonth(),
+                        todayDate.getDate()
+                      )
+                    }
+                    className={`flex-1 py-1.5 rounded-xl items-center border ${
+                      selectedDateSQL === todaySQL
+                        ? 'bg-emerald-50 dark:bg-emerald-950/70 border-emerald-400 dark:border-emerald-600'
+                        : 'bg-slate-50 dark:bg-slate-900/70 border-slate-200/80 dark:border-slate-700'
+                    }`}
+                  >
+                    <Text
+                      className={`text-[12px] font-outfit-semibold ${
+                        selectedDateSQL === todaySQL
+                          ? 'text-brand dark:text-emerald-300 font-bold'
+                          : 'text-slate-700 dark:text-slate-200'
+                      }`}
+                    >
+                      Hari ini
+                    </Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    activeOpacity={0.75}
+                    onPress={() =>
+                      handleSelectDate(
+                        yesterdayDate.getFullYear(),
+                        yesterdayDate.getMonth(),
+                        yesterdayDate.getDate()
+                      )
+                    }
+                    className={`flex-1 py-1.5 rounded-xl items-center border ${
+                      selectedDateSQL === yesterdaySQL
+                        ? 'bg-emerald-50 dark:bg-emerald-950/70 border-emerald-400 dark:border-emerald-600'
+                        : 'bg-slate-50 dark:bg-slate-900/70 border-slate-200/80 dark:border-slate-700'
+                    }`}
+                  >
+                    <Text
+                      className={`text-[12px] font-outfit-semibold ${
+                        selectedDateSQL === yesterdaySQL
+                          ? 'text-brand dark:text-emerald-300 font-bold'
+                          : 'text-slate-700 dark:text-slate-200'
+                      }`}
+                    >
+                      Kemarin
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+
+                <View className="flex-row items-center justify-between mb-2">
+                  <TouchableOpacity
+                    activeOpacity={0.7}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel="Bulan sebelumnya"
+                    onPress={() =>
+                      setCalendarMonth(new Date(calendarYear, calendarMonthIdx - 1, 1))
+                    }
+                    className="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-700 items-center justify-center"
+                  >
+                    <Ionicons name="chevron-back" size={14} color={isDark ? '#E2E8F0' : '#334155'} />
+                  </TouchableOpacity>
+                  <Text className="text-[12.5px] font-outfit-bold font-bold text-slate-800 dark:text-slate-100">
+                    {MONTH_NAMES_ID[calendarMonthIdx]} {calendarYear}
+                  </Text>
+                  <TouchableOpacity
+                    activeOpacity={0.7}
+                    hitSlop={8}
+                    disabled={isNextMonthFuture}
+                    accessibilityRole="button"
+                    accessibilityLabel="Bulan berikutnya"
+                    onPress={() =>
+                      setCalendarMonth(new Date(calendarYear, calendarMonthIdx + 1, 1))
+                    }
+                    className={`w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-700 items-center justify-center ${
+                      isNextMonthFuture ? 'opacity-35' : ''
+                    }`}
+                  >
+                    <Ionicons name="chevron-forward" size={14} color={isDark ? '#E2E8F0' : '#334155'} />
+                  </TouchableOpacity>
+                </View>
+
+                <View className="flex-row mb-1">
+                  {WEEKDAY_LABELS_ID.map((label) => (
+                    <Text
+                      key={label}
+                      className="w-[14.28%] text-center text-[11px] font-outfit-semibold text-slate-400"
+                    >
+                      {label}
+                    </Text>
+                  ))}
+                </View>
+
+                <View className="flex-row flex-wrap">
+                  {calendarCells.map((cell) => {
+                    if (!cell.day) {
+                      return <View key={cell.key} className="w-[14.28%] h-8" />;
+                    }
+                    return (
+                      <TouchableOpacity
+                        key={cell.key}
+                        activeOpacity={0.75}
+                        disabled={cell.isFuture}
+                        onPress={() =>
+                          handleSelectDate(calendarYear, calendarMonthIdx, cell.day)
+                        }
+                        className="w-[14.28%] h-8 items-center justify-center"
+                      >
+                        <View
+                          className={`w-7 h-7 rounded-full items-center justify-center ${
+                            cell.isSelected
+                              ? 'bg-brand'
+                              : cell.isToday
+                              ? 'border border-emerald-500/60 dark:border-emerald-400/60'
+                              : ''
+                          }`}
+                        >
+                          <Text
+                            className={`text-[12px] font-numeric-semibold tabular-nums ${
+                              cell.isSelected
+                                ? 'text-white font-bold'
+                                : cell.isFuture
+                                ? 'text-slate-300 dark:text-slate-600'
+                                : 'text-slate-700 dark:text-slate-200'
+                            }`}
+                          >
+                            {cell.day}
+                          </Text>
+                        </View>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </View>
+            )}
           </View>
 
           {/* 4. Kolom Catatan (Note Input) - Diposisikan di bawah Nominal agar tidak tertutup Keyboard HP */}
@@ -695,6 +994,7 @@ const AddTransactionContent = ({
             <TextInput
               value={note}
               onChangeText={setNote}
+              maxLength={120}
               onFocus={() => setIsInputFocused(true)}
               onBlur={() => setIsInputFocused(false)}
               returnKeyType="done"
@@ -730,7 +1030,7 @@ const AddTransactionContent = ({
                 onPress={() => handleQuickAdd(chip.val)}
                 className="flex-1 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 rounded-full items-center justify-center active:bg-slate-100 dark:active:bg-slate-700"
               >
-                <Text className="text-[11px] font-inter-semibold text-slate-700 dark:text-slate-200 font-semibold">
+                <Text className="text-[11px] font-numeric-semibold text-slate-700 dark:text-slate-200 font-semibold">
                   {chip.label}
                 </Text>
               </TouchableOpacity>
@@ -748,12 +1048,12 @@ const AddTransactionContent = ({
                     onPress={() =>
                       k === 'backspace' ? handleBackspace() : handleNumberPress(k)
                     }
-                    className="flex-1 h-[48px] bg-[#F1F4F9] dark:bg-slate-800 rounded-2xl items-center justify-center active:bg-slate-200 dark:active:bg-slate-700"
+                    className="flex-1 h-[48px] bg-slate-100 dark:bg-slate-800 rounded-2xl items-center justify-center active:bg-slate-200 dark:active:bg-slate-700"
                   >
                     {k === 'backspace' ? (
                       <Ionicons name="backspace-outline" size={21} color={isDark ? '#F1F5F9' : '#1E293B'} />
                     ) : (
-                      <Text className="text-[20px] font-inter-bold font-semibold text-slate-800 dark:text-slate-100">
+                      <Text className="text-[20px] font-numeric-bold font-semibold text-slate-800 dark:text-slate-100">
                         {k}
                       </Text>
                     )}
@@ -779,7 +1079,9 @@ const AddTransactionContent = ({
             }`}
           >
             <Text className="text-white font-outfit-bold font-bold text-[15px] tracking-wide">
-              {editingTransaction ? (
+              {isSaving ? (
+                'Menyimpan...'
+              ) : editingTransaction ? (
                 'Perbarui Transaksi'
               ) : isTransfer ? (
                 hasInsufficientWallets
@@ -809,6 +1111,7 @@ export const AddTransactionModal = ({
   preselectedCategoryId = null,
 }) => {
   const { editingTransaction, setEditingTransaction } = useAppStore();
+  const reduceMotion = useReduceMotion();
 
   if (!visible) return null;
 
@@ -821,7 +1124,7 @@ export const AddTransactionModal = ({
     <Modal
       visible={visible}
       transparent
-      animationType="slide"
+      animationType={reduceMotion ? 'fade' : 'slide'}
       onRequestClose={handleClose}
     >
       <AddTransactionContent

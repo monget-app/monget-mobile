@@ -16,6 +16,7 @@ import {
   getPeriodRange,
   getPeriodRangeByYearMonth,
 } from '../../utils';
+import { useReduceMotion } from '../../hooks';
 import { colors } from '../../theme/colors';
 
 const MONTH_ROWS = [
@@ -100,7 +101,7 @@ const PeriodPickerContent = ({
                   </Text>
                 )}
                 {cycleStartDay > 1 && (
-                  <Text className="font-inter text-[11px] text-brand dark:text-emerald-400 mt-1">
+                  <Text className="font-numeric text-[11px] text-brand dark:text-emerald-400 mt-1">
                     Mengikuti siklus mulai Tgl {cycleStartDay} setiap bulan
                   </Text>
                 )}
@@ -156,7 +157,7 @@ const PeriodPickerContent = ({
                     >
                       Semua Periode
                     </Text>
-                    <Text className="font-inter text-[11px] text-slate-400">
+                    <Text className="font-numeric text-[11px] text-slate-400">
                       {totalCount > 0
                         ? `${totalCount} total transaksi`
                         : 'Seluruh riwayat transaksi'}
@@ -186,10 +187,10 @@ const PeriodPickerContent = ({
               </TouchableOpacity>
 
               <View className="items-center">
-                <Text className="font-inter-bold text-[15px] font-bold text-slate-900 dark:text-slate-50">
+                <Text className="font-numeric-bold text-[15px] font-bold text-slate-900 dark:text-slate-50">
                   {displayYear}
                 </Text>
-                <Text className="font-inter text-[11px] text-slate-400">
+                <Text className="font-numeric text-[11px] text-slate-400">
                   {yearTotalCount > 0
                     ? `${yearTotalCount} transaksi`
                     : 'Belum ada transaksi'}
@@ -250,7 +251,7 @@ const PeriodPickerContent = ({
                           isSelected
                             ? 'bg-brand border-brand'
                             : isActiveCycle
-                            ? 'bg-emerald-50/45 dark:bg-emerald-950/40 border-[#059669]/65 dark:border-emerald-500/70 active:bg-emerald-50 dark:active:bg-emerald-950/60'
+                            ? 'bg-emerald-50/45 dark:bg-emerald-950/40 border-primary/65 dark:border-emerald-500/70 active:bg-emerald-50 dark:active:bg-emerald-950/60'
                             : count > 0
                             ? 'bg-white dark:bg-slate-800 border-slate-200/90 dark:border-slate-700 active:bg-slate-50 dark:active:bg-slate-700'
                             : 'bg-slate-50/70 dark:bg-slate-800/40 border-slate-200/60 dark:border-slate-800 active:bg-slate-100 dark:active:bg-slate-800'
@@ -259,7 +260,7 @@ const PeriodPickerContent = ({
                         {isActiveCycle && (
                           <View
                             className={`w-1.5 h-1.5 rounded-full absolute top-2 right-2 ${
-                              isSelected ? 'bg-emerald-200' : 'bg-[#059669]'
+                              isSelected ? 'bg-emerald-200' : 'bg-primary'
                             }`}
                           />
                         )}
@@ -278,11 +279,11 @@ const PeriodPickerContent = ({
                         {Boolean(rangeSubText) && (
                           <Text
                             numberOfLines={1}
-                            className={`font-inter text-[11px] mt-0.5 ${
+                            className={`font-numeric text-[11px] mt-0.5 ${
                               isSelected
                                 ? 'text-emerald-100'
                                 : isActiveCycle
-                                ? 'text-[#047857] dark:text-emerald-300'
+                                ? 'text-primary-dark dark:text-emerald-300'
                                 : count > 0
                                 ? 'text-slate-500 dark:text-slate-400'
                                 : 'text-slate-400 dark:text-slate-500'
@@ -294,10 +295,10 @@ const PeriodPickerContent = ({
                         {(count > 0 || isActiveCycle) && (
                           <Text
                             numberOfLines={1}
-                            className={`font-inter text-[11px] mt-0.5 ${
+                            className={`font-numeric text-[11px] mt-0.5 ${
                               isSelected
                                 ? 'text-emerald-200 font-semibold'
-                                : 'text-[#059669] dark:text-emerald-400 font-medium'
+                                : 'text-primary dark:text-emerald-400 font-medium'
                             }`}
                           >
                             {count > 0 ? `${count} catatan` : 'Periode aktif'}
@@ -336,6 +337,7 @@ export const PeriodPickerBottomSheet = ({
   onSelectPeriod,
   onClose,
 }) => {
+  const reduceMotion = useReduceMotion();
   if (!visible) return null;
 
   const currentYear = new Date().getFullYear();
@@ -346,7 +348,7 @@ export const PeriodPickerBottomSheet = ({
     <Modal
       visible={visible}
       transparent
-      animationType="slide"
+      animationType={reduceMotion ? 'fade' : 'slide'}
       onRequestClose={onClose}
     >
       <PeriodPickerContent

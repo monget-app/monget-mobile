@@ -7,22 +7,15 @@ export const FinancialSettingsCard = ({ onItemPress }) => {
   const items = [
     {
       id: 'dompet',
-      icon: 'folder-outline',
+      icon: 'wallet-outline',
       title: 'Kelola Dompet',
       subtitle: 'Atur tempat kamu menyimpan uang',
     },
     {
       id: 'kategori',
-      icon: 'folder-open-outline',
+      icon: 'grid-outline',
       title: 'Kategori & Budget',
       subtitle: 'Atur kategori & batas budget bulanan',
-    },
-    {
-      id: 'investasi',
-      icon: 'business-outline',
-      title: 'Kelola Investasi',
-      subtitle: 'Reksadana, Crypto, & Emas Fisik',
-      badge: 'Segera',
     },
     {
       id: 'target',
@@ -34,21 +27,16 @@ export const FinancialSettingsCard = ({ onItemPress }) => {
       id: 'ekspor',
       icon: 'download-outline',
       title: 'Ekspor Laporan',
-      subtitle: 'Format spreadsheet CSV & PDF ringkas',
+      subtitle: 'Unduh laporan format CSV & PDF',
     },
   ];
 
   return (
     <View className="mb-5">
       {/* Section Header */}
-      <View className="flex-row items-center justify-between mb-2 px-1">
-        <Text className="text-[11px] font-outfit-bold font-bold text-slate-400 tracking-wider uppercase">
-          Pengaturan Finansial
-        </Text>
-        <Text className="text-[11px] font-outfit-bold font-bold text-brand">
-          Menu Utama
-        </Text>
-      </View>
+      <Text className="text-[11px] font-outfit-bold font-bold text-slate-400 tracking-wider uppercase mb-2 px-1">
+        Pengaturan Finansial
+      </Text>
 
       {/* Card Wrapper */}
       <View className="bg-white dark:bg-slate-900 rounded-[24px] px-4 py-1.5 border border-slate-100 dark:border-slate-800 shadow-sm">
