@@ -144,38 +144,6 @@ export const seedInitialData = async (db) => {
         ('${generateUUID()}', 'Pendapatan Lain', 'income', 1, 1, '${now}');
       `);
       console.log('[SQLite Seed] Berhasil membuat kategori default: Pengeluaran & Pemasukan');
-    } else {
-      // Pastikan kategori standar tambahan sudah ada
-      const hasTransport = await db.getFirstAsync(
-        "SELECT id FROM categories WHERE name = 'Transport' LIMIT 1;"
-      );
-      if (!hasTransport) {
-        const extraDefaults = [
-          { name: 'Transport', type: 'expense' },
-          { name: 'Tagihan', type: 'expense' },
-          { name: 'Belanja', type: 'expense' },
-          { name: 'Kopi & Jajan', type: 'expense' },
-          { name: 'Hiburan', type: 'expense' },
-          { name: 'Kesehatan', type: 'expense' },
-          { name: 'Gaji', type: 'income' },
-          { name: 'Freelance', type: 'income' },
-          { name: 'Bonus', type: 'income' },
-          { name: 'Investasi', type: 'income' },
-          { name: 'Pendapatan Lain', type: 'income' },
-        ];
-        for (const cat of extraDefaults) {
-          const exist = await db.getFirstAsync(
-            'SELECT id FROM categories WHERE LOWER(name) = ? LIMIT 1;',
-            [cat.name.toLowerCase()]
-          );
-          if (!exist) {
-            const id = generateUUID();
-            await db.execAsync(
-              `INSERT INTO categories (id, name, type, is_active, is_synced, created_at) VALUES ('${id}', '${cat.name.replace(/'/g, "''")}', '${cat.type}', 1, 1, '${now}');`
-            );
-          }
-        }
-      }
     }
   } catch (seedError) {
     console.error('[SQLite Seed] Terjadi kesalahan saat seeding data:', seedError);
