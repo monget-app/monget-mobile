@@ -12,8 +12,10 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useColorScheme } from 'nativewind';
+import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../../store';
 import { useReduceMotion } from '../../hooks';
+import { colors } from '../../theme/colors';
 import { formatInputRupiah, normalizeCycleStartDay, showAlert } from '../../utils';
 import { CycleStartBottomSheet } from '../profile/CycleStartBottomSheet';
 
@@ -28,7 +30,14 @@ const CategoryFormContent = ({
   onClose,
   onSuccess,
 }) => {
-  const { categories, preferences, addCategory, editCategory } = useAppStore();
+  const { categories, preferences, addCategory, editCategory } = useAppStore(
+    useShallow((state) => ({
+      categories: state.categories,
+      preferences: state.preferences,
+      addCategory: state.addCategory,
+      editCategory: state.editCategory,
+    }))
+  );
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
   const isEdit = mode === 'edit' && Boolean(category);
@@ -254,7 +263,7 @@ const CategoryFormContent = ({
                   isEdit ? 'Nama Kategori' : 'Contoh: Belanja, Bensin, Freelance...'
                 }
                 placeholderTextColor="#94A3B8"
-                selectionColor={isDark ? '#34D399' : '#006A4E'}
+                selectionColor={isDark ? '#34D399' : colors.brand}
                 onFocus={() => setIsNameFocused(true)}
                 onBlur={() => setIsNameFocused(false)}
                 className="flex-1 font-outfit-medium text-[14px] font-medium text-slate-900 dark:text-slate-50 p-0"
@@ -288,7 +297,7 @@ const CategoryFormContent = ({
                   onChangeText={handleBudgetChange}
                   placeholder="0"
                   placeholderTextColor="#94A3B8"
-                  selectionColor={isDark ? '#34D399' : '#006A4E'}
+                  selectionColor={isDark ? '#34D399' : colors.brand}
                   keyboardType="numeric"
                   onFocus={() => setIsBudgetFocused(true)}
                   onBlur={() => setIsBudgetFocused(false)}

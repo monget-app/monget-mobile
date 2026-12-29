@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useColorScheme } from 'nativewind';
+import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../../store';
 import { useReduceMotion } from '../../hooks';
 import { formatInputRupiah, formatRupiah } from '../../utils';
@@ -37,7 +38,15 @@ const GoalFundContent = ({ goal, onClose, onEdit, onSuccess }) => {
     setGoalFundPref,
     mutateGoalFunds,
     showToast,
-  } = useAppStore();
+  } = useAppStore(
+    useShallow((state) => ({
+      wallets: state.wallets,
+      goalFundPref: state.goalFundPref,
+      setGoalFundPref: state.setGoalFundPref,
+      mutateGoalFunds: state.mutateGoalFunds,
+      showToast: state.showToast,
+    }))
+  );
 
   const collected = Number(goal?.collectedAmount) || 0;
   const targetAmount = Number(goal?.targetAmount) || 0;

@@ -2,9 +2,7 @@ import React, { useMemo } from 'react';
 import {
   View,
   Text,
-  Modal,
   TouchableOpacity,
-  TouchableWithoutFeedback,
   ScrollView,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -17,9 +15,9 @@ import {
   getPeriodRange,
   normalizeCycleStartDay,
 } from '../../utils';
+import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../../store';
-import { useReduceMotion } from '../../hooks';
-import { EmptyState } from '../common';
+import { EmptyState, BottomSheetModal } from '../common';
 import { colors } from '../../theme/colors';
 
 /**
@@ -40,10 +38,14 @@ export const BudgetDetailBottomSheet = ({
   onSelectTransaction,
   onChangeCycle,
 }) => {
-  const { riwayatTransaksi, preferences } = useAppStore();
+  const { riwayatTransaksi, preferences } = useAppStore(
+    useShallow((state) => ({
+      riwayatTransaksi: state.riwayatTransaksi,
+      preferences: state.preferences,
+    }))
+  );
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
-  const reduceMotion = useReduceMotion();
   const cycleStartDay = normalizeCycleStartDay(preferences?.cycleStartDay);
 
   const range = getPeriodRange(cycleStartDay, 0);
@@ -144,19 +146,11 @@ export const BudgetDetailBottomSheet = ({
   const displayTransactions = transactions.slice(0, 5);
 
   return (
-    <Modal
+    <BottomSheetModal
       visible={visible}
-      transparent
-      animationType={reduceMotion ? 'fade' : 'slide'}
-      onRequestClose={onClose}
+      onClose={onClose}
+      sheetClassName="max-h-[90%]"
     >
-      <TouchableWithoutFeedback onPress={onClose}>
-        <View className="flex-1 bg-slate-900/50 justify-end">
-          <TouchableWithoutFeedback>
-            <View className="bg-white dark:bg-slate-900 border-t border-transparent dark:border-slate-800 rounded-t-[32px] px-5 pt-3 pb-8 shadow-2xl max-h-[90%]">
-              {/* 1. Drag Handle Pill Indicator */}
-              <View className="w-12 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full self-center mb-3" />
-
               {/* 2. Header: Nama Kategori + Subtitle + Action Buttons */}
               <View className="flex-row items-center justify-between pb-3.5 mb-3 border-b border-slate-100 dark:border-slate-800">
                 <View className="flex-1 mr-2">
@@ -373,11 +367,7 @@ export const BudgetDetailBottomSheet = ({
                   </Text>
                 </TouchableOpacity>
               </ScrollView>
-            </View>
-          </TouchableWithoutFeedback>
-        </View>
-      </TouchableWithoutFeedback>
-    </Modal>
+    </BottomSheetModal>
   );
 };
 

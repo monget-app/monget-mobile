@@ -16,11 +16,11 @@ import { useColorScheme } from 'nativewind';
 import {
   EXPENSE_CATEGORIES,
   INCOME_CATEGORIES,
-  DEFAULT_TRANSFER_WALLETS,
   QUICK_INCREMENT_CHIPS,
   QUICK_INCREMENT_CHIPS_TRANSFER,
 } from '../../constants';
 import { insertTransaction, SYSTEM_CATEGORY_NAMES } from '../../database';
+import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../../store';
 import { useReduceMotion, useAdaptiveLayout } from '../../hooks';
 import { colors } from '../../theme/colors';
@@ -74,7 +74,17 @@ const AddTransactionContent = ({
     setEditingTransaction,
     updateTransaction,
     showToast,
-  } = useAppStore();
+  } = useAppStore(
+    useShallow((state) => ({
+      wallets: state.wallets,
+      categories: state.categories,
+      refreshHomeData: state.refreshHomeData,
+      editingTransaction: state.editingTransaction,
+      setEditingTransaction: state.setEditingTransaction,
+      updateTransaction: state.updateTransaction,
+      showToast: state.showToast,
+    }))
+  );
 
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
@@ -84,7 +94,7 @@ const AddTransactionContent = ({
   const availableWallets =
     wallets && wallets.length > 0
       ? wallets.map((w) => ({ id: w.id, label: w.name }))
-      : DEFAULT_TRANSFER_WALLETS;
+      : [];
 
   // 1. Inisialisasi State Inti Langsung dari editingTransaction (jika dalam mode edit)
   const [amount, setAmount] = useState(
@@ -100,7 +110,7 @@ const AddTransactionContent = ({
     (editingTransaction?.wallet_id &&
       availableWallets.find((w) => w.id === editingTransaction.wallet_id)) ||
     availableWallets[0] ||
-    DEFAULT_TRANSFER_WALLETS[0];
+    null;
   const [selectedWallet, setSelectedWallet] = useState(initialWallet);
 
   const initialFromWallet =
@@ -108,15 +118,15 @@ const AddTransactionContent = ({
       editingTransaction?.wallet_id &&
       availableWallets.find((w) => w.id === editingTransaction.wallet_id)) ||
     availableWallets[0] ||
-    DEFAULT_TRANSFER_WALLETS[0];
+    null;
   const [fromWallet, setFromWallet] = useState(initialFromWallet);
 
   const initialToWallet =
     (editingTransaction?.to_wallet_id &&
       availableWallets.find((w) => w.id === editingTransaction.to_wallet_id)) ||
-    availableWallets.find((w) => w.id !== initialFromWallet.id) ||
+    availableWallets.find((w) => w.id !== initialFromWallet?.id) ||
     availableWallets[1] ||
-    DEFAULT_TRANSFER_WALLETS[1];
+    null;
   const [toWallet, setToWallet] = useState(initialToWallet);
 
   const targetCatId = editingTransaction?.category_id || preselectedCategoryId;
@@ -164,17 +174,17 @@ const AddTransactionContent = ({
   const currentSelectedWallet =
     availableWallets.find((w) => w.id === selectedWallet?.id) ||
     availableWallets[0] ||
-    DEFAULT_TRANSFER_WALLETS[0];
+    null;
   const currentFromWallet =
     availableWallets.find((w) => w.id === fromWallet?.id) ||
     availableWallets[0] ||
-    DEFAULT_TRANSFER_WALLETS[0];
+    null;
   const currentToWallet =
     availableWallets.find((w) => w.id === toWallet?.id) ||
-    availableWallets.find((w) => w.id !== currentFromWallet.id) ||
+    availableWallets.find((w) => w.id !== currentFromWallet?.id) ||
     availableWallets[1] ||
     availableWallets[0] ||
-    DEFAULT_TRANSFER_WALLETS[1];
+    null;
 
   // Status validasi mode transfer & dompet
   const isTransfer = transactionType === 'transfer';
@@ -314,6 +324,11 @@ const AddTransactionContent = ({
       return;
     }
 
+    if (!isTransfer && !currentSelectedWallet) {
+      notifyUser('Dompet Belum Dipilih', 'Silakan tambah dompet terlebih dahulu.', 'error');
+      return;
+    }
+
     if (isTransfer) {
       if (!currentFromWallet || !currentToWallet) {
         notifyUser('Peringatan', 'Silakan pilih dompet asal dan dompet tujuan.', 'error');
@@ -332,9 +347,9 @@ const AddTransactionContent = ({
     const payload = {
       type: transactionType,
       amount: numericAmount,
-      wallet_id: transactionType === 'transfer' ? currentFromWallet.id : currentSelectedWallet.id,
+      wallet_id: transactionType === 'transfer' ? currentFromWallet?.id : currentSelectedWallet?.id,
       category_id: transactionType === 'transfer' ? null : currentSelectedCategory?.id,
-      to_wallet_id: transactionType === 'transfer' ? currentToWallet.id : null,
+      to_wallet_id: transactionType === 'transfer' ? currentToWallet?.id : null,
       wallet: currentSelectedWallet,
       category: currentSelectedCategory,
       fromWallet: transactionType === 'transfer' ? currentFromWallet : null,
@@ -529,7 +544,7 @@ const AddTransactionContent = ({
                     <View className="flex-1 mr-1">
                       <Text className="text-[11px] font-outfit text-slate-400">Dari</Text>
                       <Text className="text-[12px] font-outfit-semibold text-slate-800 dark:text-slate-100 font-bold" numberOfLines={1}>
-                        {currentFromWallet.label}
+                        {currentFromWallet?.label || 'Pilih Dompet'}
                       </Text>
                     </View>
                     <Ionicons
@@ -560,7 +575,7 @@ const AddTransactionContent = ({
                     <View className="flex-1 mr-1">
                       <Text className="text-[11px] font-outfit text-slate-400">Ke</Text>
                       <Text className="text-[12px] font-outfit-semibold text-slate-800 dark:text-slate-100 font-bold" numberOfLines={1}>
-                        {currentToWallet.label}
+                        {currentToWallet?.label || 'Pilih Dompet'}
                       </Text>
                     </View>
                     <Ionicons
@@ -602,7 +617,7 @@ const AddTransactionContent = ({
                   className="flex-row items-center bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 px-3.5 py-2 rounded-2xl"
                 >
                   <Text className="text-[12px] font-outfit-medium text-slate-700 dark:text-slate-200 mr-1.5">
-                    {currentSelectedWallet.label}
+                    {currentSelectedWallet?.label || 'Belum Ada Dompet'}
                   </Text>
                   <Ionicons
                     name={activeDropdown === 'wallet-source' ? 'chevron-up' : 'chevron-down'}
@@ -689,16 +704,16 @@ const AddTransactionContent = ({
                     {availableWallets.map((w) => {
                       const isSelected =
                         activeDropdown === 'wallet-from'
-                          ? currentFromWallet.id === w.id
+                          ? currentFromWallet?.id === w.id
                           : activeDropdown === 'wallet-to'
-                          ? currentToWallet.id === w.id
-                          : currentSelectedWallet.id === w.id;
+                          ? currentToWallet?.id === w.id
+                          : currentSelectedWallet?.id === w.id;
 
                       const isOppositeWallet =
                         activeDropdown === 'wallet-from'
-                          ? currentToWallet.id === w.id
+                          ? currentToWallet?.id === w.id
                           : activeDropdown === 'wallet-to'
-                          ? currentFromWallet.id === w.id
+                          ? currentFromWallet?.id === w.id
                           : false;
 
                       return (
@@ -1007,7 +1022,7 @@ const AddTransactionContent = ({
                   : 'Catatan pengeluaran (cth. Nasi Padang, Kopi susu)...'
               }
               placeholderTextColor="#94A3B8"
-              selectionColor={isDark ? '#34D399' : '#006A4E'}
+              selectionColor={isDark ? '#34D399' : colors.brand}
               style={Platform.OS === 'web' ? { outlineStyle: 'none' } : undefined}
               className="flex-1 text-[13px] font-outfit text-slate-800 dark:text-slate-100 ml-2 py-0"
             />
@@ -1110,7 +1125,12 @@ export const AddTransactionModal = ({
   onSubmit,
   preselectedCategoryId = null,
 }) => {
-  const { editingTransaction, setEditingTransaction } = useAppStore();
+  const { editingTransaction, setEditingTransaction } = useAppStore(
+    useShallow((state) => ({
+      editingTransaction: state.editingTransaction,
+      setEditingTransaction: state.setEditingTransaction,
+    }))
+  );
   const reduceMotion = useReduceMotion();
 
   if (!visible) return null;

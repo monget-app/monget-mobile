@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { CLOUD_SYNC_ENABLED } from '../../constants';
 
 /**
  * Filter Tabs untuk Layar Riwayat (HistoryFilterTabs)
@@ -19,7 +20,7 @@ export const HistoryFilterTabs = ({
     { id: 'transfer', label: 'Transfer', count: counts.transfer, icon: 'swap-horizontal' },
   ];
 
-  if (counts.offline > 0) {
+  if (CLOUD_SYNC_ENABLED && counts.offline > 0) {
     filters.push({
       id: 'offline',
       label: 'Perlu Sinkron',

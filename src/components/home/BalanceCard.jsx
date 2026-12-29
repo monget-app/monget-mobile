@@ -5,7 +5,7 @@ import { formatCompactRupiah } from '../../utils';
 import { colors } from '../../theme/colors';
 
 export const BalanceCard = ({
-  amount = 'Rp 3.250.000',
+  amount = 'Rp 0',
   isBalanceHidden = false,
   onToggleBalance,
   periodLabel = '',

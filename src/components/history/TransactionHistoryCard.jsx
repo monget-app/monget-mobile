@@ -4,9 +4,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../../theme/colors';
 
 export const TransactionHistoryCard = React.memo(({
-  title = 'Jajan Lawson',
-  category = 'Makan & Minum',
-  amount = '-Rp 45.000',
+  title = '',
+  category = '',
+  amount = 'Rp 0',
   isExpense = true,
   isTransfer = false,
   isSynced = true,

@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { colors } from '../../theme/colors';
+import { CLOUD_SYNC_ENABLED } from '../../constants';
 
 const WeightlifterIcon = ({ size = 18, color = '#A7F3D0', style }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" style={style}>
@@ -91,7 +92,14 @@ export const ProfileHeroCard = ({
           </View>
 
           <View className="flex-row items-center mt-0.5">
-            {isLoggedIn ? (
+            {!CLOUD_SYNC_ENABLED ? (
+              <>
+                <View className="w-2 h-2 rounded-full mr-1.5 bg-emerald-400" />
+                <Text className="text-xs font-outfit text-emerald-100/90">
+                  Data tersimpan lokal di perangkat
+                </Text>
+              </>
+            ) : isLoggedIn ? (
               <Text className="text-xs font-outfit text-emerald-100/90">
                 {email || 'sipalinghemat@gmail.com'}
               </Text>
@@ -108,7 +116,7 @@ export const ProfileHeroCard = ({
       </View>
 
       {/* 2. Middle Stats (Streak & Budget Discipline) */}
-      <View className="flex-row items-center justify-between mb-3.5">
+      <View className={`flex-row items-center justify-between ${CLOUD_SYNC_ENABLED ? 'mb-3.5' : ''}`}>
         {/* Streak Catat Box */}
         <View className="bg-black/15 rounded-2xl p-3 flex-1 mr-2.5 border border-white/10">
           <Text className="text-[11px] font-outfit text-emerald-200/80 mb-1">
@@ -136,7 +144,8 @@ export const ProfileHeroCard = ({
         </View>
       </View>
 
-      {/* 3. Bottom Cloud Backup Prompt Banner */}
+      {/* 3. Bottom Cloud Backup Prompt Banner (disembunyikan di v1.0.0 sampai backend siap) */}
+      {CLOUD_SYNC_ENABLED && (
       <TouchableOpacity
         activeOpacity={0.9}
         onPress={onLoginSyncPress}
@@ -217,6 +226,7 @@ export const ProfileHeroCard = ({
           </>
         )}
       </TouchableOpacity>
+      )}
     </View>
   );
 };

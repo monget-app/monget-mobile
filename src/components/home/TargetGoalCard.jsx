@@ -6,10 +6,10 @@ import { useReduceMotion } from '../../hooks';
 import { colors } from '../../theme/colors';
 
 export const TargetGoalCard = ({
-  title = 'DP Rumah Tangerang',
-  percentage = 15,
-  collectedAmount = 'Rp 15.000.000',
-  targetAmount = 'Rp 100.000.000',
+  title = '',
+  percentage = 0,
+  collectedAmount = 'Rp 0',
+  targetAmount = 'Rp 0',
   onPress,
   className = '',
 }) => {

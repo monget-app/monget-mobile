@@ -5,12 +5,13 @@ import { useColorScheme } from 'nativewind';
 import { useAppStore } from '../../store';
 import { useShallow } from 'zustand/react/shallow';
 import { computeNotifications } from '../../utils';
+import { NOTIFICATIONS_INBOX_ENABLED } from '../../constants';
 
 /**
  * Tombol Lonceng Notifikasi dengan Dot Merah Real-time
  * Dot merah otomatis menyala jika ada notifikasi belum dibaca.
  */
-export const NotificationBellButton = ({ onPress }) => {
+const NotificationBellButtonContent = ({ onPress }) => {
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
   const {
@@ -71,6 +72,11 @@ export const NotificationBellButton = ({ onPress }) => {
       )}
     </TouchableOpacity>
   );
+};
+
+export const NotificationBellButton = (props) => {
+  if (!NOTIFICATIONS_INBOX_ENABLED) return null;
+  return <NotificationBellButtonContent {...props} />;
 };
 
 export default NotificationBellButton;

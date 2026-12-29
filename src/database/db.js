@@ -91,22 +91,18 @@ export const seedInitialData = async (db) => {
   try {
     const now = new Date().toISOString();
 
-    // 1. Cek & Seed Wallets (Jika COUNT = 0)
+    // 1. Cek & Seed Wallets (Jika COUNT = 0): 1 dompet awal 'Tunai' bersaldo Rp 0
     const walletCountRow = await db.getFirstAsync(
       'SELECT COUNT(*) as count FROM wallets;'
     );
     if (walletCountRow && walletCountRow.count === 0) {
       const defaultWalletId = generateUUID();
-      const bcaWalletId = generateUUID();
-      const ovoWalletId = generateUUID();
 
       await db.execAsync(`
         INSERT INTO wallets (id, name, balance, color_hex, is_active, is_synced, created_at) VALUES 
-        ('${defaultWalletId}', 'Dompet Utama', 0, '${WALLET_THEMES[0]}', 1, 1, '${now}'),
-        ('${bcaWalletId}', 'BCA', 0, '${WALLET_THEMES[1]}', 1, 1, '${now}'),
-        ('${ovoWalletId}', 'OVO', 0, '${WALLET_THEMES[2]}', 1, 1, '${now}');
+        ('${defaultWalletId}', 'Tunai', 0, '${WALLET_THEMES[0]}', 1, 1, '${now}');
       `);
-      console.log('[SQLite Seed] Berhasil membuat dompet default: Dompet Utama, BCA, OVO');
+      console.log('[SQLite Seed] Berhasil membuat dompet awal: Tunai');
     } else {
       // Backfill kolom color_hex jika ada dompet yang masih belum memiliki warna (misal dari versi sebelumnya)
       try {
@@ -180,38 +176,6 @@ export const seedInitialData = async (db) => {
           }
         }
       }
-
-      // Pastikan kategori default memiliki budget bulanan awal jika belum diatur sama sekali
-      try {
-        const budgetCount = await db.getFirstAsync(
-          'SELECT COUNT(*) as count FROM categories WHERE monthly_budget > 0 AND is_active = 1;'
-        );
-        if (!budgetCount || Number(budgetCount.count) === 0) {
-          await db.execAsync(`
-            UPDATE categories SET monthly_budget = 1500000 WHERE LOWER(name) = 'makan';
-            UPDATE categories SET monthly_budget = 500000 WHERE LOWER(name) = 'transport';
-          `);
-        }
-      } catch (bErr) {
-        console.warn('[SQLite Seed] Gagal setup default monthly_budget:', bErr);
-      }
-    }
-
-    // 3. Cek & Seed Target Masa Depan (Goals) jika COUNT = 0
-    try {
-      const goalsCountRow = await db.getFirstAsync(
-        'SELECT COUNT(*) as count FROM goals;'
-      );
-      if (!goalsCountRow || Number(goalsCountRow.count) === 0) {
-        await db.execAsync(`
-          INSERT INTO goals (id, name, target_amount, collected_amount, target_year, is_active, is_synced, created_at) VALUES
-          ('${generateUUID()}', 'DP Rumah Tangerang', 100000000, 15000000, NULL, 1, 1, '2026-01-10T09:00:00.000Z'),
-          ('${generateUUID()}', 'Dana Nikah 2036', 100000000, 5000000, '2036', 1, 1, '2026-02-10T09:00:00.000Z');
-        `);
-        console.log('[SQLite Seed] Berhasil membuat target masa depan default');
-      }
-    } catch (gErr) {
-      console.warn('[SQLite Seed] Gagal setup default goals:', gErr);
     }
   } catch (seedError) {
     console.error('[SQLite Seed] Terjadi kesalahan saat seeding data:', seedError);

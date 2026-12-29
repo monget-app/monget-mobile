@@ -4,6 +4,7 @@ import {
   normalizeCycleStartDay,
 } from './period';
 import { colors } from '../theme/colors';
+import { CLOUD_SYNC_ENABLED } from '../constants';
 
 /**
  * Helper untuk menghitung notifikasi lokal (computed alerts) berbasis data SQLite
@@ -66,8 +67,8 @@ export const computeNotifications = ({
     });
   }
 
-  // 2. Notifikasi Sinkronisasi Cloud (jika user login tapi ada antrean sync)
-  if (isLoggedIn && unsyncedCount > 0) {
+  // 2. Notifikasi Sinkronisasi Cloud (jika fitur aktif & user login tapi ada antrean sync)
+  if (CLOUD_SYNC_ENABLED && isLoggedIn && unsyncedCount > 0) {
     notifs.push({
       id: `sync_pending_${unsyncedCount}`,
       type: 'sync',

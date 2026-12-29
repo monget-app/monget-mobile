@@ -12,11 +12,12 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useColorScheme } from 'nativewind';
+import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../../store';
 import { useAdaptiveLayout, useReduceMotion } from '../../hooks';
 import { formatRupiah } from '../../utils';
 import { SubScreenHeader } from '../ui';
-import { EmptyState, InfoModal } from '../common';
+import { EmptyState, InfoModal, ConfirmDialog } from '../common';
 import { AddWalletBottomSheet } from './AddWalletBottomSheet';
 import { EditWalletBottomSheet } from './EditWalletBottomSheet';
 import { colors } from '../../theme/colors';
@@ -38,7 +39,16 @@ import { colors } from '../../theme/colors';
  *   b) Hapus & catat penarikan (tercatat di riwayat sebagai Penutupan Dompet).
  */
 export const ManageWalletsModal = ({ visible = true, onClose, asScreen = false }) => {
-  const { wallets, fetchWallets, deleteWallet, isBalanceHidden, showToast } = useAppStore();
+  const { wallets, fetchWallets, deleteWallet, isBalanceHidden, showToast } =
+    useAppStore(
+      useShallow((state) => ({
+        wallets: state.wallets,
+        fetchWallets: state.fetchWallets,
+        deleteWallet: state.deleteWallet,
+        isBalanceHidden: state.isBalanceHidden,
+        showToast: state.showToast,
+      }))
+    );
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
   const { contentContainerStyle: adaptiveContainerStyle } = useAdaptiveLayout();
@@ -183,6 +193,10 @@ export const ManageWalletsModal = ({ visible = true, onClose, asScreen = false }
             data={wallets}
             keyExtractor={(item) => String(item.id)}
             showsVerticalScrollIndicator={false}
+            removeClippedSubviews={Platform.OS === 'android'}
+            initialNumToRender={10}
+            maxToRenderPerBatch={10}
+            windowSize={5}
             contentContainerStyle={[{ paddingBottom: 40 }, asScreen ? adaptiveContainerStyle : null]}
             refreshControl={
               <RefreshControl refreshing={isRefreshing} onRefresh={handleRefresh} />
@@ -299,56 +313,27 @@ export const ManageWalletsModal = ({ visible = true, onClose, asScreen = false }
         {/* ================================================================
             8. Modal Konfirmasi Hapus Dompet — Saldo = 0 (Sederhana)
             ================================================================ */}
-        <Modal
+        <ConfirmDialog
           visible={!!walletToDelete}
-          transparent
-          animationType="fade"
-          onRequestClose={() => !isDeleting && setWalletToDelete(null)}
-        >
-          <View className="flex-1 bg-slate-900/50 items-center justify-center px-6">
-            <View className="bg-white dark:bg-slate-900 w-full rounded-[28px] p-6 shadow-2xl border border-slate-100 dark:border-slate-800 max-w-[360px]">
-              {/* Icon Warning Trash */}
-              <View className="w-14 h-14 rounded-2xl bg-rose-50 dark:bg-rose-950/60 border border-rose-100 dark:border-rose-800 items-center justify-center mb-4 self-center">
-                <Ionicons name="trash" size={26} color={isDark ? '#FB7185' : '#E11D48'} />
-              </View>
-
-              {/* Title & Short Informative Message */}
-              <Text className="font-outfit-bold text-[18px] font-bold text-slate-900 dark:text-slate-50 text-center mb-2">
-                Hapus Dompet?
-              </Text>
-              <Text className="font-outfit text-[13px] text-slate-500 dark:text-slate-400 text-center leading-relaxed mb-6">
-                Dompet <Text className="font-outfit-bold font-bold text-slate-800 dark:text-slate-100">{`"${walletToDelete?.name}"`}</Text> akan dihapus. Riwayat transaksi lama tetap aman tersimpan.
-              </Text>
-
-              {/* Action Buttons */}
-              <View className="flex-row items-center gap-x-3">
-                <TouchableOpacity
-                  activeOpacity={0.7}
-                  disabled={isDeleting}
-                  onPress={() => setWalletToDelete(null)}
-                  className="flex-1 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 items-center justify-center active:bg-slate-200 dark:active:bg-slate-700"
-                >
-                  <Text className="font-outfit-semibold text-[14px] font-semibold text-slate-700 dark:text-slate-200">
-                    Batal
-                  </Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  activeOpacity={0.85}
-                  disabled={isDeleting}
-                  onPress={handleConfirmDelete}
-                  className={`flex-1 py-3 rounded-2xl items-center justify-center ${
-                    isDeleting ? 'bg-rose-400' : 'bg-danger-dark active:bg-rose-700'
-                  }`}
-                >
-                  <Text className="font-outfit-bold text-[14px] font-semibold text-white">
-                    {isDeleting ? 'Menghapus...' : 'Ya, Hapus'}
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-          </View>
-        </Modal>
+          onClose={() => setWalletToDelete(null)}
+          onConfirm={handleConfirmDelete}
+          variant="danger"
+          icon="trash"
+          title="Hapus Dompet?"
+          message={
+            <>
+              Dompet{' '}
+              <Text className="font-outfit-bold font-bold text-slate-800 dark:text-slate-100">
+                {`"${walletToDelete?.name}"`}
+              </Text>{' '}
+              akan dihapus. Riwayat transaksi lama tetap aman tersimpan.
+            </>
+          }
+          confirmLabel="Ya, Hapus"
+          cancelLabel="Batal"
+          isLoading={isDeleting}
+          loadingLabel="Menghapus..."
+        />
 
         {/* ================================================================
             9. Modal Hapus Dompet — Saldo > 0 (Pilihan Transfer / Penutupan)
@@ -521,37 +506,24 @@ export const ManageWalletsModal = ({ visible = true, onClose, asScreen = false }
         {/* ================================================================
             10. Modal Peringatan Minimal 1 Dompet Aktif
             ================================================================ */}
-        <Modal
+        <ConfirmDialog
           visible={cannotDeleteWarning}
-          transparent
-          animationType="fade"
-          onRequestClose={() => setCannotDeleteWarning(false)}
-        >
-          <View className="flex-1 bg-slate-900/50 items-center justify-center px-6">
-            <View className="bg-white dark:bg-slate-900 w-full rounded-[28px] p-6 shadow-2xl border border-slate-100 dark:border-slate-800 max-w-[360px]">
-              <View className="w-14 h-14 rounded-2xl bg-amber-50 dark:bg-amber-950/60 border border-amber-100 dark:border-amber-800 items-center justify-center mb-4 self-center">
-                <Ionicons name="alert-circle" size={28} color={isDark ? '#FBBF24' : '#D97706'} />
-              </View>
-
-              <Text className="font-outfit-bold text-[18px] font-bold text-slate-900 dark:text-slate-50 text-center mb-2">
-                Tidak Bisa Dihapus
-              </Text>
-              <Text className="font-outfit text-[13px] text-slate-500 dark:text-slate-400 text-center leading-relaxed mb-6">
-                Minimal harus ada <Text className="font-outfit-bold font-bold text-slate-800 dark:text-slate-100">1 dompet aktif</Text> di aplikasi untuk mencatat transaksi keuanganmu.
-              </Text>
-
-              <TouchableOpacity
-                activeOpacity={0.85}
-                onPress={() => setCannotDeleteWarning(false)}
-                className="w-full py-3 rounded-2xl bg-brand active:bg-brand-pressed items-center justify-center"
-              >
-                <Text className="font-outfit-bold text-[14px] font-semibold text-white">
-                  Mengerti
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </Modal>
+          onClose={() => setCannotDeleteWarning(false)}
+          variant="warning"
+          icon="alert-circle"
+          hideCancel
+          title="Tidak Bisa Dihapus"
+          message={
+            <>
+              Minimal harus ada{' '}
+              <Text className="font-outfit-bold font-bold text-slate-800 dark:text-slate-100">
+                1 dompet aktif
+              </Text>{' '}
+              di aplikasi untuk mencatat transaksi keuanganmu.
+            </>
+          }
+          confirmLabel="Mengerti"
+        />
 
         {/* 11. Modal Info (i): Tentang Kelola Dompet */}
         <InfoModal
