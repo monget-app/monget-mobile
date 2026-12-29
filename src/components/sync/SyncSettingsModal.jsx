@@ -12,6 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useColorScheme } from 'nativewind';
 import Svg, { Path } from 'react-native-svg';
 import { MonGetLogoIcon } from '../common/branding';
+import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../../store';
 import { useReduceMotion } from '../../hooks';
 import { colors } from '../../theme/colors';
@@ -86,7 +87,23 @@ export const SyncSettingsModal = ({ visible, onClose }) => {
     setSyncFrequency,
     triggerSync,
     showToast,
-  } = useAppStore();
+  } = useAppStore(
+    useShallow((state) => ({
+      isLoggedIn: state.isLoggedIn,
+      user: state.user,
+      syncFrequency: state.syncFrequency,
+      lastSyncTime: state.lastSyncTime,
+      isSyncing: state.isSyncing,
+      pendingSyncCount: state.pendingSyncCount,
+      pendingSyncStatus: state.pendingSyncStatus,
+      riwayatTransaksi: state.riwayatTransaksi,
+      loginUser: state.loginUser,
+      logoutUser: state.logoutUser,
+      setSyncFrequency: state.setSyncFrequency,
+      triggerSync: state.triggerSync,
+      showToast: state.showToast,
+    }))
+  );
 
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);

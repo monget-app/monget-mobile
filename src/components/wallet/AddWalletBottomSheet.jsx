@@ -12,12 +12,19 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useColorScheme } from 'nativewind';
+import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../../store';
 import { useReduceMotion } from '../../hooks';
+import { colors } from '../../theme/colors';
 import { formatInputRupiah, formatRupiah, showAlert } from '../../utils';
 
 export const AddWalletBottomSheet = ({ visible, onClose, onSuccess }) => {
-  const { wallets, addWallet } = useAppStore();
+  const { wallets, addWallet } = useAppStore(
+    useShallow((state) => ({
+      wallets: state.wallets,
+      addWallet: state.addWallet,
+    }))
+  );
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
   const reduceMotion = useReduceMotion();
@@ -165,7 +172,7 @@ export const AddWalletBottomSheet = ({ visible, onClose, onSuccess }) => {
                   onBlur={() => setIsInputFocused(false)}
                   placeholder="Contoh: BCA, Dompet Fisik, GoPay..."
                   placeholderTextColor="#94A3B8"
-                  selectionColor={isDark ? '#34D399' : '#006A4E'}
+                  selectionColor={isDark ? '#34D399' : colors.brand}
                   className="text-[14px] text-slate-900 dark:text-slate-50 font-outfit p-0"
                   style={Platform.OS === 'web' ? { outlineStyle: 'none' } : undefined}
                   autoFocus
@@ -195,7 +202,7 @@ export const AddWalletBottomSheet = ({ visible, onClose, onSuccess }) => {
                   placeholder="0"
                   placeholderTextColor="#94A3B8"
                   keyboardType="numeric"
-                  selectionColor={isDark ? '#34D399' : '#006A4E'}
+                  selectionColor={isDark ? '#34D399' : colors.brand}
                   className="text-[15px] font-numeric-bold font-bold text-slate-900 dark:text-slate-50 p-0 flex-1"
                   style={Platform.OS === 'web' ? { outlineStyle: 'none' } : undefined}
                 />

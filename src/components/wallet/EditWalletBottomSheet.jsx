@@ -12,8 +12,10 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useColorScheme } from 'nativewind';
+import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../../store';
 import { useReduceMotion } from '../../hooks';
+import { colors } from '../../theme/colors';
 import { formatInputRupiah, formatRupiah, showAlert } from '../../utils';
 
 /**
@@ -21,7 +23,12 @@ import { formatInputRupiah, formatRupiah, showAlert } from '../../utils';
  * Menghindari anti-pattern setState di useEffect dan memastikan state selalu sinkron saat form dibuka.
  */
 const EditWalletContent = ({ wallet, onClose, onSuccess }) => {
-  const { wallets, editWallet } = useAppStore();
+  const { wallets, editWallet } = useAppStore(
+    useShallow((state) => ({
+      wallets: state.wallets,
+      editWallet: state.editWallet,
+    }))
+  );
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
 
@@ -162,7 +169,7 @@ const EditWalletContent = ({ wallet, onClose, onSuccess }) => {
                 onBlur={() => setIsNameFocused(false)}
                 placeholder="Nama dompet..."
                 placeholderTextColor="#94A3B8"
-                selectionColor={isDark ? '#34D399' : '#006A4E'}
+                selectionColor={isDark ? '#34D399' : colors.brand}
                 className="text-[14px] text-slate-900 dark:text-slate-50 font-outfit p-0"
                 style={Platform.OS === 'web' ? { outlineStyle: 'none' } : undefined}
               />
@@ -196,7 +203,7 @@ const EditWalletContent = ({ wallet, onClose, onSuccess }) => {
                 placeholder="0"
                 placeholderTextColor="#94A3B8"
                 keyboardType="numeric"
-                selectionColor={isDark ? '#34D399' : '#006A4E'}
+                selectionColor={isDark ? '#34D399' : colors.brand}
                 className="text-[15px] font-numeric-bold font-bold text-slate-900 dark:text-slate-50 p-0 flex-1"
                 style={Platform.OS === 'web' ? { outlineStyle: 'none' } : undefined}
               />

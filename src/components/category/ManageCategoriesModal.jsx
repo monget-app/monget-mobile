@@ -6,10 +6,12 @@ import {
   TouchableOpacity,
   FlatList,
   RefreshControl,
+  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useColorScheme } from 'nativewind';
+import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../../store';
 import { useAdaptiveLayout, useReduceMotion } from '../../hooks';
 import {
@@ -19,7 +21,7 @@ import {
 } from '../../utils';
 import { SYSTEM_CATEGORY_NAMES } from '../../database';
 import { SubScreenHeader } from '../ui';
-import { EmptyState, InfoModal } from '../common';
+import { EmptyState, InfoModal, ConfirmDialog } from '../common';
 import { CycleStartBottomSheet } from '../profile/CycleStartBottomSheet';
 import { AddCategoryBottomSheet } from './AddCategoryBottomSheet';
 import { EditCategoryBottomSheet } from './EditCategoryBottomSheet';
@@ -41,7 +43,15 @@ export const ManageCategoriesModal = ({ visible = true, onClose, asScreen = fals
     fetchCategories,
     deleteCategory,
     refreshHomeData,
-  } = useAppStore();
+  } = useAppStore(
+    useShallow((state) => ({
+      categories: state.categories,
+      preferences: state.preferences,
+      fetchCategories: state.fetchCategories,
+      deleteCategory: state.deleteCategory,
+      refreshHomeData: state.refreshHomeData,
+    }))
+  );
 
   const [activeTab, setActiveTab] = useState('expense');
   const [isAddSheetVisible, setIsAddSheetVisible] = useState(false);
@@ -125,6 +135,10 @@ export const ManageCategoriesModal = ({ visible = true, onClose, asScreen = fals
           data={currentList}
           keyExtractor={(item) => String(item.id)}
           showsVerticalScrollIndicator={false}
+          removeClippedSubviews={Platform.OS === 'android'}
+          initialNumToRender={10}
+          maxToRenderPerBatch={10}
+          windowSize={5}
           contentContainerStyle={[{ paddingBottom: 40 }, asScreen ? adaptiveContainerStyle : null]}
           refreshControl={
             <RefreshControl
@@ -354,94 +368,37 @@ export const ManageCategoriesModal = ({ visible = true, onClose, asScreen = fals
         />
 
         {/* 5. Modal Peringatan: Tidak Bisa Hapus Kategori Terakhir */}
-        <Modal
+        <ConfirmDialog
           visible={cannotDeleteWarning}
-          transparent
-          animationType="fade"
-          onRequestClose={() => setCannotDeleteWarning(false)}
-        >
-          <View className="flex-1 bg-slate-900/55 items-center justify-center p-6">
-            <View className="bg-white dark:bg-slate-900 rounded-[24px] p-6 w-full max-w-[360px] items-center shadow-2xl border border-slate-100 dark:border-slate-800">
-              <View className="w-12 h-12 rounded-full bg-amber-50 dark:bg-amber-950/60 border border-amber-100 dark:border-amber-800 items-center justify-center mb-3.5">
-                <Ionicons name="warning" size={26} color={isDark ? '#FBBF24' : '#D97706'} />
-              </View>
-
-              <Text className="font-outfit-bold text-[17px] font-bold text-slate-900 dark:text-slate-50 text-center mb-1.5">
-                Tidak Bisa Menghapus
-              </Text>
-
-              <Text className="font-outfit text-[13px] text-slate-500 dark:text-slate-400 text-center leading-relaxed mb-5">
-                Kamu membutuhkan minimal 1 kategori{' '}
-                {activeTab === 'expense' ? 'pengeluaran' : 'pemasukan'} aktif.
-                Silakan tambahkan kategori lain terlebih dahulu jika ingin
-                menghapus kategori ini.
-              </Text>
-
-              <TouchableOpacity
-                onPress={() => setCannotDeleteWarning(false)}
-                activeOpacity={0.85}
-                className="bg-brand active:bg-brand-pressed py-3 px-6 rounded-xl w-full items-center"
-              >
-                <Text className="font-outfit-bold text-[14px] font-bold text-white">
-                  Saya Mengerti
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </Modal>
+          onClose={() => setCannotDeleteWarning(false)}
+          variant="warning"
+          icon="warning"
+          hideCancel
+          title="Tidak Bisa Menghapus"
+          message={`Kamu membutuhkan minimal 1 kategori ${
+            activeTab === 'expense' ? 'pengeluaran' : 'pemasukan'
+          } aktif. Silakan tambahkan kategori lain terlebih dahulu jika ingin menghapus kategori ini.`}
+          confirmLabel="Saya Mengerti"
+        />
 
         {/* 6. Modal Konfirmasi Hapus Kategori (Soft Delete) */}
-        <Modal
+        <ConfirmDialog
           visible={!!categoryToDelete}
-          transparent
-          animationType="fade"
-          onRequestClose={() => !isDeleting && setCategoryToDelete(null)}
-        >
-          <View className="flex-1 bg-slate-900/55 items-center justify-center p-6">
-            <View className="bg-white dark:bg-slate-900 rounded-[24px] p-6 w-full max-w-[360px] shadow-2xl border border-slate-100 dark:border-slate-800">
-              <View className="w-12 h-12 rounded-full bg-rose-50 dark:bg-rose-950/60 border border-rose-100 dark:border-rose-800 items-center justify-center self-center mb-3.5">
-                <Ionicons name="trash-outline" size={24} color={isDark ? '#FB7185' : '#E11D48'} />
-              </View>
-
-              <Text className="font-outfit-bold text-[17px] font-bold text-slate-900 dark:text-slate-50 text-center mb-1.5">
-                {`Hapus Kategori "${categoryToDelete?.name || ''}"?`}
-              </Text>
-
-              <Text className="font-outfit text-[13px] text-slate-500 dark:text-slate-400 text-center leading-relaxed mb-5">
-                Kategori ini akan disembunyikan dari pilihan transaksi baru.
-                {categoryToDelete?.transaction_count > 0
-                  ? ` Sebanyak ${categoryToDelete.transaction_count} transaksi yang menggunakan kategori ini akan tetap aman tersimpan di riwayat.`
-                  : ' Kategori ini belum memiliki transaksi.'}
-              </Text>
-
-              <View className="flex-row gap-x-2.5">
-                <TouchableOpacity
-                  onPress={() => setCategoryToDelete(null)}
-                  disabled={isDeleting}
-                  activeOpacity={0.8}
-                  className="flex-1 bg-slate-100 dark:bg-slate-800 active:bg-slate-200 dark:active:bg-slate-700 py-3 rounded-xl items-center justify-center"
-                >
-                  <Text className="font-outfit-bold text-[14px] font-bold text-slate-600 dark:text-slate-200">
-                    Batal
-                  </Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  onPress={handleConfirmDelete}
-                  disabled={isDeleting}
-                  activeOpacity={0.8}
-                  className={`flex-1 py-3 rounded-xl items-center justify-center flex-row ${
-                    isDeleting ? 'bg-slate-400' : 'bg-danger-dark active:bg-rose-700'
-                  }`}
-                >
-                  <Text className="font-outfit-bold text-[14px] font-bold text-white">
-                    {isDeleting ? 'Menghapus...' : 'Hapus'}
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-          </View>
-        </Modal>
+          onClose={() => setCategoryToDelete(null)}
+          onConfirm={handleConfirmDelete}
+          variant="danger"
+          icon="trash-outline"
+          title={`Hapus Kategori "${categoryToDelete?.name || ''}"?`}
+          message={`Kategori ini akan disembunyikan dari pilihan transaksi baru.${
+            categoryToDelete?.transaction_count > 0
+              ? ` Sebanyak ${categoryToDelete.transaction_count} transaksi yang menggunakan kategori ini akan tetap aman tersimpan di riwayat.`
+              : ' Kategori ini belum memiliki transaksi.'
+          }`}
+          confirmLabel="Hapus"
+          cancelLabel="Batal"
+          isLoading={isDeleting}
+          loadingLabel="Menghapus..."
+        />
 
         {/* 7. Modal Info (i): Tentang Kategori & Budget */}
         <InfoModal

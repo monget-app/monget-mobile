@@ -5,11 +5,13 @@ import {
   TouchableOpacity,
   FlatList,
   RefreshControl,
+  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useColorScheme } from 'nativewind';
+import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../store';
 import { useAdaptiveLayout } from '../hooks';
 import { computeNotifications } from '../utils';
@@ -35,7 +37,22 @@ export default function NotificationScreen() {
     refreshHomeData,
     setActiveTab: setGlobalActiveTab,
     setIsSyncModalOpen,
-  } = useAppStore();
+  } = useAppStore(
+    useShallow((state) => ({
+      daftarBudget: state.daftarBudget,
+      isLoggedIn: state.isLoggedIn,
+      pendingSyncCount: state.pendingSyncCount,
+      pendingSyncStatus: state.pendingSyncStatus,
+      riwayatTransaksi: state.riwayatTransaksi,
+      preferences: state.preferences,
+      readNotificationIds: state.readNotificationIds,
+      markNotificationAsRead: state.markNotificationAsRead,
+      markAllNotificationsAsRead: state.markAllNotificationsAsRead,
+      refreshHomeData: state.refreshHomeData,
+      setActiveTab: state.setActiveTab,
+      setIsSyncModalOpen: state.setIsSyncModalOpen,
+    }))
+  );
 
   const [activeTab, setActiveTab] = useState('all'); // 'all' | 'budget' | 'sync'
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -292,6 +309,10 @@ export default function NotificationScreen() {
         data={filteredNotifications}
         keyExtractor={(item) => String(item.id)}
         showsVerticalScrollIndicator={false}
+        removeClippedSubviews={Platform.OS === 'android'}
+        initialNumToRender={10}
+        maxToRenderPerBatch={10}
+        windowSize={5}
         ItemSeparatorComponent={() => <View className="h-3" />}
         contentContainerStyle={[
           {
@@ -307,7 +328,7 @@ export default function NotificationScreen() {
             refreshing={isRefreshing}
             onRefresh={handleRefresh}
             colors={[colors.brand]}
-            tintColor="#006A4E"
+            tintColor={colors.brand}
           />
         }
         ListEmptyComponent={

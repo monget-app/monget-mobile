@@ -5,11 +5,13 @@ import {
   TouchableOpacity,
   FlatList,
   RefreshControl,
+  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useColorScheme } from 'nativewind';
+import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../store';
 import { useAdaptiveLayout } from '../hooks';
 import { formatRupiah } from '../utils';
@@ -75,7 +77,14 @@ export default function GoalsScreen() {
   const isDark = colorScheme === 'dark';
   const { contentContainerStyle: adaptiveContainerStyle } = useAdaptiveLayout();
   const { goals = [], fetchGoals, isBalanceHidden, refreshHomeData } =
-    useAppStore();
+    useAppStore(
+      useShallow((state) => ({
+        goals: state.goals,
+        fetchGoals: state.fetchGoals,
+        isBalanceHidden: state.isBalanceHidden,
+        refreshHomeData: state.refreshHomeData,
+      }))
+    );
 
   const [activeTab, setActiveTab] = useState('active'); // 'active' | 'completed'
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -170,6 +179,10 @@ export default function GoalsScreen() {
         data={displayedGoals}
         keyExtractor={(item) => String(item.id)}
         showsVerticalScrollIndicator={false}
+        removeClippedSubviews={Platform.OS === 'android'}
+        initialNumToRender={10}
+        maxToRenderPerBatch={10}
+        windowSize={5}
         contentContainerStyle={[
           { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 36 },
           adaptiveContainerStyle,

@@ -10,7 +10,6 @@ import { HistoryFilterTabs } from './HistoryFilterTabs';
 import { TransactionHistoryCard } from './TransactionHistoryCard';
 import { HistoryFilterModal } from './HistoryFilterModal';
 import { EmptyState, PeriodPickerBottomSheet } from '../common';
-import { DEFAULT_TRANSACTIONS } from '../../constants';
 import {
   extractLocalSQLDate,
   formatPeriodLabel,
@@ -177,7 +176,7 @@ export const HistoryView = ({
         };
       });
     }
-    return propTransactions || DEFAULT_TRANSACTIONS;
+    return Array.isArray(propTransactions) ? propTransactions : [];
   }, [riwayatTransaksi, propTransactions]);
 
   // Status apakah filter chip aktif (periode default siklus berjalan tidak dianggap filter tambahan)

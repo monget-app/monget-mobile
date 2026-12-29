@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useColorScheme } from 'nativewind';
+import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../../store';
 import { useReduceMotion } from '../../hooks';
 import { formatInputRupiah, formatRupiah } from '../../utils';
@@ -21,7 +22,13 @@ import { colors } from '../../theme/colors';
  * Konten Form Tambah / Edit Target Masa Depan
  */
 const GoalFormContent = ({ goal = null, onClose, onSuccess }) => {
-  const { addGoal, editGoal, removeGoal } = useAppStore();
+  const { addGoal, editGoal, removeGoal } = useAppStore(
+    useShallow((state) => ({
+      addGoal: state.addGoal,
+      editGoal: state.editGoal,
+      removeGoal: state.removeGoal,
+    }))
+  );
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
   const isEdit = Boolean(goal);
@@ -236,7 +243,7 @@ const GoalFormContent = ({ goal = null, onClose, onSuccess }) => {
               onBlur={() => setFocusedField(null)}
               placeholder="Contoh: Dana Darurat, DP Rumah, Liburan"
               placeholderTextColor="#94A3B8"
-              selectionColor={isDark ? '#34D399' : '#006A4E'}
+              selectionColor={isDark ? '#34D399' : colors.brand}
               style={Platform.OS === 'web' ? { outlineStyle: 'none' } : undefined}
               className={`bg-slate-50 dark:bg-slate-800 rounded-2xl px-4 py-3.5 font-outfit-medium text-[15px] text-slate-900 dark:text-slate-50 border ${
                 focusedField === 'name'
@@ -271,7 +278,7 @@ const GoalFormContent = ({ goal = null, onClose, onSuccess }) => {
                 keyboardType="numeric"
                 placeholder="10.000.000"
                 placeholderTextColor="#94A3B8"
-                selectionColor={isDark ? '#34D399' : '#006A4E'}
+                selectionColor={isDark ? '#34D399' : colors.brand}
                 style={Platform.OS === 'web' ? { outlineStyle: 'none' } : undefined}
                 className="flex-1 py-3.5 font-numeric-bold text-[15px] font-bold text-slate-900 dark:text-slate-50"
               />
@@ -302,7 +309,7 @@ const GoalFormContent = ({ goal = null, onClose, onSuccess }) => {
                   keyboardType="numeric"
                   placeholder="0"
                   placeholderTextColor="#94A3B8"
-                  selectionColor={isDark ? '#34D399' : '#006A4E'}
+                  selectionColor={isDark ? '#34D399' : colors.brand}
                   style={Platform.OS === 'web' ? { outlineStyle: 'none' } : undefined}
                   className="flex-1 py-3.5 font-numeric-bold text-[15px] font-bold text-slate-900 dark:text-slate-50"
                 />
@@ -323,7 +330,7 @@ const GoalFormContent = ({ goal = null, onClose, onSuccess }) => {
               keyboardType="numeric"
               placeholder="Contoh: 2028"
               placeholderTextColor="#94A3B8"
-              selectionColor={isDark ? '#34D399' : '#006A4E'}
+              selectionColor={isDark ? '#34D399' : colors.brand}
               style={Platform.OS === 'web' ? { outlineStyle: 'none' } : undefined}
               maxLength={4}
               className={`bg-slate-50 dark:bg-slate-800 rounded-2xl px-4 py-3.5 font-numeric-semibold text-[15px] text-slate-900 dark:text-slate-50 border ${

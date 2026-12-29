@@ -171,7 +171,7 @@ A restrained cool-neutral canvas punctuated by purposeful emerald, rose, and amb
 
 **The Semantic Color Rule.** Never spend emerald, rose, or amber on purely decorative chrome. If it is emerald, it is actionable, active, healthy, or incoming money; if it is rose, it is outgoing money, over-budget, or destructive; if it is amber, it needs attention.
 
-**The Token Unification Rule.** Currently `#006A4E` and `#00523C` appear across source files as raw hexes while `tailwind.config.js` and `src/theme/colors.js` map `primary` to `#059669`. Consolidate new work through named tokens instead of introducing further raw hex literals.
+**The Token Unification Rule.** All UI components reference named tokens (`brand` / `brand-pressed` in Tailwind and `colors.brand` / `colors.brandPressed` in JS) instead of raw `#006A4E` / `#00523C` hex literals. Continue routing new work through `src/theme/colors.js` and `tailwind.config.js`.
 
 ## Typography
 
@@ -225,6 +225,7 @@ Generous rounded geometry softens financial data while keeping grids compact and
 - **Sub-Screen Header (`SubScreenHeader`):** Shared header across `Goals`, `Kategori & Budget`, `Kelola Dompet`, and `Notifikasi` with circular `BackButton` (`36×36px`, `#F1F5F9`/80%), single-line `Outfit Bold` 18px title, optional badge accessory, and matching circular `(i)` info button.
 - **Info Modal (`InfoModal`):** Reusable fade-in centered dialog (`24px` radius, max width `360px`) with emerald-tinted `(i)` badge, title, flexible `paragraphs` and bulleted `points` arrays, full-width `#006A4E` `Mengerti` CTA, backdrop tap dismiss, and Android back support.
 - **Bottom Sheet Modal (`BottomSheetModal`):** Reusable dismissible bottom sheet shell (`src/components/common/BottomSheetModal.jsx`) with `useReduceMotion` animation (`fade`/`slide`), backdrop tap dismiss, centered drag handle pill, light/dark surface tokens, optional standard header (`title`, `subtitle`, circular close `✕` with `hitSlop={8}`), and `overlay` slot for in-modal confirmations without nested `<Modal>`.
+- **Confirm Dialog (`ConfirmDialog`):** Reusable centered confirmation and warning dialog (`src/components/common/ConfirmDialog.jsx`) matching `InfoModal` geometry (`24px` radius, `max-w-[360px]`) with semantic variants (`danger`, `warning`, `brand`), single-button acknowledgment mode (`hideCancel`), loading state lock, inline `ReactNode` message support, and dark-mode contrast parity.
 - **Cycle Start Bottom Sheet (`CycleStartBottomSheet`):** 7-column `1–31` grid with crisp white day tiles (`#006A4E` selected with subtle shadow), `#ECFDF5` live preview card with `{totalDays} Hari` pill, short-month note, disabled-until-changed `Simpan Pengaturan` CTA, and inline confirmation overlay comparing current vs new cycle before saving.
 - **Period Picker Bottom Sheet (`PeriodPickerBottomSheet`):** Year stepper + 3×4 grid displaying calendar months (default `cycleStartDay = 1`) or dual-month cycle ranges (`Nov – Des` + `27 Nov–26 Des` when `cycleStartDay > 1`), active-cycle green dot indicator, subtle emerald border, and `Semua Periode` quick option in Riwayat.
 - **Bottom Navigation Bar (`BottomTabBar`):** 4 top-level tabs (`Beranda`, `Riwayat`, `Analitik`, `Profil`) framing a `52×52px` elevated center-docked `+` FAB (`#006A4E`, white 3px border ring) anchored inside safe-area bottom insets.

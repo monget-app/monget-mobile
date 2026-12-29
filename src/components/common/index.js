@@ -5,5 +5,6 @@ export { PeriodPickerBottomSheet } from './PeriodPickerBottomSheet';
 export { EmptyState } from './EmptyState';
 export { InfoModal } from './InfoModal';
 export { BottomSheetModal } from './BottomSheetModal';
+export { ConfirmDialog } from './ConfirmDialog';
 export { ToastBanner } from './ToastBanner';
 export * from './branding';

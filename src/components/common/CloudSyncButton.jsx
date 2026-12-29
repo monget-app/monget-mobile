@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAppStore } from '../../store';
 import { useShallow } from 'zustand/react/shallow';
 import { getSyncStatusIcon } from '../../utils';
+import { CLOUD_SYNC_ENABLED } from '../../constants';
 import { colors } from '../../theme/colors';
 
 /**
@@ -14,7 +15,7 @@ import { colors } from '../../theme/colors';
  * - Sudah login & semua data tersinkron: cloud-done-outline (hijau emerald)
  * - Sedang proses sync: ActivityIndicator
  */
-export const CloudSyncButton = ({ onPress }) => {
+const CloudSyncButtonContent = ({ onPress }) => {
   const { isLoggedIn, pendingSyncCount, pendingSyncStatus, riwayatTransaksi, isSyncing } =
     useAppStore(
       useShallow((state) => ({
@@ -68,6 +69,11 @@ export const CloudSyncButton = ({ onPress }) => {
       )}
     </TouchableOpacity>
   );
+};
+
+export const CloudSyncButton = (props) => {
+  if (!CLOUD_SYNC_ENABLED) return null;
+  return <CloudSyncButtonContent {...props} />;
 };
 
 export default CloudSyncButton;
