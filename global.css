@@ -1,3 +1,38 @@
+
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&display=block');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Pastikan bobot font (weight) & tabular numerals presisi di platform Web */
+.font-outfit-medium, .font-numeric-medium {
+  font-weight: 500;
+}
+.font-outfit-semibold, .font-numeric-semibold {
+  font-weight: 600;
+}
+.font-outfit-bold, .font-numeric-bold {
+  font-weight: 700;
+}
+.font-numeric, .font-numeric-medium, .font-numeric-semibold, .font-numeric-bold {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Hilangkan default outline hanya pada klik mouse, tetap tampilkan ring fokus untuk navigasi keyboard */
+input:focus:not(:focus-visible),
+textarea:focus:not(:focus-visible),
+select:focus:not(:focus-visible),
+[contenteditable="true"]:focus:not(:focus-visible) {
+  outline: none !important;
+  outline-style: none !important;
+  box-shadow: none !important;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+[contenteditable="true"]:focus-visible {
+  outline: 2px solid #059669 !important;
+  outline-offset: 2px;
+}

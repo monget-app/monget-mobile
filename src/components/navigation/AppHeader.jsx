@@ -4,6 +4,7 @@ import { HomeHeader } from '../home/HomeHeader';
 import { HistoryHeader } from '../history/HistoryHeader';
 import { AnalyticsHeader } from '../analytics/AnalyticsHeader';
 import { ProfileHeader } from '../profile/ProfileHeader';
+import { useAdaptiveLayout } from '../../hooks';
 
 /**
  * AppHeader - Fixed/Sticky container at the top of the app.
@@ -18,6 +19,7 @@ export const AppHeader = ({
   onCloudPress,
   onNotificationPress,
 }) => {
+  const { contentContainerStyle } = useAdaptiveLayout();
   const renderHeaderContent = () => {
     switch (currentTab) {
       case 'riwayat':
@@ -58,8 +60,10 @@ export const AppHeader = ({
   };
 
   return (
-    <View className="bg-slate-50 border-b border-slate-100/80 px-5 py-2.5 z-20">
-      {renderHeaderContent()}
+    <View className="bg-canvas dark:bg-slate-950 border-b border-slate-100/80 dark:border-slate-800 px-5 py-2.5 z-20">
+      <View style={contentContainerStyle}>
+        {renderHeaderContent()}
+      </View>
     </View>
   );
 };

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   View,
   Text,
@@ -8,8 +8,11 @@ import {
   TouchableWithoutFeedback,
   ScrollView,
   Platform,
+  Keyboard,
+  KeyboardAvoidingView,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useColorScheme } from 'nativewind';
 import {
   EXPENSE_CATEGORIES,
   INCOME_CATEGORIES,
@@ -17,126 +20,369 @@ import {
   QUICK_INCREMENT_CHIPS,
   QUICK_INCREMENT_CHIPS_TRANSFER,
 } from '../../constants';
-import { formatRupiah } from '../../utils';
+import { insertTransaction, SYSTEM_CATEGORY_NAMES } from '../../database';
+import { useAppStore } from '../../store';
+import { useReduceMotion, useAdaptiveLayout } from '../../hooks';
+import { colors } from '../../theme/colors';
+import {
+  toSQLDate,
+  extractLocalSQLDate,
+  MONTH_NAMES_ID,
+  MONTH_SHORT_NAMES_ID,
+} from '../../utils';
 
-export const AddTransactionModal = ({
-  visible = false,
+const WEEKDAY_LABELS_ID = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+
+const parseInitialDate = (dateInput) => {
+  if (!dateInput) return new Date();
+  const parsed = new Date(dateInput);
+  if (!Number.isNaN(parsed.getTime())) return parsed;
+  const ymd = extractLocalSQLDate(dateInput);
+  if (ymd && /^\d{4}-\d{2}-\d{2}$/.test(ymd)) {
+    const [y, m, d] = ymd.split('-').map(Number);
+    return new Date(y, m - 1, d, 12, 0, 0, 0);
+  }
+  return new Date();
+};
+
+const formatSelectedDateLabel = (dateObj) => {
+  const today = new Date();
+  const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+  const selectedSQL = toSQLDate(dateObj);
+  if (selectedSQL === toSQLDate(today)) return 'Hari ini';
+  if (selectedSQL === toSQLDate(yesterday)) return 'Kemarin';
+  const base = `${dateObj.getDate()} ${MONTH_SHORT_NAMES_ID[dateObj.getMonth()]}`;
+  return dateObj.getFullYear() !== today.getFullYear()
+    ? `${base} ${dateObj.getFullYear()}`
+    : base;
+};
+
+/**
+ * Konten Form Transaksi (Mount baru setiap kali mode / editingTransaction berubah)
+ */
+const AddTransactionContent = ({
   onClose,
   onSubmit,
+  preselectedCategoryId = null,
 }) => {
-  // Transaction Mode: 'expense' | 'income' | 'transfer'
-  const [transactionType, setTransactionType] = useState('expense');
+  // Zustand store
+  const {
+    wallets,
+    categories,
+    refreshHomeData,
+    editingTransaction,
+    setEditingTransaction,
+    updateTransaction,
+    showToast,
+  } = useAppStore();
 
-  // Categories & Wallets state
-  const [category, setCategory] = useState(EXPENSE_CATEGORIES[0]);
-  const [sourceWallet, setSourceWallet] = useState(DEFAULT_TRANSFER_WALLETS[0]); // for expense / income
-  const [fromWallet, setFromWallet] = useState(DEFAULT_TRANSFER_WALLETS[0]); // for transfer
-  const [toWallet, setToWallet] = useState(DEFAULT_TRANSFER_WALLETS[1]); // for transfer
+  const { colorScheme } = useColorScheme();
+  const isDark = colorScheme === 'dark';
+  const { sheetContainerStyle } = useAdaptiveLayout();
+  const chevronColor = isDark ? '#94A3B8' : '#64748B';
 
-  // Floating Dropdown state: null | 'category' | 'wallet-source' | 'wallet-from' | 'wallet-to'
+  const availableWallets =
+    wallets && wallets.length > 0
+      ? wallets.map((w) => ({ id: w.id, label: w.name }))
+      : DEFAULT_TRANSFER_WALLETS;
+
+  // 1. Inisialisasi State Inti Langsung dari editingTransaction (jika dalam mode edit)
+  const [amount, setAmount] = useState(
+    editingTransaction
+      ? String(Math.abs(Number(editingTransaction.amount)) || 0)
+      : '0'
+  );
+  const [transactionType, setTransactionType] = useState(
+    editingTransaction?.type || 'expense'
+  );
+
+  const initialWallet =
+    (editingTransaction?.wallet_id &&
+      availableWallets.find((w) => w.id === editingTransaction.wallet_id)) ||
+    availableWallets[0] ||
+    DEFAULT_TRANSFER_WALLETS[0];
+  const [selectedWallet, setSelectedWallet] = useState(initialWallet);
+
+  const initialFromWallet =
+    (editingTransaction?.type === 'transfer' &&
+      editingTransaction?.wallet_id &&
+      availableWallets.find((w) => w.id === editingTransaction.wallet_id)) ||
+    availableWallets[0] ||
+    DEFAULT_TRANSFER_WALLETS[0];
+  const [fromWallet, setFromWallet] = useState(initialFromWallet);
+
+  const initialToWallet =
+    (editingTransaction?.to_wallet_id &&
+      availableWallets.find((w) => w.id === editingTransaction.to_wallet_id)) ||
+    availableWallets.find((w) => w.id !== initialFromWallet.id) ||
+    availableWallets[1] ||
+    DEFAULT_TRANSFER_WALLETS[1];
+  const [toWallet, setToWallet] = useState(initialToWallet);
+
+  const targetCatId = editingTransaction?.category_id || preselectedCategoryId;
+  const initialCategory =
+    targetCatId && categories && categories.length > 0
+      ? categories.find((c) => c.id === targetCatId)
+      : null;
+  const [selectedCategory, setSelectedCategory] = useState(
+    initialCategory ? { id: initialCategory.id, label: initialCategory.name } : null
+  );
+
+  const [note, setNote] = useState(
+    editingTransaction
+      ? editingTransaction.note || editingTransaction.notes || ''
+      : ''
+  );
+
+  const [selectedDate, setSelectedDate] = useState(() =>
+    parseInitialDate(editingTransaction?.date)
+  );
+  const [calendarMonth, setCalendarMonth] = useState(() => {
+    const base = parseInitialDate(editingTransaction?.date);
+    return new Date(base.getFullYear(), base.getMonth(), 1);
+  });
+
+  // Kategori dinamis dari SQLite store (sembunyikan kategori sistem) dengan fallback ke konstanta
+  const currentCategories = useMemo(() => {
+    if (categories && categories.length > 0) {
+      const filtered = categories.filter(
+        (c) => c.type === transactionType && !SYSTEM_CATEGORY_NAMES.includes(c.name)
+      );
+      if (filtered.length > 0) {
+        return filtered.map((c) => ({ id: c.id, label: c.name }));
+      }
+    }
+    return transactionType === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+  }, [categories, transactionType]);
+
+  const currentSelectedCategory =
+    currentCategories.find((c) => c.id === selectedCategory?.id) ||
+    currentCategories[0] ||
+    (transactionType === 'income' ? INCOME_CATEGORIES[0] : EXPENSE_CATEGORIES[0]);
+
+  // Active wallets with robust fallback jika dompet dihapus atau belum sync
+  const currentSelectedWallet =
+    availableWallets.find((w) => w.id === selectedWallet?.id) ||
+    availableWallets[0] ||
+    DEFAULT_TRANSFER_WALLETS[0];
+  const currentFromWallet =
+    availableWallets.find((w) => w.id === fromWallet?.id) ||
+    availableWallets[0] ||
+    DEFAULT_TRANSFER_WALLETS[0];
+  const currentToWallet =
+    availableWallets.find((w) => w.id === toWallet?.id) ||
+    availableWallets.find((w) => w.id !== currentFromWallet.id) ||
+    availableWallets[1] ||
+    availableWallets[0] ||
+    DEFAULT_TRANSFER_WALLETS[1];
+
+  // Status validasi mode transfer & dompet
+  const isTransfer = transactionType === 'transfer';
+  const hasInsufficientWallets = isTransfer && availableWallets.length < 2;
+  const isSameWallet =
+    isTransfer && currentFromWallet?.id === currentToWallet?.id;
+  const hasNoWallets = availableWallets.length === 0;
+
+  const isSubmitDisabled =
+    isSaving ||
+    (isTransfer
+      ? hasInsufficientWallets || isSameWallet
+      : hasNoWallets);
+
+  // In-app toast notification helper
+  const notifyUser = (title, message, type = 'info') => {
+    showToast(message || title, type);
+  };
+
+  // Floating Dropdown state: null | 'category' | 'wallet-source' | 'wallet-from' | 'wallet-to' | 'date'
   const [activeDropdown, setActiveDropdown] = useState(null);
-
-  // Value & notes
-  const [amountStr, setAmountStr] = useState('50000');
-  const [note, setNote] = useState('');
   const [isInputFocused, setIsInputFocused] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
-  const currentCategories =
-    transactionType === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+  const todayDate = useMemo(() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  }, []);
+  const todaySQL = toSQLDate(todayDate);
+  const yesterdayDate = useMemo(
+    () => new Date(todayDate.getFullYear(), todayDate.getMonth(), todayDate.getDate() - 1),
+    [todayDate]
+  );
+  const yesterdaySQL = toSQLDate(yesterdayDate);
+  const selectedDateSQL = toSQLDate(selectedDate);
+
+  const calendarYear = calendarMonth.getFullYear();
+  const calendarMonthIdx = calendarMonth.getMonth();
+  const firstDayOffset = new Date(calendarYear, calendarMonthIdx, 1).getDay();
+  const daysInCalendarMonth = new Date(calendarYear, calendarMonthIdx + 1, 0).getDate();
+  const isNextMonthFuture =
+    calendarYear > todayDate.getFullYear() ||
+    (calendarYear === todayDate.getFullYear() && calendarMonthIdx >= todayDate.getMonth());
+
+  const calendarCells = useMemo(() => {
+    const cells = [];
+    for (let i = 0; i < firstDayOffset; i += 1) {
+      cells.push({ key: `empty-${i}`, day: null });
+    }
+    for (let day = 1; day <= daysInCalendarMonth; day += 1) {
+      const cellDate = new Date(calendarYear, calendarMonthIdx, day, 12, 0, 0, 0);
+      const sql = toSQLDate(cellDate);
+      cells.push({
+        key: sql,
+        day,
+        sql,
+        isFuture: sql > todaySQL,
+        isSelected: sql === selectedDateSQL,
+        isToday: sql === todaySQL,
+      });
+    }
+    return cells;
+  }, [calendarYear, calendarMonthIdx, firstDayOffset, daysInCalendarMonth, todaySQL, selectedDateSQL]);
+
+  const handleSelectDate = (year, monthIdx, day) => {
+    const chosenSQL = toSQLDate(new Date(year, monthIdx, day));
+    if (chosenSQL > todaySQL) return;
+    if (chosenSQL === todaySQL) {
+      setSelectedDate(new Date());
+    } else {
+      setSelectedDate(new Date(year, monthIdx, day, 12, 0, 0, 0));
+    }
+    setCalendarMonth(new Date(year, monthIdx, 1));
+    setActiveDropdown(null);
+  };
 
   const currentQuickChips =
     transactionType === 'transfer'
       ? QUICK_INCREMENT_CHIPS_TRANSFER
       : QUICK_INCREMENT_CHIPS;
 
-  // Reset dropdown when modal opens or closes
-  useEffect(() => {
-    if (visible) {
-      setActiveDropdown(null);
+  const handleModalClose = () => {
+    setEditingTransaction(null);
+    if (onClose) {
+      onClose();
     }
-  }, [visible]);
+  };
 
-  // Swap wallets in transfer mode
   const handleSwapWallets = () => {
-    const temp = fromWallet;
-    setFromWallet(toWallet);
+    const temp = currentFromWallet;
+    setFromWallet(currentToWallet);
     setToWallet(temp);
   };
 
-  // Numpad keypress handler
-  const handleNumPress = (val) => {
-    if (val === 'backspace') {
-      setAmountStr((prev) => {
-        if (prev.length <= 1) return '0';
-        return prev.slice(0, -1);
-      });
-      return;
-    }
-
-    if (val === '000') {
-      setAmountStr((prev) => {
-        if (prev === '0' || prev === '') return '0';
-        if (prev.length >= 9) return prev; // max 999 million
-        return prev + '000';
-      });
-      return;
-    }
-
-    if (val === '0') {
-      setAmountStr((prev) => {
-        if (prev === '0') return '0';
-        if (prev.length >= 10) return prev;
-        return prev + '0';
-      });
-      return;
-    }
-
-    // Numbers 1 - 9
-    setAmountStr((prev) => {
-      if (prev === '0' || prev === '') return val;
-      if (prev.length >= 10) return prev;
-      return prev + val;
+  const handleNumberPress = (num) => {
+    Keyboard.dismiss();
+    setAmount((prev) => {
+      if (prev === '0') {
+        if (num === '0' || num === '000') return '0';
+        return num;
+      }
+      if (prev.length >= 12) return prev;
+      return prev + num;
     });
   };
 
-  // Quick increment chips
-  const handleQuickAdd = (valueToAdd) => {
-    const current = Number(amountStr) || 0;
-    setAmountStr(String(current + valueToAdd));
+  const handleBackspace = () => {
+    Keyboard.dismiss();
+    setAmount((prev) => {
+      if (prev.length <= 1) return '0';
+      return prev.slice(0, -1);
+    });
   };
 
-  // Handle Save Submission
-  const handleSave = () => {
-    const finalAmount = Number(amountStr) || 0;
-    if (finalAmount <= 0) return;
+  const handleQuickAdd = (value) => {
+    Keyboard.dismiss();
+    const currentInteger = parseInt(amount, 10) || 0;
+    const nextAmount = Math.min(999_999_999_999, currentInteger + value);
+    setAmount(nextAmount.toString());
+  };
 
-    if (onSubmit) {
-      if (transactionType === 'transfer') {
-        onSubmit({
-          type: 'transfer',
-          amount: finalAmount,
-          fromWallet,
-          toWallet,
-          note: note.trim(),
-          date: new Date().toISOString(),
-        });
-      } else {
-        onSubmit({
-          type: transactionType,
-          category,
-          wallet: sourceWallet,
-          amount: finalAmount,
-          note: note.trim(),
-          date: new Date().toISOString(),
-        });
+  const formatRupiah = (val) => {
+    if (!val || val === '0') return '0';
+    return String(val).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  };
+
+  const handleSaveTransaction = async () => {
+    if (isSaving) return;
+    const numericAmount = parseInt(amount, 10) || 0;
+    if (numericAmount <= 0) {
+      notifyUser('Nominal Kosong', 'Silakan masukkan nominal transaksi lebih dari 0.', 'error');
+      return;
+    }
+
+    if (!isTransfer && !currentSelectedCategory) {
+      notifyUser('Kategori Belum Dipilih', 'Silakan pilih kategori transaksi.', 'error');
+      return;
+    }
+
+    if (isTransfer) {
+      if (!currentFromWallet || !currentToWallet) {
+        notifyUser('Peringatan', 'Silakan pilih dompet asal dan dompet tujuan.', 'error');
+        return;
+      }
+      if (currentFromWallet.id === currentToWallet.id) {
+        notifyUser(
+          'Dompet Sama',
+          'Dompet asal dan tujuan tidak boleh sama. Silakan pilih dompet tujuan yang berbeda.',
+          'error'
+        );
+        return;
       }
     }
 
-    // Reset default
-    setAmountStr('50000');
-    setNote('');
-    setActiveDropdown(null);
-    if (onClose) onClose();
+    const payload = {
+      type: transactionType,
+      amount: numericAmount,
+      wallet_id: transactionType === 'transfer' ? currentFromWallet.id : currentSelectedWallet.id,
+      category_id: transactionType === 'transfer' ? null : currentSelectedCategory?.id,
+      to_wallet_id: transactionType === 'transfer' ? currentToWallet.id : null,
+      wallet: currentSelectedWallet,
+      category: currentSelectedCategory,
+      fromWallet: transactionType === 'transfer' ? currentFromWallet : null,
+      toWallet: transactionType === 'transfer' ? currentToWallet : null,
+      note: note.trim(),
+      date: selectedDate.toISOString(),
+    };
+
+    try {
+      setIsSaving(true);
+      if (editingTransaction) {
+        await updateTransaction(editingTransaction, payload);
+        notifyUser(
+          'Perubahan tersimpan',
+          'Perubahan transaksi tersimpan',
+          'success'
+        );
+      } else {
+        const savedTransaction = await insertTransaction(payload);
+        await refreshHomeData();
+
+        if (onSubmit) {
+          onSubmit(savedTransaction);
+        }
+
+        const successMsg =
+          transactionType === 'transfer'
+            ? `Transfer Rp ${formatRupiah(amount)} selesai`
+            : transactionType === 'income'
+            ? `Pemasukan Rp ${formatRupiah(amount)} tercatat`
+            : `Pengeluaran Rp ${formatRupiah(amount)} tercatat`;
+        notifyUser(successMsg, successMsg, 'success');
+      }
+
+      setEditingTransaction(null);
+      if (onClose) {
+        onClose();
+      }
+    } catch (error) {
+      console.error('[SQLite Error] Gagal menyimpan transaksi:', error);
+      notifyUser(
+        'Gagal Menyimpan Transaksi',
+        error.message || 'Gagal menyimpan transaksi. Coba tekan simpan sekali lagi.',
+        'error'
+      );
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const numpadKeys = [
@@ -147,450 +393,752 @@ export const AddTransactionModal = ({
   ];
 
   return (
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      style={{
+        flex: 1,
+        justifyContent: 'flex-end',
+        backgroundColor: 'rgba(15, 23, 42, 0.5)',
+      }}
+    >
+      <TouchableWithoutFeedback onPress={handleModalClose}>
+        <View style={{ flex: 1 }} />
+      </TouchableWithoutFeedback>
+
+      <View
+        style={[{ maxHeight: '92%' }, sheetContainerStyle]}
+        className="bg-white dark:bg-slate-900 border-t border-transparent dark:border-slate-800 rounded-t-[32px] px-5 pt-3 pb-8 shadow-2xl relative"
+      >
+        {/* Top Drag Handle Indicator */}
+        <View className="w-12 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full self-center mb-3" />
+
+        {/* Banner Indikator Mode Ubah Transaksi */}
+        {editingTransaction && (
+          <View className="flex-row items-center justify-between bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/90 dark:border-emerald-800 rounded-2xl px-3.5 py-2 mb-3">
+            <View className="flex-row items-center">
+              <Ionicons name="pencil" size={13} color={isDark ? '#34D399' : colors.brand} style={{ marginRight: 6 }} />
+              <Text className="text-[12px] font-outfit-bold font-bold text-emerald-900 dark:text-emerald-200">
+                Mode Ubah Transaksi
+              </Text>
+            </View>
+            <TouchableOpacity onPress={handleModalClose} hitSlop={8}>
+              <Text className="text-[11px] font-outfit-semibold font-semibold text-emerald-700 dark:text-emerald-400">
+                Batal
+              </Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          bounces={false}
+        >
+          {/* 1. Three-way Segmented Navigation (Pengeluaran | Pemasukan | Transfer) */}
+          <View className="flex-row bg-slate-100 dark:bg-slate-800 p-1 rounded-2xl mb-3">
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={() => {
+                setTransactionType('expense');
+                setSelectedCategory(null);
+                setActiveDropdown(null);
+              }}
+              className={`flex-1 py-2 items-center justify-center rounded-xl ${
+                transactionType === 'expense'
+                  ? 'bg-rose-500 shadow-xs'
+                  : 'bg-transparent'
+              }`}
+            >
+              <Text
+                className={`font-outfit-bold text-[13px] font-semibold ${
+                  transactionType === 'expense'
+                    ? 'text-white'
+                    : 'text-slate-600 dark:text-slate-400'
+                }`}
+              >
+                Pengeluaran
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={() => {
+                setTransactionType('income');
+                setSelectedCategory(null);
+                setActiveDropdown(null);
+              }}
+              className={`flex-1 py-2 items-center justify-center rounded-xl ${
+                transactionType === 'income'
+                  ? 'bg-brand shadow-xs'
+                  : 'bg-transparent'
+              }`}
+            >
+              <Text
+                className={`font-outfit-bold text-[13px] font-semibold ${
+                  transactionType === 'income'
+                    ? 'text-white'
+                    : 'text-slate-600 dark:text-slate-400'
+                }`}
+              >
+                Pemasukan
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={() => {
+                setTransactionType('transfer');
+                setActiveDropdown(null);
+                if (currentFromWallet?.id === currentToWallet?.id) {
+                  const otherWallet = availableWallets.find((w) => w.id !== currentFromWallet?.id);
+                  if (otherWallet) {
+                    setToWallet(otherWallet);
+                  }
+                }
+              }}
+              className={`flex-1 py-2 items-center justify-center rounded-xl ${
+                transactionType === 'transfer'
+                  ? 'bg-indigo-600 shadow-xs'
+                  : 'bg-transparent'
+              }`}
+            >
+              <Text
+                className={`font-outfit-bold text-[13px] font-semibold ${
+                  transactionType === 'transfer'
+                    ? 'text-white'
+                    : 'text-slate-600 dark:text-slate-400'
+                }`}
+              >
+                Transfer
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          {/* 2. Context Controls Row (Relative wrapper for Floating Dropdowns) */}
+          <View className="relative z-30 mb-2.5">
+            {transactionType === 'transfer' ? (
+              <View>
+                <View className="flex-row items-center justify-between bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700 rounded-2xl p-2.5">
+                  <TouchableOpacity
+                    activeOpacity={0.7}
+                    onPress={() =>
+                      setActiveDropdown(activeDropdown === 'wallet-from' ? null : 'wallet-from')
+                    }
+                    className="flex-1 bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700 rounded-xl px-3 py-1.5 flex-row items-center justify-between"
+                  >
+                    <View className="flex-1 mr-1">
+                      <Text className="text-[11px] font-outfit text-slate-400">Dari</Text>
+                      <Text className="text-[12px] font-outfit-semibold text-slate-800 dark:text-slate-100 font-bold" numberOfLines={1}>
+                        {currentFromWallet.label}
+                      </Text>
+                    </View>
+                    <Ionicons
+                      name={activeDropdown === 'wallet-from' ? 'chevron-up' : 'chevron-down'}
+                      size={13}
+                      color={chevronColor}
+                    />
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    activeOpacity={0.8}
+                    onPress={handleSwapWallets}
+                    accessibilityRole="button"
+                    accessibilityLabel="Tukar dompet asal dan tujuan"
+                    hitSlop={8}
+                    className="w-8 h-8 rounded-full bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200 dark:border-indigo-700 items-center justify-center mx-2"
+                  >
+                    <Ionicons name="swap-horizontal" size={16} color={isDark ? '#818CF8' : '#4F46E5'} />
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    activeOpacity={0.7}
+                    onPress={() =>
+                      setActiveDropdown(activeDropdown === 'wallet-to' ? null : 'wallet-to')
+                    }
+                    className="flex-1 bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700 rounded-xl px-3 py-1.5 flex-row items-center justify-between"
+                  >
+                    <View className="flex-1 mr-1">
+                      <Text className="text-[11px] font-outfit text-slate-400">Ke</Text>
+                      <Text className="text-[12px] font-outfit-semibold text-slate-800 dark:text-slate-100 font-bold" numberOfLines={1}>
+                        {currentToWallet.label}
+                      </Text>
+                    </View>
+                    <Ionicons
+                      name={activeDropdown === 'wallet-to' ? 'chevron-up' : 'chevron-down'}
+                      size={13}
+                      color={chevronColor}
+                    />
+                  </TouchableOpacity>
+                </View>
+              </View>
+            ) : (
+              <View className="flex-row items-center gap-x-2">
+                <TouchableOpacity
+                  activeOpacity={0.7}
+                  onPress={() =>
+                    setActiveDropdown(activeDropdown === 'category' ? null : 'category')
+                  }
+                  className="flex-1 flex-row items-center justify-between bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 px-3.5 py-2 rounded-2xl"
+                >
+                  <Text
+                    className="text-[13px] font-outfit-medium text-slate-800 dark:text-slate-100 flex-1"
+                    numberOfLines={1}
+                    ellipsizeMode="tail"
+                  >
+                    {currentSelectedCategory?.label || 'Pilih Kategori'}
+                  </Text>
+                  <Ionicons
+                    name={activeDropdown === 'category' ? 'chevron-up' : 'chevron-down'}
+                    size={14}
+                    color={chevronColor}
+                  />
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  activeOpacity={0.7}
+                  onPress={() =>
+                    setActiveDropdown(activeDropdown === 'wallet-source' ? null : 'wallet-source')
+                  }
+                  className="flex-row items-center bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 px-3.5 py-2 rounded-2xl"
+                >
+                  <Text className="text-[12px] font-outfit-medium text-slate-700 dark:text-slate-200 mr-1.5">
+                    {currentSelectedWallet.label}
+                  </Text>
+                  <Ionicons
+                    name={activeDropdown === 'wallet-source' ? 'chevron-up' : 'chevron-down'}
+                    size={13}
+                    color={chevronColor}
+                  />
+                </TouchableOpacity>
+              </View>
+            )}
+
+            {/* --- FLOATING DROPDOWN: KATEGORI --- */}
+            {activeDropdown === 'category' && (
+              <View className="absolute top-[102%] left-0 right-0 mt-1 bg-white dark:bg-slate-800 rounded-2xl p-3 border border-slate-200/90 dark:border-slate-700 shadow-2xl z-50">
+                <View className="flex-row items-center justify-between pb-2 mb-2 border-b border-slate-100 dark:border-slate-700">
+                  <Text className="text-[11px] font-outfit-bold text-slate-400 font-bold uppercase tracking-wider">
+                    Pilih Kategori {transactionType === 'income' ? 'Pemasukan' : 'Pengeluaran'}
+                  </Text>
+                  <TouchableOpacity
+                    onPress={() => setActiveDropdown(null)}
+                    hitSlop={8}
+                    className="w-5 h-5 rounded-full bg-slate-100 dark:bg-slate-700 items-center justify-center"
+                  >
+                    <Ionicons name="close" size={13} color={isDark ? '#CBD5E1' : '#64748B'} />
+                  </TouchableOpacity>
+                </View>
+
+                <ScrollView style={{ maxHeight: 200 }} showsVerticalScrollIndicator={false}>
+                  <View className="flex-row flex-wrap gap-2 pb-1">
+                    {currentCategories.map((cat) => {
+                      const isSelected = currentSelectedCategory?.id === cat.id;
+                      return (
+                        <TouchableOpacity
+                          key={cat.id}
+                          activeOpacity={0.7}
+                          onPress={() => {
+                            setSelectedCategory(cat);
+                            setActiveDropdown(null);
+                          }}
+                          className={`px-3 py-2 rounded-xl flex-row items-center border ${
+                            isSelected
+                              ? 'bg-emerald-50 dark:bg-emerald-950/70 border-emerald-400 dark:border-emerald-600 shadow-xs'
+                              : 'bg-slate-50 dark:bg-slate-900/70 border-slate-200/80 dark:border-slate-700 active:bg-slate-100 dark:active:bg-slate-700'
+                          }`}
+                        >
+                          <Text
+                            className={`text-xs font-outfit-medium ${
+                              isSelected ? 'text-emerald-800 dark:text-emerald-300 font-bold' : 'text-slate-800 dark:text-slate-200'
+                            }`}
+                          >
+                            {cat.label}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                </ScrollView>
+              </View>
+            )}
+
+            {/* --- FLOATING DROPDOWN: DOMPET / WALLET --- */}
+            {(activeDropdown === 'wallet-source' ||
+              activeDropdown === 'wallet-from' ||
+              activeDropdown === 'wallet-to') && (
+              <View className="absolute top-[102%] left-0 right-0 mt-1 bg-white dark:bg-slate-800 rounded-2xl p-3 border border-slate-200/90 dark:border-slate-700 shadow-2xl z-50">
+                <View className="flex-row items-center justify-between pb-2 mb-2 border-b border-slate-100 dark:border-slate-700">
+                  <Text className="text-[11px] font-outfit-bold text-slate-400 font-bold uppercase tracking-wider">
+                    {activeDropdown === 'wallet-from'
+                      ? 'Pilih Dompet Asal'
+                      : activeDropdown === 'wallet-to'
+                      ? 'Pilih Dompet Tujuan'
+                      : 'Pilih Dompet Akun'}
+                  </Text>
+                  <TouchableOpacity
+                    onPress={() => setActiveDropdown(null)}
+                    hitSlop={8}
+                    className="w-5 h-5 rounded-full bg-slate-100 dark:bg-slate-700 items-center justify-center"
+                  >
+                    <Ionicons name="close" size={13} color={isDark ? '#CBD5E1' : '#64748B'} />
+                  </TouchableOpacity>
+                </View>
+
+                <ScrollView style={{ maxHeight: 200 }} showsVerticalScrollIndicator={false}>
+                  <View className="flex-row flex-wrap gap-2 pb-1">
+                    {availableWallets.map((w) => {
+                      const isSelected =
+                        activeDropdown === 'wallet-from'
+                          ? currentFromWallet.id === w.id
+                          : activeDropdown === 'wallet-to'
+                          ? currentToWallet.id === w.id
+                          : currentSelectedWallet.id === w.id;
+
+                      const isOppositeWallet =
+                        activeDropdown === 'wallet-from'
+                          ? currentToWallet.id === w.id
+                          : activeDropdown === 'wallet-to'
+                          ? currentFromWallet.id === w.id
+                          : false;
+
+                      return (
+                        <TouchableOpacity
+                          key={w.id}
+                          activeOpacity={0.7}
+                          onPress={() => {
+                            if (activeDropdown === 'wallet-from') {
+                              setFromWallet(w);
+                              if (w.id === currentToWallet?.id) {
+                                const otherWallet = availableWallets.find((other) => other.id !== w.id);
+                                if (otherWallet) setToWallet(otherWallet);
+                              }
+                            } else if (activeDropdown === 'wallet-to') {
+                              setToWallet(w);
+                              if (w.id === currentFromWallet?.id) {
+                                const otherWallet = availableWallets.find((other) => other.id !== w.id);
+                                if (otherWallet) setFromWallet(otherWallet);
+                              }
+                            } else {
+                              setSelectedWallet(w);
+                            }
+                            setActiveDropdown(null);
+                          }}
+                          className={`flex-1 min-w-[46%] px-3 py-2.5 rounded-xl flex-row items-center justify-between border ${
+                            isSelected
+                              ? 'bg-indigo-50 dark:bg-indigo-950/70 border-indigo-400 dark:border-indigo-500 shadow-xs'
+                              : isOppositeWallet
+                              ? 'bg-slate-50/70 dark:bg-slate-900/40 border-slate-200 dark:border-slate-700 opacity-70'
+                              : 'bg-slate-50 dark:bg-slate-900/70 border-slate-200/80 dark:border-slate-700 active:bg-slate-100 dark:active:bg-slate-700'
+                          }`}
+                        >
+                          <Text
+                            className={`text-xs font-outfit-medium ${
+                              isSelected ? 'text-indigo-900 dark:text-indigo-200 font-bold' : 'text-slate-800 dark:text-slate-200'
+                            }`}
+                          >
+                            {w.label}
+                          </Text>
+                          {isOppositeWallet && !isSelected && (
+                            <Text className="text-[11px] font-outfit text-slate-400 ml-1">
+                              {activeDropdown === 'wallet-from' ? '(Tujuan)' : '(Asal)'}
+                            </Text>
+                          )}
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                </ScrollView>
+              </View>
+            )}
+          </View>
+
+          {/* Backdrop untuk menutup floating dropdown saat klik di luar */}
+          {activeDropdown !== null && (
+            <TouchableWithoutFeedback onPress={() => setActiveDropdown(null)}>
+              <View className="absolute inset-0 z-20 bg-transparent" />
+            </TouchableWithoutFeedback>
+          )}
+
+          {/* 3. Area Tampilan Nominal (Amount Display dengan formatRupiah) */}
+          <View className="relative z-20 py-1">
+            <View className="flex-row items-center justify-between mb-1">
+              <Text className="text-[11px] font-outfit-semibold text-slate-400 tracking-widest uppercase">
+                {transactionType === 'expense'
+                  ? 'Nominal Pengeluaran'
+                  : transactionType === 'income'
+                  ? 'Nominal Pemasukan'
+                  : 'Nominal Transfer'}
+              </Text>
+              <TouchableOpacity
+                activeOpacity={0.7}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={`Pilih tanggal transaksi, saat ini ${formatSelectedDateLabel(selectedDate)}`}
+                onPress={() => {
+                  Keyboard.dismiss();
+                  setCalendarMonth(
+                    new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1)
+                  );
+                  setActiveDropdown(activeDropdown === 'date' ? null : 'date');
+                }}
+                className="flex-row items-center bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 rounded-full px-2.5 py-1"
+              >
+                <Ionicons
+                  name="calendar-outline"
+                  size={12}
+                  color={isDark ? '#34D399' : colors.brand}
+                  style={{ marginRight: 4 }}
+                />
+                <Text className="text-[11px] font-outfit-semibold text-slate-700 dark:text-slate-200 mr-1">
+                  {formatSelectedDateLabel(selectedDate)}
+                </Text>
+                <Ionicons
+                  name={activeDropdown === 'date' ? 'chevron-up' : 'chevron-down'}
+                  size={12}
+                  color={chevronColor}
+                />
+              </TouchableOpacity>
+            </View>
+
+            <View className="flex-row items-baseline justify-center">
+              <Text
+                className={`text-[24px] font-numeric-semibold mr-1.5 ${
+                  transactionType === 'expense'
+                    ? 'text-rose-500'
+                    : transactionType === 'income'
+                    ? 'text-emerald-600 dark:text-emerald-400'
+                    : 'text-indigo-600 dark:text-indigo-400'
+                }`}
+              >
+                {transactionType === 'expense'
+                  ? '-'
+                  : transactionType === 'income'
+                  ? '+'
+                  : '⇄'}{' '}
+                Rp
+              </Text>
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.7}
+                className="text-[36px] font-numeric-bold font-bold tabular-nums text-slate-900 dark:text-slate-50 tracking-tight"
+              >
+                {formatRupiah(amount)}
+              </Text>
+            </View>
+
+            {activeDropdown === 'date' && (
+              <View className="mt-2 bg-white dark:bg-slate-800 rounded-2xl p-3 border border-slate-200/90 dark:border-slate-700 shadow-lg">
+                <View className="flex-row items-center justify-between pb-2 mb-2 border-b border-slate-100 dark:border-slate-700">
+                  <Text className="text-[11px] font-outfit-bold text-slate-400 font-bold uppercase tracking-wider">
+                    Pilih Tanggal
+                  </Text>
+                  <TouchableOpacity
+                    onPress={() => setActiveDropdown(null)}
+                    hitSlop={8}
+                    className="w-5 h-5 rounded-full bg-slate-100 dark:bg-slate-700 items-center justify-center"
+                  >
+                    <Ionicons name="close" size={13} color={isDark ? '#CBD5E1' : '#64748B'} />
+                  </TouchableOpacity>
+                </View>
+
+                <View className="flex-row gap-x-2 mb-2.5">
+                  <TouchableOpacity
+                    activeOpacity={0.75}
+                    onPress={() =>
+                      handleSelectDate(
+                        todayDate.getFullYear(),
+                        todayDate.getMonth(),
+                        todayDate.getDate()
+                      )
+                    }
+                    className={`flex-1 py-1.5 rounded-xl items-center border ${
+                      selectedDateSQL === todaySQL
+                        ? 'bg-emerald-50 dark:bg-emerald-950/70 border-emerald-400 dark:border-emerald-600'
+                        : 'bg-slate-50 dark:bg-slate-900/70 border-slate-200/80 dark:border-slate-700'
+                    }`}
+                  >
+                    <Text
+                      className={`text-[12px] font-outfit-semibold ${
+                        selectedDateSQL === todaySQL
+                          ? 'text-brand dark:text-emerald-300 font-bold'
+                          : 'text-slate-700 dark:text-slate-200'
+                      }`}
+                    >
+                      Hari ini
+                    </Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    activeOpacity={0.75}
+                    onPress={() =>
+                      handleSelectDate(
+                        yesterdayDate.getFullYear(),
+                        yesterdayDate.getMonth(),
+                        yesterdayDate.getDate()
+                      )
+                    }
+                    className={`flex-1 py-1.5 rounded-xl items-center border ${
+                      selectedDateSQL === yesterdaySQL
+                        ? 'bg-emerald-50 dark:bg-emerald-950/70 border-emerald-400 dark:border-emerald-600'
+                        : 'bg-slate-50 dark:bg-slate-900/70 border-slate-200/80 dark:border-slate-700'
+                    }`}
+                  >
+                    <Text
+                      className={`text-[12px] font-outfit-semibold ${
+                        selectedDateSQL === yesterdaySQL
+                          ? 'text-brand dark:text-emerald-300 font-bold'
+                          : 'text-slate-700 dark:text-slate-200'
+                      }`}
+                    >
+                      Kemarin
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+
+                <View className="flex-row items-center justify-between mb-2">
+                  <TouchableOpacity
+                    activeOpacity={0.7}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel="Bulan sebelumnya"
+                    onPress={() =>
+                      setCalendarMonth(new Date(calendarYear, calendarMonthIdx - 1, 1))
+                    }
+                    className="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-700 items-center justify-center"
+                  >
+                    <Ionicons name="chevron-back" size={14} color={isDark ? '#E2E8F0' : '#334155'} />
+                  </TouchableOpacity>
+                  <Text className="text-[12.5px] font-outfit-bold font-bold text-slate-800 dark:text-slate-100">
+                    {MONTH_NAMES_ID[calendarMonthIdx]} {calendarYear}
+                  </Text>
+                  <TouchableOpacity
+                    activeOpacity={0.7}
+                    hitSlop={8}
+                    disabled={isNextMonthFuture}
+                    accessibilityRole="button"
+                    accessibilityLabel="Bulan berikutnya"
+                    onPress={() =>
+                      setCalendarMonth(new Date(calendarYear, calendarMonthIdx + 1, 1))
+                    }
+                    className={`w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-700 items-center justify-center ${
+                      isNextMonthFuture ? 'opacity-35' : ''
+                    }`}
+                  >
+                    <Ionicons name="chevron-forward" size={14} color={isDark ? '#E2E8F0' : '#334155'} />
+                  </TouchableOpacity>
+                </View>
+
+                <View className="flex-row mb-1">
+                  {WEEKDAY_LABELS_ID.map((label) => (
+                    <Text
+                      key={label}
+                      className="w-[14.28%] text-center text-[11px] font-outfit-semibold text-slate-400"
+                    >
+                      {label}
+                    </Text>
+                  ))}
+                </View>
+
+                <View className="flex-row flex-wrap">
+                  {calendarCells.map((cell) => {
+                    if (!cell.day) {
+                      return <View key={cell.key} className="w-[14.28%] h-8" />;
+                    }
+                    return (
+                      <TouchableOpacity
+                        key={cell.key}
+                        activeOpacity={0.75}
+                        disabled={cell.isFuture}
+                        onPress={() =>
+                          handleSelectDate(calendarYear, calendarMonthIdx, cell.day)
+                        }
+                        className="w-[14.28%] h-8 items-center justify-center"
+                      >
+                        <View
+                          className={`w-7 h-7 rounded-full items-center justify-center ${
+                            cell.isSelected
+                              ? 'bg-brand'
+                              : cell.isToday
+                              ? 'border border-emerald-500/60 dark:border-emerald-400/60'
+                              : ''
+                          }`}
+                        >
+                          <Text
+                            className={`text-[12px] font-numeric-semibold tabular-nums ${
+                              cell.isSelected
+                                ? 'text-white font-bold'
+                                : cell.isFuture
+                                ? 'text-slate-300 dark:text-slate-600'
+                                : 'text-slate-700 dark:text-slate-200'
+                            }`}
+                          >
+                            {cell.day}
+                          </Text>
+                        </View>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </View>
+            )}
+          </View>
+
+          {/* 4. Kolom Catatan (Note Input) - Diposisikan di bawah Nominal agar tidak tertutup Keyboard HP */}
+          <View
+            className={`bg-slate-50 dark:bg-slate-800 border rounded-xl px-3.5 py-2 flex-row items-center my-1.5 ${
+              isInputFocused ? 'border-emerald-600/70 dark:border-emerald-500 bg-white dark:bg-slate-900 shadow-xs' : 'border-slate-200/80 dark:border-slate-700'
+            }`}
+          >
+            <Ionicons name="document-text-outline" size={16} color="#94A3B8" />
+            <TextInput
+              value={note}
+              onChangeText={setNote}
+              maxLength={120}
+              onFocus={() => setIsInputFocused(true)}
+              onBlur={() => setIsInputFocused(false)}
+              returnKeyType="done"
+              onSubmitEditing={() => Keyboard.dismiss()}
+              placeholder={
+                transactionType === 'transfer'
+                  ? 'Catatan transfer (cth. Tarik tunai ATM, Top up Gopay)...'
+                  : transactionType === 'income'
+                  ? 'Catatan pemasukan (cth. Bonus project, Freelance)...'
+                  : 'Catatan pengeluaran (cth. Nasi Padang, Kopi susu)...'
+              }
+              placeholderTextColor="#94A3B8"
+              selectionColor={isDark ? '#34D399' : '#006A4E'}
+              style={Platform.OS === 'web' ? { outlineStyle: 'none' } : undefined}
+              className="flex-1 text-[13px] font-outfit text-slate-800 dark:text-slate-100 ml-2 py-0"
+            />
+            {note.length > 0 && (
+              <TouchableOpacity onPress={() => setNote('')} hitSlop={8}>
+                <Ionicons name="close-circle" size={16} color={isDark ? '#64748B' : '#CBD5E1'} />
+              </TouchableOpacity>
+            )}
+          </View>
+
+          {/* Divider */}
+          <View className="h-[1px] bg-slate-100 dark:bg-slate-800 my-2" />
+
+          {/* 5. Tombol-tombol Quick Add (+10k, +20k, +50k, +100k, dll) */}
+          <View className="flex-row items-center justify-between mb-2.5 gap-x-2">
+            {currentQuickChips.map((chip) => (
+              <TouchableOpacity
+                key={chip.label}
+                activeOpacity={0.7}
+                onPress={() => handleQuickAdd(chip.val)}
+                className="flex-1 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 rounded-full items-center justify-center active:bg-slate-100 dark:active:bg-slate-700"
+              >
+                <Text className="text-[11px] font-numeric-semibold text-slate-700 dark:text-slate-200 font-semibold">
+                  {chip.label}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          {/* 6. Custom Numpad Grid */}
+          <View className="gap-y-2 mb-3.5">
+            {numpadKeys.map((row, rowIdx) => (
+              <View key={rowIdx} className="flex-row justify-between gap-x-2">
+                {row.map((k) => (
+                  <TouchableOpacity
+                    key={k}
+                    activeOpacity={0.65}
+                    onPress={() =>
+                      k === 'backspace' ? handleBackspace() : handleNumberPress(k)
+                    }
+                    className="flex-1 h-[48px] bg-slate-100 dark:bg-slate-800 rounded-2xl items-center justify-center active:bg-slate-200 dark:active:bg-slate-700"
+                  >
+                    {k === 'backspace' ? (
+                      <Ionicons name="backspace-outline" size={21} color={isDark ? '#F1F5F9' : '#1E293B'} />
+                    ) : (
+                      <Text className="text-[20px] font-numeric-bold font-semibold text-slate-800 dark:text-slate-100">
+                        {k}
+                      </Text>
+                    )}
+                  </TouchableOpacity>
+                ))}
+              </View>
+            ))}
+          </View>
+
+          {/* 7. Primary Action Button */}
+          <TouchableOpacity
+            activeOpacity={0.85}
+            disabled={isSubmitDisabled}
+            onPress={handleSaveTransaction}
+            className={`w-full py-3.5 rounded-2xl items-center justify-center shadow-md active:opacity-90 ${
+              isSubmitDisabled
+                ? 'bg-slate-300 dark:bg-slate-700 shadow-none'
+                : isTransfer
+                ? 'bg-indigo-600 shadow-indigo-900/20'
+                : transactionType === 'expense'
+                ? 'bg-rose-600 shadow-rose-900/20'
+                : 'bg-brand shadow-emerald-900/20'
+            }`}
+          >
+            <Text className="text-white font-outfit-bold font-bold text-[15px] tracking-wide">
+              {isSaving ? (
+                'Menyimpan...'
+              ) : editingTransaction ? (
+                'Perbarui Transaksi'
+              ) : isTransfer ? (
+                hasInsufficientWallets
+                  ? 'Minimal Butuh 2 Dompet'
+                  : isSameWallet
+                  ? 'Pilih Dompet Tujuan Berbeda'
+                  : 'Pindahkan Saldo Sekarang'
+              ) : hasNoWallets ? (
+                'Belum Ada Dompet'
+              ) : transactionType === 'expense' ? (
+                'Simpan Pengeluaran'
+              ) : (
+                'Simpan Pemasukan'
+              )}
+            </Text>
+          </TouchableOpacity>
+        </ScrollView>
+      </View>
+    </KeyboardAvoidingView>
+  );
+};
+
+export const AddTransactionModal = ({
+  visible = false,
+  onClose,
+  onSubmit,
+  preselectedCategoryId = null,
+}) => {
+  const { editingTransaction, setEditingTransaction } = useAppStore();
+  const reduceMotion = useReduceMotion();
+
+  if (!visible) return null;
+
+  const handleClose = () => {
+    setEditingTransaction(null);
+    if (onClose) onClose();
+  };
+
+  return (
     <Modal
       visible={visible}
       transparent
-      animationType="slide"
-      onRequestClose={onClose}
+      animationType={reduceMotion ? 'fade' : 'slide'}
+      onRequestClose={handleClose}
     >
-      <TouchableWithoutFeedback onPress={onClose}>
-        <View className="flex-1 bg-slate-900/50 justify-end">
-          <TouchableWithoutFeedback>
-            <View className="bg-white rounded-t-[32px] px-5 pt-3 pb-8 shadow-2xl relative">
-              {/* Top Drag Handle Indicator */}
-              <View className="w-12 h-1.5 bg-slate-200 rounded-full self-center mb-3" />
-
-              {/* 1. Three-way Segmented Navigation (Pengeluaran | Pemasukan | Transfer) */}
-              <View className="flex-row bg-slate-100 p-1 rounded-2xl mb-3">
-                <TouchableOpacity
-                  activeOpacity={0.8}
-                  onPress={() => {
-                    setTransactionType('expense');
-                    setCategory(EXPENSE_CATEGORIES[0]);
-                    setActiveDropdown(null);
-                  }}
-                  className={`flex-1 py-2 items-center justify-center rounded-xl ${
-                    transactionType === 'expense'
-                      ? 'bg-rose-500 shadow-xs'
-                      : 'bg-transparent'
-                  }`}
-                >
-                  <Text
-                    className={`font-outfit-bold text-[13px] font-semibold ${
-                      transactionType === 'expense'
-                        ? 'text-white'
-                        : 'text-slate-600'
-                    }`}
-                  >
-                    Pengeluaran
-                  </Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  activeOpacity={0.8}
-                  onPress={() => {
-                    setTransactionType('income');
-                    setCategory(INCOME_CATEGORIES[0]);
-                    setActiveDropdown(null);
-                  }}
-                  className={`flex-1 py-2 items-center justify-center rounded-xl ${
-                    transactionType === 'income'
-                      ? 'bg-[#006A4E] shadow-xs'
-                      : 'bg-transparent'
-                  }`}
-                >
-                  <Text
-                    className={`font-outfit-bold text-[13px] font-semibold ${
-                      transactionType === 'income'
-                        ? 'text-white'
-                        : 'text-slate-600'
-                    }`}
-                  >
-                    Pemasukan
-                  </Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  activeOpacity={0.8}
-                  onPress={() => {
-                    setTransactionType('transfer');
-                    setActiveDropdown(null);
-                  }}
-                  className={`flex-1 py-2 items-center justify-center rounded-xl ${
-                    transactionType === 'transfer'
-                      ? 'bg-indigo-600 shadow-xs'
-                      : 'bg-transparent'
-                  }`}
-                >
-                  <Text
-                    className={`font-outfit-bold text-[13px] font-semibold ${
-                      transactionType === 'transfer'
-                        ? 'text-white'
-                        : 'text-slate-600'
-                    }`}
-                  >
-                    Transfer
-                  </Text>
-                </TouchableOpacity>
-              </View>
-
-              {/* 2. Context Controls Row (Relative wrapper for Floating Dropdowns) */}
-              <View className="relative z-30 mb-2.5">
-                {transactionType === 'transfer' ? (
-                  /* Mode Transfer: Dari Dompet -> Ke Dompet */
-                  <View className="flex-row items-center justify-between bg-slate-50 border border-slate-200/80 rounded-2xl p-2.5">
-                    {/* From Wallet Pill */}
-                    <TouchableOpacity
-                      activeOpacity={0.7}
-                      onPress={() =>
-                        setActiveDropdown(activeDropdown === 'wallet-from' ? null : 'wallet-from')
-                      }
-                      className="flex-1 bg-white border border-slate-200/90 rounded-xl px-2.5 py-1.5 flex-row items-center justify-between"
-                    >
-                      <View className="flex-row items-center flex-1 mr-1">
-                        <Text className="mr-1.5 text-sm">{fromWallet.icon}</Text>
-                        <View>
-                          <Text className="text-[10px] font-outfit text-slate-400">Dari</Text>
-                          <Text className="text-[12px] font-outfit-semibold text-slate-800 font-bold" numberOfLines={1}>
-                            {fromWallet.label}
-                          </Text>
-                        </View>
-                      </View>
-                      <Ionicons
-                        name={activeDropdown === 'wallet-from' ? 'chevron-up' : 'chevron-down'}
-                        size={13}
-                        color="#64748B"
-                      />
-                    </TouchableOpacity>
-
-                    {/* Swap Button */}
-                    <TouchableOpacity
-                      activeOpacity={0.7}
-                      onPress={handleSwapWallets}
-                      className="w-8 h-8 rounded-full bg-indigo-50 border border-indigo-200 items-center justify-center mx-2"
-                    >
-                      <Ionicons name="swap-horizontal" size={17} color="#4F46E5" />
-                    </TouchableOpacity>
-
-                    {/* To Wallet Pill */}
-                    <TouchableOpacity
-                      activeOpacity={0.7}
-                      onPress={() =>
-                        setActiveDropdown(activeDropdown === 'wallet-to' ? null : 'wallet-to')
-                      }
-                      className="flex-1 bg-white border border-slate-200/90 rounded-xl px-2.5 py-1.5 flex-row items-center justify-between"
-                    >
-                      <View className="flex-row items-center flex-1 mr-1">
-                        <Text className="mr-1.5 text-sm">{toWallet.icon}</Text>
-                        <View>
-                          <Text className="text-[10px] font-outfit text-slate-400">Ke</Text>
-                          <Text className="text-[12px] font-outfit-semibold text-slate-800 font-bold" numberOfLines={1}>
-                            {toWallet.label}
-                          </Text>
-                        </View>
-                      </View>
-                      <Ionicons
-                        name={activeDropdown === 'wallet-to' ? 'chevron-up' : 'chevron-down'}
-                        size={13}
-                        color="#64748B"
-                      />
-                    </TouchableOpacity>
-                  </View>
-                ) : (
-                  /* Mode Expense / Income: Kategori & Dompet Sumber */
-                  <View className="flex-row items-center justify-between gap-x-2">
-                    {/* Category Pill Dropdown Trigger */}
-                    <TouchableOpacity
-                      activeOpacity={0.7}
-                      onPress={() =>
-                        setActiveDropdown(activeDropdown === 'category' ? null : 'category')
-                      }
-                      className="flex-1 flex-row items-center justify-between bg-slate-50 border border-slate-200/80 px-3 py-2 rounded-2xl"
-                    >
-                      <View className="flex-row items-center">
-                        <Text className="text-sm mr-2">{category.icon}</Text>
-                        <Text className="text-[13px] font-outfit-medium text-slate-800">
-                          {category.label}
-                        </Text>
-                      </View>
-                      <Ionicons
-                        name={activeDropdown === 'category' ? 'chevron-up' : 'chevron-down'}
-                        size={14}
-                        color="#64748B"
-                      />
-                    </TouchableOpacity>
-
-                    {/* Wallet Pill Dropdown Trigger */}
-                    <TouchableOpacity
-                      activeOpacity={0.7}
-                      onPress={() =>
-                        setActiveDropdown(activeDropdown === 'wallet-source' ? null : 'wallet-source')
-                      }
-                      className="flex-row items-center bg-slate-50 border border-slate-200/80 px-3 py-2 rounded-2xl"
-                    >
-                      <Text className="text-sm mr-1.5">{sourceWallet.icon}</Text>
-                      <Text className="text-[12px] font-outfit-medium text-slate-700 mr-1.5">
-                        {sourceWallet.label}
-                      </Text>
-                      <Ionicons
-                        name={activeDropdown === 'wallet-source' ? 'chevron-up' : 'chevron-down'}
-                        size={13}
-                        color="#64748B"
-                      />
-                    </TouchableOpacity>
-                  </View>
-                )}
-
-                {/* --- FLOATING DROPDOWN: KATEGORI (Absolute, No Layout Shift) --- */}
-                {activeDropdown === 'category' && (
-                  <View className="absolute top-[102%] left-0 right-0 mt-1 bg-white rounded-2xl p-3 border border-slate-200/90 shadow-2xl z-50">
-                    <View className="flex-row items-center justify-between pb-2 mb-2 border-b border-slate-100">
-                      <Text className="text-[11px] font-outfit-bold text-slate-400 font-bold uppercase tracking-wider">
-                        Pilih Kategori {transactionType === 'income' ? 'Pemasukan' : 'Pengeluaran'}
-                      </Text>
-                      <TouchableOpacity
-                        onPress={() => setActiveDropdown(null)}
-                        hitSlop={8}
-                        className="w-5 h-5 rounded-full bg-slate-100 items-center justify-center"
-                      >
-                        <Ionicons name="close" size={13} color="#64748B" />
-                      </TouchableOpacity>
-                    </View>
-
-                    <ScrollView style={{ maxHeight: 200 }} showsVerticalScrollIndicator={false}>
-                      <View className="flex-row flex-wrap gap-2 pb-1">
-                        {currentCategories.map((cat) => {
-                          const isSelected = category.id === cat.id;
-                          return (
-                            <TouchableOpacity
-                              key={cat.id}
-                              activeOpacity={0.7}
-                              onPress={() => {
-                                setCategory(cat);
-                                setActiveDropdown(null);
-                              }}
-                              className={`px-3 py-2 rounded-xl flex-row items-center border ${
-                                isSelected
-                                  ? 'bg-emerald-50 border-emerald-400 shadow-xs'
-                                  : 'bg-slate-50 border-slate-200/80 active:bg-slate-100'
-                              }`}
-                            >
-                              <Text className="mr-1.5 text-base">{cat.icon}</Text>
-                              <Text
-                                className={`text-xs font-outfit-medium ${
-                                  isSelected ? 'text-emerald-800 font-bold' : 'text-slate-700'
-                                }`}
-                              >
-                                {cat.label}
-                              </Text>
-                            </TouchableOpacity>
-                          );
-                        })}
-                      </View>
-                    </ScrollView>
-                  </View>
-                )}
-
-                {/* --- FLOATING DROPDOWN: DOMPET / WALLET (Absolute, No Layout Shift) --- */}
-                {(activeDropdown === 'wallet-source' ||
-                  activeDropdown === 'wallet-from' ||
-                  activeDropdown === 'wallet-to') && (
-                  <View className="absolute top-[102%] left-0 right-0 mt-1 bg-white rounded-2xl p-3 border border-slate-200/90 shadow-2xl z-50">
-                    <View className="flex-row items-center justify-between pb-2 mb-2 border-b border-slate-100">
-                      <Text className="text-[11px] font-outfit-bold text-slate-400 font-bold uppercase tracking-wider">
-                        {activeDropdown === 'wallet-from'
-                          ? 'Pilih Dompet Asal'
-                          : activeDropdown === 'wallet-to'
-                          ? 'Pilih Dompet Tujuan'
-                          : 'Pilih Dompet Akun'}
-                      </Text>
-                      <TouchableOpacity
-                        onPress={() => setActiveDropdown(null)}
-                        hitSlop={8}
-                        className="w-5 h-5 rounded-full bg-slate-100 items-center justify-center"
-                      >
-                        <Ionicons name="close" size={13} color="#64748B" />
-                      </TouchableOpacity>
-                    </View>
-
-                    <View className="flex-row flex-wrap gap-2 pb-1">
-                      {DEFAULT_TRANSFER_WALLETS.map((w) => {
-                        const isSelected =
-                          activeDropdown === 'wallet-from'
-                            ? fromWallet.id === w.id
-                            : activeDropdown === 'wallet-to'
-                            ? toWallet.id === w.id
-                            : sourceWallet.id === w.id;
-
-                        return (
-                          <TouchableOpacity
-                            key={w.id}
-                            activeOpacity={0.7}
-                            onPress={() => {
-                              if (activeDropdown === 'wallet-from') setFromWallet(w);
-                              else if (activeDropdown === 'wallet-to') setToWallet(w);
-                              else setSourceWallet(w);
-                              setActiveDropdown(null);
-                            }}
-                            className={`flex-1 min-w-[46%] px-3 py-2.5 rounded-xl flex-row items-center border ${
-                              isSelected
-                                ? 'bg-indigo-50 border-indigo-400 shadow-xs'
-                                : 'bg-slate-50 border-slate-200/80 active:bg-slate-100'
-                            }`}
-                          >
-                            <Text className="mr-2 text-base">{w.icon}</Text>
-                            <Text
-                              className={`text-xs font-outfit-medium ${
-                                isSelected ? 'text-indigo-900 font-bold' : 'text-slate-800'
-                              }`}
-                            >
-                              {w.label}
-                            </Text>
-                          </TouchableOpacity>
-                        );
-                      })}
-                    </View>
-                  </View>
-                )}
-              </View>
-
-              {/* Backdrop to dismiss floating dropdown on outside click */}
-              {activeDropdown !== null && (
-                <TouchableWithoutFeedback onPress={() => setActiveDropdown(null)}>
-                  <View className="absolute inset-0 z-20 bg-transparent" />
-                </TouchableWithoutFeedback>
-              )}
-
-              {/* 3. Amount Display Area (Stable & Unmoving) */}
-              <View className="items-center py-1">
-                <Text className="text-[10px] font-outfit-semibold text-slate-400 tracking-widest uppercase mb-1">
-                  {transactionType === 'expense'
-                    ? 'Nominal Pengeluaran'
-                    : transactionType === 'income'
-                    ? 'Nominal Pemasukan'
-                    : 'Nominal Transfer'}
-                </Text>
-                <View className="flex-row items-baseline justify-center">
-                  <Text
-                    className={`text-[24px] font-inter-semibold mr-1.5 ${
-                      transactionType === 'expense'
-                        ? 'text-rose-500'
-                        : transactionType === 'income'
-                        ? 'text-emerald-600'
-                        : 'text-indigo-600'
-                    }`}
-                  >
-                    {transactionType === 'expense'
-                      ? '-'
-                      : transactionType === 'income'
-                      ? '+'
-                      : '⇄'}{' '}
-                    Rp
-                  </Text>
-                  <Text className="text-[36px] font-inter-bold font-bold text-slate-900 tracking-tight">
-                    {formatRupiah(amountStr, false)}
-                  </Text>
-                </View>
-              </View>
-
-              {/* Divider */}
-              <View className="h-[1px] bg-slate-100 my-2.5" />
-
-              {/* 4. Quick Increment Chips */}
-              <View className="flex-row items-center justify-between mb-3 gap-x-2">
-                {currentQuickChips.map((chip) => (
-                  <TouchableOpacity
-                    key={chip.label}
-                    activeOpacity={0.7}
-                    onPress={() => handleQuickAdd(chip.val)}
-                    className="flex-1 py-1.5 bg-slate-50 border border-slate-200/80 rounded-full items-center justify-center active:bg-slate-100"
-                  >
-                    <Text className="text-[11px] font-inter-semibold text-slate-700 font-semibold">
-                      {chip.label}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-
-              {/* 5. Custom Numpad Grid */}
-              <View className="gap-y-2 mb-3">
-                {numpadKeys.map((row, rowIdx) => (
-                  <View key={rowIdx} className="flex-row justify-between gap-x-2">
-                    {row.map((k) => (
-                      <TouchableOpacity
-                        key={k}
-                        activeOpacity={0.65}
-                        onPress={() => handleNumPress(k)}
-                        className="flex-1 h-[48px] bg-[#F1F4F9] rounded-2xl items-center justify-center active:bg-slate-200"
-                      >
-                        {k === 'backspace' ? (
-                          <Ionicons name="backspace-outline" size={21} color="#1E293B" />
-                        ) : (
-                          <Text className="text-[20px] font-inter-bold font-semibold text-slate-800">
-                            {k}
-                          </Text>
-                        )}
-                      </TouchableOpacity>
-                    ))}
-                  </View>
-                ))}
-              </View>
-
-              {/* 6. Note Field - Outline black box removed on web & native */}
-              <View
-                className={`bg-slate-50 border rounded-xl px-3.5 py-2.5 flex-row items-center mb-3.5 ${
-                  isInputFocused ? 'border-emerald-600/60 bg-white' : 'border-slate-200/80'
-                }`}
-              >
-                <Ionicons name="document-text-outline" size={17} color="#94A3B8" />
-                <TextInput
-                  value={note}
-                  onChangeText={setNote}
-                  onFocus={() => setIsInputFocused(true)}
-                  onBlur={() => setIsInputFocused(false)}
-                  placeholder={
-                    transactionType === 'transfer'
-                      ? 'Catatan transfer (cth. Tarik tunai ATM, Top up Gopay)...'
-                      : transactionType === 'income'
-                      ? 'Catatan pemasukan (cth. Bonus project, Freelance)...'
-                      : 'Catatan pengeluaran (cth. Nasi Padang, Kopi susu)...'
-                  }
-                  placeholderTextColor="#94A3B8"
-                  selectionColor="#006A4E"
-                  style={Platform.OS === 'web' ? { outlineStyle: 'none' } : undefined}
-                  className="flex-1 text-[13px] font-outfit text-slate-800 ml-2 py-0"
-                />
-                {note.length > 0 && (
-                  <TouchableOpacity onPress={() => setNote('')} hitSlop={8}>
-                    <Ionicons name="close-circle" size={16} color="#CBD5E1" />
-                  </TouchableOpacity>
-                )}
-              </View>
-
-              {/* 7. Primary Action Button */}
-              <TouchableOpacity
-                activeOpacity={0.85}
-                onPress={handleSave}
-                className={`w-full py-3.5 rounded-2xl items-center justify-center shadow-md active:opacity-90 ${
-                  transactionType === 'transfer'
-                    ? 'bg-indigo-600 shadow-indigo-900/20'
-                    : transactionType === 'expense'
-                    ? 'bg-rose-600 shadow-rose-900/20'
-                    : 'bg-[#006A4E] shadow-emerald-900/20'
-                }`}
-              >
-                <Text className="text-white font-outfit-bold font-bold text-[15px] tracking-wide">
-                  {transactionType === 'transfer'
-                    ? 'Pindahkan Saldo Sekarang'
-                    : transactionType === 'expense'
-                    ? 'Simpan Pengeluaran'
-                    : 'Simpan Pemasukan'}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </TouchableWithoutFeedback>
-        </View>
-      </TouchableWithoutFeedback>
+      <AddTransactionContent
+        key={
+          editingTransaction
+            ? `edit-${editingTransaction.id}`
+            : `create-${preselectedCategoryId || 'default'}`
+        }
+        onClose={handleClose}
+        onSubmit={onSubmit}
+        preselectedCategoryId={preselectedCategoryId}
+      />
     </Modal>
   );
 };
+
+export default AddTransactionModal;

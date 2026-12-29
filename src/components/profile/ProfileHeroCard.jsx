@@ -1,17 +1,66 @@
 import React from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
+import { colors } from '../../theme/colors';
+
+const WeightlifterIcon = ({ size = 18, color = '#A7F3D0', style }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" style={style}>
+    {/* Barbel di atas kepala */}
+    <Path
+      d="M 1.8 4.2 H 22.2"
+      stroke={color}
+      strokeWidth="2"
+      strokeLinecap="round"
+    />
+    <Rect x="3.2" y="1.4" width="2.6" height="5.6" rx="1.2" fill={color} />
+    <Rect x="18.2" y="1.4" width="2.6" height="5.6" rx="1.2" fill={color} />
+
+    {/* Kepala */}
+    <Circle cx="12" cy="8.2" r="2.0" fill={color} />
+
+    {/* Lengan terangkat, bahu, & torso */}
+    <Path
+      d="M 7.2 4.6 L 9.6 11.4 H 14.4 L 16.8 4.6"
+      stroke={color}
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <Path d="M 9.6 11.2 H 14.4 L 13.7 16.4 H 10.3 Z" fill={color} />
+
+    {/* Kaki kokoh menopang beban */}
+    <Path
+      d="M 10.6 16.2 L 8.8 22.0 M 13.4 16.2 L 15.2 22.0"
+      stroke={color}
+      strokeWidth="2.4"
+      strokeLinecap="round"
+    />
+  </Svg>
+);
 
 export const ProfileHeroCard = ({
   name = 'Si Paling Hemat',
-  badge = 'PRO',
-  status = 'Pengguna Lokal (Offline)',
-  streak = '14 Hari',
-  budgetDiscipline = '92%',
+  badge = null,
+  streak = '0 Hari',
+  budgetDiscipline = '—',
+  isLoggedIn = false,
+  email = 'sipalinghemat@gmail.com',
+  syncFrequency = 'auto',
+  unsyncedCount = 0,
+  pendingSyncStatus = null,
+  lastSyncTime = null,
   onLoginSyncPress,
 }) => {
+  const syncFreqLabels = {
+    auto: 'Instan',
+    daily: 'Harian',
+    weekly: 'Mingguan',
+    manual: 'Manual',
+  };
+
   return (
-    <View className="bg-[#006A4E] rounded-[32px] p-5 shadow-lg shadow-emerald-950/25 mb-5 relative overflow-hidden">
+    <View className="bg-brand rounded-[32px] p-5 shadow-lg shadow-emerald-950/25 mb-5 relative overflow-hidden">
       {/* Background Subtle Accent Circle */}
       <View className="absolute -top-12 -right-12 w-44 h-44 rounded-full bg-emerald-500/10 pointer-events-none" />
 
@@ -22,24 +71,38 @@ export const ProfileHeroCard = ({
           <Ionicons name="happy-outline" size={30} color="#FFFFFF" />
         </View>
 
-        {/* Name, PRO Badge, and Offline Status */}
+        {/* Name, PRO Badge, and Online/Offline Status / Email */}
         <View className="flex-1">
           <View className="flex-row items-center">
-            <Text className="font-outfit-bold text-[18px] font-bold text-white tracking-tight mr-2">
+            <Text
+              numberOfLines={1}
+              ellipsizeMode="tail"
+              className="font-outfit-bold text-[18px] font-bold text-white tracking-tight mr-2"
+            >
               {name}
             </Text>
-            <View className="bg-white/20 px-2 py-0.5 rounded-md">
-              <Text className="text-[10px] font-outfit-bold font-bold text-white tracking-wide">
-                {badge}
-              </Text>
-            </View>
+            {Boolean(badge) && (
+              <View className="bg-white/20 px-2 py-0.5 rounded-md">
+                <Text className="text-[11px] font-outfit-bold font-bold text-white tracking-wide">
+                  {badge}
+                </Text>
+              </View>
+            )}
           </View>
 
           <View className="flex-row items-center mt-0.5">
-            <View className="w-2 h-2 rounded-full bg-[#00BC5C] mr-1.5" />
-            <Text className="text-xs font-outfit text-emerald-100/90">
-              {status}
-            </Text>
+            {isLoggedIn ? (
+              <Text className="text-xs font-outfit text-emerald-100/90">
+                {email || 'sipalinghemat@gmail.com'}
+              </Text>
+            ) : (
+              <>
+                <View className="w-2 h-2 rounded-full mr-1.5 bg-emerald-500" />
+                <Text className="text-xs font-outfit text-emerald-100/90">
+                  Pengguna Lokal (Offline)
+                </Text>
+              </>
+            )}
           </View>
         </View>
       </View>
@@ -53,7 +116,7 @@ export const ProfileHeroCard = ({
           </Text>
           <View className="flex-row items-center">
             <Ionicons name="flame" size={17} color="#FBBF24" style={{ marginRight: 4 }} />
-            <Text className="font-inter-bold text-[16px] font-bold text-white">
+            <Text className="font-numeric-bold text-[16px] font-bold tabular-nums text-white">
               {streak}
             </Text>
           </View>
@@ -65,8 +128,8 @@ export const ProfileHeroCard = ({
             Disiplin Budget
           </Text>
           <View className="flex-row items-center">
-            <Ionicons name="shield-checkmark" size={16} color="#34D399" style={{ marginRight: 5 }} />
-            <Text className="font-inter-bold text-[16px] font-bold text-white">
+            <WeightlifterIcon size={18} color="#A7F3D0" style={{ marginRight: 6 }} />
+            <Text className="font-numeric-bold text-[16px] font-bold tabular-nums text-white">
               {budgetDiscipline}
             </Text>
           </View>
@@ -74,30 +137,88 @@ export const ProfileHeroCard = ({
       </View>
 
       {/* 3. Bottom Cloud Backup Prompt Banner */}
-      <View className="bg-black/20 rounded-2xl p-3 flex-row items-center justify-between border border-white/10">
-        <View className="flex-row items-center flex-1 mr-2">
-          <Ionicons name="cloud-offline-outline" size={22} color="#A7F3D0" style={{ marginRight: 8 }} />
-          <View className="flex-1">
-            <Text className="font-outfit-bold text-[12px] font-bold text-white">
-              Data belum dicadang
-            </Text>
-            <Text className="text-[10px] font-outfit text-emerald-200/80 mt-0.5">
-              Amankan catatan sat-set Anda
-            </Text>
-          </View>
-        </View>
+      <TouchableOpacity
+        activeOpacity={0.9}
+        onPress={onLoginSyncPress}
+        accessibilityRole="button"
+        accessibilityLabel={isLoggedIn ? 'Atur sinkronisasi cloud' : 'Aktifkan backup cloud'}
+        className="bg-black/20 rounded-2xl p-3 flex-row items-center justify-between border border-white/10"
+      >
+        {!isLoggedIn ? (
+          // Kondisi Belum Login (Offline)
+          <>
+            <View className="flex-row items-center flex-1 mr-2">
+              <Ionicons
+                name="cloud-offline-outline"
+                size={22}
+                color="#A7F3D0"
+                style={{ marginRight: 8 }}
+              />
+              <View className="flex-1">
+                <Text
+                  numberOfLines={1}
+                  ellipsizeMode="tail"
+                  className="font-outfit-bold text-[12px] font-bold text-white"
+                >
+                  Backup belum aktif
+                </Text>
+                <Text
+                  numberOfLines={1}
+                  ellipsizeMode="tail"
+                  className="text-[11px] font-outfit text-emerald-200/80 mt-0.5"
+                >
+                  Simpan catatanmu ke cloud
+                </Text>
+              </View>
+            </View>
 
-        {/* Login & Sync Button */}
-        <TouchableOpacity
-          activeOpacity={0.85}
-          onPress={onLoginSyncPress}
-          className="bg-white rounded-full px-4 py-2 shadow-xs active:bg-slate-100"
-        >
-          <Text className="text-[#006A4E] font-outfit-bold text-[12px] font-bold">
-            Login & Sync
-          </Text>
-        </TouchableOpacity>
-      </View>
+            <View className="bg-white rounded-full px-4 py-1.5 shadow-xs">
+              <Text className="text-brand font-outfit-bold text-[12px] font-bold">
+                Backup
+              </Text>
+            </View>
+          </>
+        ) : (
+          // Kondisi Sudah Login (Cloud Terhubung)
+          <>
+            <View className="flex-row items-center flex-1 mr-2">
+              <Ionicons
+                name={unsyncedCount > 0 ? 'cloud-upload-outline' : 'cloud-done-outline'}
+                size={22}
+                color={unsyncedCount > 0 ? '#FDE68A' : '#A7F3D0'}
+                style={{ marginRight: 8 }}
+              />
+              <View className="flex-1">
+                <Text
+                  numberOfLines={1}
+                  ellipsizeMode="tail"
+                  className="font-outfit-bold text-[12px] font-bold text-white"
+                >
+                  Sinkronisasi: {syncFreqLabels[syncFrequency] || 'Otomatis'}
+                </Text>
+                <Text
+                  numberOfLines={1}
+                  ellipsizeMode="tail"
+                  className="text-[11px] font-outfit text-emerald-200/90 mt-0.5"
+                >
+                  {unsyncedCount > 0
+                    ? (pendingSyncStatus?.labelText?.toLowerCase() || `${unsyncedCount} perubahan belum tersinkron`)
+                    : `Terakhir: ${lastSyncTime || 'Hari ini'}`}
+                </Text>
+              </View>
+            </View>
+
+            <View className="bg-white rounded-full px-3 py-1.5 shadow-xs flex-row items-center">
+              <Text className="text-brand font-outfit-bold text-[11px] font-bold mr-1">
+                Atur Sync
+              </Text>
+              <Ionicons name="chevron-forward" size={12} color={colors.brand} style={{ marginTop: 1 }} />
+            </View>
+          </>
+        )}
+      </TouchableOpacity>
     </View>
   );
 };
+
+export default ProfileHeroCard;

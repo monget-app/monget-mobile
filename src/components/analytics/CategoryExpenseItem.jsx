@@ -1,56 +1,57 @@
 import React from 'react';
 import { View, Text } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { formatRupiah } from '../../utils';
 
-export const CategoryExpenseItem = ({
-  iconName = 'bus-outline',
-  iconColor = '#A855F7',
-  iconBg = 'bg-purple-50',
-  title = 'Transportasi',
-  portion = '60%',
-  amount = 'Rp 250.000',
-  barColor = '#A855F7',
-  percentage = 60,
+/**
+ * Komponen Kartu Rincian Kategori Pengeluaran
+ * Sesuai UI Kit MonGet (NativeWind typography: Outfit & IBM Plex Sans):
+ * - Sisi Kiri: Dot warna + Nama Kategori (Outfit Bold) + Jumlah Transaksi (Outfit Regular)
+ * - Sisi Kanan: Nominal Rupiah (IBM Plex Sans Bold) + Persentase Porsi (Outfit SemiBold)
+ */
+export const CategoryExpenseItem = React.memo(({
+  name = 'Transport',
+  transactionCount = 0,
+  totalAmount = 0,
+  percentage = 0,
+  color = '#059669',
+  isBalanceHidden = false,
 }) => {
   return (
-    <View className="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm mb-3">
-      {/* Top Details Row */}
-      <View className="flex-row items-center justify-between">
-        <View className="flex-row items-center flex-1 mr-2">
-          {/* Icon Box */}
-          <View
-            className={`w-11 h-11 rounded-2xl ${iconBg} items-center justify-center mr-3`}
+    <View className="flex-row items-center justify-between bg-white dark:bg-slate-900 py-3.5 px-4 rounded-2xl mb-2.5 border border-slate-100 dark:border-slate-800 shadow-sm">
+      {/* Sisi Kiri: Dot Warna + Nama & Jumlah Transaksi */}
+      <View className="flex-row items-center flex-1 mr-3">
+        <View
+          style={{ backgroundColor: color }}
+          className="w-2.5 h-2.5 rounded-full mr-3"
+        />
+        <View className="flex-1">
+          <Text
+            numberOfLines={1}
+            ellipsizeMode="tail"
+            className="font-outfit-bold text-[15px] font-bold text-slate-900 dark:text-slate-50"
           >
-            <Ionicons name={iconName} size={22} color={iconColor} />
-          </View>
-
-          {/* Title & Portion Text */}
-          <View>
-            <Text className="font-outfit-bold text-[15px] font-bold text-slate-900">
-              {title}
-            </Text>
-            <Text
-              style={{ color: iconColor }}
-              className="text-xs font-outfit-semibold font-semibold mt-0.5"
-            >
-              {portion} porsi
-            </Text>
-          </View>
+            {name}
+          </Text>
+          <Text className="text-[12px] font-outfit text-slate-400 mt-0.5">
+            {transactionCount} transaksi
+          </Text>
         </View>
-
-        {/* Amount */}
-        <Text className="font-inter-bold text-[15px] font-bold text-slate-900">
-          {amount}
-        </Text>
       </View>
 
-      {/* Progress Bar Track & Fill */}
-      <View className="h-1.5 bg-slate-100 rounded-full mt-3 overflow-hidden">
-        <View
-          style={{ width: `${Math.min(100, Math.max(0, percentage))}%`, backgroundColor: barColor }}
-          className="h-full rounded-full"
-        />
+      {/* Sisi Kanan: Nominal & Persentase Porsi */}
+      <View className="items-end">
+        <Text className="font-numeric-bold text-[15px] font-bold tabular-nums text-slate-900 dark:text-slate-50">
+          {isBalanceHidden ? 'Rp ••••••' : formatRupiah(totalAmount)}
+        </Text>
+        <Text
+          style={{ color }}
+          className="text-[12px] font-numeric-semibold font-semibold tabular-nums mt-0.5"
+        >
+          {percentage}% porsi
+        </Text>
       </View>
     </View>
   );
-};
+});
+
+CategoryExpenseItem.displayName = 'CategoryExpenseItem';

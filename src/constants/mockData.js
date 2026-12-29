@@ -1,5 +1,8 @@
+import { colors } from '../theme/colors';
 /**
  * Centralized mock data and constants for the MonGet application.
+ * Sesuai skema database: tidak ada kolom icon/emoji terpisah.
+ * Jika ada emoji, disatukan langsung pada nama/label teks.
  */
 
 export const INITIAL_BALANCE = 3250000;
@@ -13,14 +16,12 @@ export const DEFAULT_WALLETS = [
 export const DEFAULT_BUDGET_ITEMS = [
   {
     id: 'makan',
-    icon: '🍔',
     title: 'Makan',
     amount: 1150000,
     progress: 68,
   },
   {
     id: 'transport',
-    icon: '🚗',
     title: 'Transport',
     amount: 450000,
     progress: 42,
@@ -30,7 +31,6 @@ export const DEFAULT_BUDGET_ITEMS = [
 export const DEFAULT_GOAL_ITEMS = [
   {
     id: 'rumah',
-    icon: '🏠',
     title: 'DP Rumah Tangerang',
     percentage: 15,
     collectedAmount: 15000000,
@@ -38,7 +38,6 @@ export const DEFAULT_GOAL_ITEMS = [
   },
   {
     id: 'nikah',
-    icon: '💍',
     title: 'Dana Nikah 2036',
     percentage: 5,
     collectedAmount: 5000000,
@@ -57,8 +56,6 @@ export const DEFAULT_TRANSACTIONS = [
     amount: -45000,
     isExpense: true,
     isSynced: false,
-    icon: '🍔',
-    iconBg: 'bg-indigo-50/80',
   },
   {
     id: 'tx-2',
@@ -70,8 +67,6 @@ export const DEFAULT_TRANSACTIONS = [
     amount: -120000,
     isExpense: true,
     isSynced: true,
-    icon: '🎮',
-    iconBg: 'bg-blue-50/80',
   },
   {
     id: 'tx-3',
@@ -83,8 +78,6 @@ export const DEFAULT_TRANSACTIONS = [
     amount: -250000,
     isExpense: true,
     isSynced: true,
-    icon: '🚢',
-    iconBg: 'bg-blue-50/80',
   },
   {
     id: 'tx-4',
@@ -96,22 +89,17 @@ export const DEFAULT_TRANSACTIONS = [
     amount: 8500000,
     isExpense: false,
     isSynced: true,
-    icon: '🏛️',
-    iconBg: 'bg-emerald-100/90',
   },
 ];
 
 export const ANALYTICS_CATEGORIES = [
   {
     id: 'transport',
-    title: 'Transportasi',
+    title: 'Transport',
     portion: '60%',
     percentage: 60,
     amount: 250000,
-    iconName: 'bus-outline',
-    iconColor: '#A855F7',
-    iconBg: 'bg-purple-50',
-    barColor: '#A855F7',
+    barColor: colors.primary,
   },
   {
     id: 'hiburan',
@@ -119,40 +107,34 @@ export const ANALYTICS_CATEGORIES = [
     portion: '29%',
     percentage: 29,
     amount: 120000,
-    iconName: 'game-controller-outline',
-    iconColor: '#3B82F6',
-    iconBg: 'bg-blue-50',
-    barColor: '#3B82F6',
+    barColor: '#D97706',
   },
   {
-    id: 'kuliner',
-    title: 'Makan & Minum',
+    id: 'makan',
+    title: 'Makan',
     portion: '11%',
     percentage: 11,
     amount: 45000,
-    iconName: 'fast-food-outline',
-    iconColor: '#F97316',
-    iconBg: 'bg-orange-50',
-    barColor: '#F97316',
+    barColor: '#4F46E5',
   },
 ];
 
 export const EXPENSE_CATEGORIES = [
-  { id: 'makan', label: 'Makan Siang', icon: '🍔' },
-  { id: 'kopi', label: 'Kopi & Jajan', icon: '☕' },
-  { id: 'transport', label: 'Transport', icon: '🚗' },
-  { id: 'belanja', label: 'Belanja Harian', icon: '🛒' },
-  { id: 'tagihan', label: 'Tagihan & Utilitas', icon: '💡' },
-  { id: 'hiburan', label: 'Hiburan', icon: '🎮' },
-  { id: 'kesehatan', label: 'Kesehatan', icon: '💊' },
+  { id: 'makan', label: 'Makan Siang' },
+  { id: 'kopi', label: 'Kopi & Jajan' },
+  { id: 'transport', label: 'Transport' },
+  { id: 'belanja', label: 'Belanja Harian' },
+  { id: 'tagihan', label: 'Tagihan & Utilitas' },
+  { id: 'hiburan', label: 'Hiburan' },
+  { id: 'kesehatan', label: 'Kesehatan' },
 ];
 
 export const INCOME_CATEGORIES = [
-  { id: 'gaji', label: 'Gaji Bulanan', icon: '💼' },
-  { id: 'freelance', label: 'Freelance / Side Job', icon: '💻' },
-  { id: 'bonus', label: 'Bonus / Hadiah', icon: '🎁' },
-  { id: 'investasi', label: 'Investasi', icon: '📈' },
-  { id: 'lainnya', label: 'Pemasukan Lain', icon: '💵' },
+  { id: 'gaji', label: 'Gaji Bulanan' },
+  { id: 'freelance', label: 'Freelance / Side Job' },
+  { id: 'bonus', label: 'Bonus / Hadiah' },
+  { id: 'investasi', label: 'Investasi' },
+  { id: 'lainnya', label: 'Pemasukan Lain' },
 ];
 
 export const QUICK_INCREMENT_CHIPS = [
@@ -170,9 +152,8 @@ export const QUICK_INCREMENT_CHIPS_TRANSFER = [
 ];
 
 export const DEFAULT_TRANSFER_WALLETS = [
-  { id: 'bca', label: 'BCA Main', icon: '🏦' },
-  { id: 'cash', label: 'Dompet Tunai', icon: '💵' },
-  { id: 'gopay', label: 'GoPay / OVO', icon: '📱' },
-  { id: 'jago', label: 'Bank Jago', icon: '💳' },
+  { id: 'bca', label: 'BCA Main' },
+  { id: 'cash', label: 'Dompet Tunai' },
+  { id: 'gopay', label: 'GoPay / OVO' },
+  { id: 'jago', label: 'Bank Jago' },
 ];
-

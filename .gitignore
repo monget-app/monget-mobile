@@ -39,3 +39,9 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Agent skills & local tooling
+.agent/
+.agents/
+.impeccable/
+AGENTS.md
