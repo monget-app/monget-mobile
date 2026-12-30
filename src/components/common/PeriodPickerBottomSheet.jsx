@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useColorScheme } from 'nativewind';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   MONTH_NAMES_ID,
   MONTH_SHORT_NAMES_ID,
@@ -41,6 +42,7 @@ const PeriodPickerContent = ({
 }) => {
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
+  const insets = useSafeAreaInsets();
 
   const initialYear = useMemo(() => {
     if (selectedYearMonth && /^\d{4}-\d{2}$/.test(selectedYearMonth)) {
@@ -85,7 +87,10 @@ const PeriodPickerContent = ({
     <TouchableWithoutFeedback onPress={onClose}>
       <View className="flex-1 justify-end bg-slate-900/50">
         <TouchableWithoutFeedback onPress={() => {}}>
-          <View className="bg-white dark:bg-slate-900 rounded-t-[28px] px-6 pt-4 pb-8 shadow-2xl border-t border-slate-100 dark:border-slate-800">
+          <View
+            style={{ paddingBottom: Math.max(insets.bottom + 20, 24) }}
+            className="bg-white dark:bg-slate-900 rounded-t-[28px] px-6 pt-4 shadow-2xl border-t border-slate-100 dark:border-slate-800"
+          >
             {/* Drag Handle Indicator */}
             <View className="w-10 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full self-center mb-4" />
 
