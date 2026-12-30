@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useColorScheme } from 'nativewind';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../../store';
 import { useReduceMotion, useKeyboardInset } from '../../hooks';
@@ -31,6 +32,7 @@ const EditWalletContent = ({ wallet, onClose, onSuccess }) => {
   );
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
+  const insets = useSafeAreaInsets();
   const keyboardHeight = useKeyboardInset();
 
   const [editedName, setEditedName] = useState(wallet?.name || '');
@@ -113,7 +115,10 @@ const EditWalletContent = ({ wallet, onClose, onSuccess }) => {
         <View className="flex-1" />
       </TouchableWithoutFeedback>
 
-      <View className="bg-white dark:bg-slate-900 rounded-t-[28px] p-6 shadow-2xl border-t border-slate-100 dark:border-slate-800 max-h-[90%]">
+      <View
+        style={{ paddingBottom: keyboardHeight > 0 ? 16 : Math.max(insets.bottom + 20, 24) }}
+        className="bg-white dark:bg-slate-900 rounded-t-[28px] px-6 pt-6 shadow-2xl border-t border-slate-100 dark:border-slate-800 max-h-[90%]"
+      >
         {/* Drag Handle Indicator */}
         <View className="w-10 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full self-center mb-4" />
 

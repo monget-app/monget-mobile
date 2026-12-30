@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useColorScheme } from 'nativewind';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppStore } from '../../store';
 import { useReduceMotion } from '../../hooks';
 import { getPeriodRange, normalizeCycleStartDay } from '../../utils';
@@ -34,6 +35,7 @@ const CycleStartContent = ({
   const setCycleStartDay = useAppStore((state) => state.setCycleStartDay);
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
+  const insets = useSafeAreaInsets();
   const normalizedInitialDay = normalizeCycleStartDay(initialDay);
   const [selectedDay, setSelectedDay] = useState(normalizedInitialDay);
 
@@ -71,7 +73,10 @@ const CycleStartContent = ({
         <View className="flex-1" />
       </TouchableWithoutFeedback>
 
-      <View className="bg-white dark:bg-slate-900 rounded-t-[28px] px-5 pt-3 pb-7 shadow-2xl border-t border-slate-100 dark:border-slate-800">
+      <View
+        style={{ paddingBottom: Math.max(insets.bottom + 20, 24) }}
+        className="bg-white dark:bg-slate-900 rounded-t-[28px] px-5 pt-3 shadow-2xl border-t border-slate-100 dark:border-slate-800"
+      >
         {/* Drag Handle Indicator */}
         <View className="w-11 h-1 bg-slate-200 dark:bg-slate-700 rounded-full self-center mb-4" />
 

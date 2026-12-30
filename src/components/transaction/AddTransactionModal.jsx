@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useColorScheme } from 'nativewind';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   EXPENSE_CATEGORIES,
   INCOME_CATEGORIES,
@@ -88,6 +89,7 @@ const AddTransactionContent = ({
 
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
+  const insets = useSafeAreaInsets();
   const { sheetContainerStyle } = useAdaptiveLayout();
   const keyboardHeight = useKeyboardInset();
   const chevronColor = isDark ? '#94A3B8' : '#64748B';
@@ -423,8 +425,14 @@ const AddTransactionContent = ({
       </TouchableWithoutFeedback>
 
       <View
-        style={[{ maxHeight: '92%' }, sheetContainerStyle]}
-        className="bg-white dark:bg-slate-900 border-t border-transparent dark:border-slate-800 rounded-t-[32px] px-5 pt-3 pb-8 shadow-2xl relative"
+        style={[
+          {
+            maxHeight: '92%',
+            paddingBottom: keyboardHeight > 0 ? 16 : Math.max(insets.bottom + 20, 24),
+          },
+          sheetContainerStyle,
+        ]}
+        className="bg-white dark:bg-slate-900 border-t border-transparent dark:border-slate-800 rounded-t-[32px] px-5 pt-3 shadow-2xl relative"
       >
         {/* Top Drag Handle Indicator */}
         <View className="w-12 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full self-center mb-3" />

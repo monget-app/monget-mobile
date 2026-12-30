@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useColorScheme } from 'nativewind';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { MonGetLogoIcon } from '../common/branding';
 import { useShallow } from 'zustand/react/shallow';
@@ -72,6 +73,7 @@ const SYNC_OPTIONS = [
 export const SyncSettingsModal = ({ visible, onClose }) => {
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
+  const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
   const {
     isLoggedIn,
@@ -160,7 +162,10 @@ export const SyncSettingsModal = ({ visible, onClose }) => {
       <TouchableWithoutFeedback onPress={onClose}>
         <View className="flex-1 bg-slate-900/50 justify-end">
           <TouchableWithoutFeedback>
-            <View className="bg-white dark:bg-slate-900 border-t border-transparent dark:border-slate-800 rounded-t-[32px] px-5 pt-3 pb-8 shadow-2xl max-h-[92%]">
+            <View
+              style={{ paddingBottom: Math.max(insets.bottom + 20, 24) }}
+              className="bg-white dark:bg-slate-900 border-t border-transparent dark:border-slate-800 rounded-t-[32px] px-5 pt-3 shadow-2xl max-h-[92%]"
+            >
               {/* Drag Handle Bar */}
               <View className="w-12 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full self-center mb-3" />
 
