@@ -15,7 +15,7 @@ import { useColorScheme } from 'nativewind';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../../store';
-import { useReduceMotion, useKeyboardInset } from '../../hooks';
+import { useReduceMotion, useKeyboardInset, useAdaptiveLayout } from '../../hooks';
 import { colors } from '../../theme/colors';
 import { formatInputRupiah, normalizeCycleStartDay, showAlert } from '../../utils';
 import { CycleStartBottomSheet } from '../profile/CycleStartBottomSheet';
@@ -42,6 +42,7 @@ const CategoryFormContent = ({
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
   const insets = useSafeAreaInsets();
+  const { sheetContainerStyle } = useAdaptiveLayout();
   const keyboardHeight = useKeyboardInset();
   const isEdit = mode === 'edit' && Boolean(category);
   const cycleStartDay = normalizeCycleStartDay(preferences?.cycleStartDay);
@@ -156,7 +157,10 @@ const CategoryFormContent = ({
       </TouchableWithoutFeedback>
 
       <View
-        style={{ paddingBottom: keyboardHeight > 0 ? 16 : Math.max(insets.bottom + 20, 24) }}
+        style={[
+          { paddingBottom: keyboardHeight > 0 ? 16 : Math.max(insets.bottom + 20, 24) },
+          sheetContainerStyle,
+        ]}
         className="bg-white dark:bg-slate-900 rounded-t-[28px] px-6 pt-4 shadow-2xl border-t border-slate-100 dark:border-slate-800 max-h-[90%]"
       >
         {/* Drag Handle Indicator */}
@@ -211,16 +215,10 @@ const CategoryFormContent = ({
               <TouchableOpacity
                 onPress={() => setCategoryType('expense')}
                 activeOpacity={0.8}
-                className={`flex-1 py-2.5 rounded-xl flex-row items-center justify-center ${
+                className={`flex-1 py-2.5 rounded-xl items-center justify-center ${
                   categoryType === 'expense' ? 'bg-rose-500' : 'bg-transparent'
                 }`}
               >
-                <Ionicons
-                  name="arrow-down-circle"
-                  size={15}
-                  color={categoryType === 'expense' ? '#FFFFFF' : (isDark ? '#94A3B8' : '#64748B')}
-                  style={{ marginRight: 6 }}
-                />
                 <Text
                   className={`font-outfit-bold text-[13px] font-bold ${
                     categoryType === 'expense' ? 'text-white' : 'text-slate-500 dark:text-slate-400'
@@ -233,16 +231,10 @@ const CategoryFormContent = ({
               <TouchableOpacity
                 onPress={() => setCategoryType('income')}
                 activeOpacity={0.8}
-                className={`flex-1 py-2.5 rounded-xl flex-row items-center justify-center ${
+                className={`flex-1 py-2.5 rounded-xl items-center justify-center ${
                   categoryType === 'income' ? 'bg-brand' : 'bg-transparent'
                 }`}
               >
-                <Ionicons
-                  name="arrow-up-circle"
-                  size={15}
-                  color={categoryType === 'income' ? '#FFFFFF' : (isDark ? '#94A3B8' : '#64748B')}
-                  style={{ marginRight: 6 }}
-                />
                 <Text
                   className={`font-outfit-bold text-[13px] font-bold ${
                     categoryType === 'income' ? 'text-white' : 'text-slate-500 dark:text-slate-400'
@@ -348,18 +340,12 @@ const CategoryFormContent = ({
           onPress={handleSubmit}
           disabled={isSubmitting || !categoryName.trim()}
           activeOpacity={0.85}
-          className={`py-3.5 rounded-2xl items-center justify-center flex-row ${
+          className={`py-3.5 rounded-2xl items-center justify-center ${
             isSubmitting || !categoryName.trim()
               ? 'bg-slate-300 dark:bg-slate-700'
               : 'bg-brand active:bg-brand-pressed'
           }`}
         >
-          <Ionicons
-            name="checkmark-circle-outline"
-            size={18}
-            color="#FFFFFF"
-            style={{ marginRight: 6 }}
-          />
           <Text className="font-outfit-bold text-[14px] font-bold text-white">
             {isSubmitting
               ? 'Menyimpan...'

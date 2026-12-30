@@ -6,5 +6,6 @@ export { EmptyState } from './EmptyState';
 export { InfoModal } from './InfoModal';
 export { BottomSheetModal } from './BottomSheetModal';
 export { ConfirmDialog } from './ConfirmDialog';
+export { ReorderToggleButton, ReorderControls } from './ReorderControls';
 export { ToastBanner } from './ToastBanner';
 export * from './branding';

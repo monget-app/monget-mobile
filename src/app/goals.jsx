@@ -13,10 +13,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { useColorScheme } from 'nativewind';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../store';
-import { useAdaptiveLayout } from '../hooks';
-import { formatRupiah } from '../utils';
+import { useAdaptiveLayout, useReduceMotion } from '../hooks';
+import { formatRupiah, configureReorderAnimation } from '../utils';
 import { SubScreenHeader } from '../components/ui';
-import { EmptyState, InfoModal } from '../components/common';
+import { EmptyState, InfoModal, ReorderToggleButton, ReorderControls } from '../components/common';
 import {
   GoalFormBottomSheet,
   GoalFundBottomSheet,
@@ -76,18 +76,58 @@ export default function GoalsScreen() {
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
   const { contentContainerStyle: adaptiveContainerStyle } = useAdaptiveLayout();
-  const { goals = [], fetchGoals, isBalanceHidden, refreshHomeData } =
+  const reduceMotion = useReduceMotion();
+  const { goals = [], fetchGoals, reorderGoals, isBalanceHidden, refreshHomeData, showToast } =
     useAppStore(
       useShallow((state) => ({
         goals: state.goals,
         fetchGoals: state.fetchGoals,
+        reorderGoals: state.reorderGoals,
         isBalanceHidden: state.isBalanceHidden,
         refreshHomeData: state.refreshHomeData,
+        showToast: state.showToast,
       }))
     );
 
   const [activeTab, setActiveTab] = useState('active'); // 'active' | 'completed'
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isReorderMode, setIsReorderMode] = useState(false);
+  const [hasReordered, setHasReordered] = useState(false);
+  const [isReordering, setIsReordering] = useState(false);
+
+  const handleToggleReorder = () => {
+    if (isReorderMode) {
+      setIsReorderMode(false);
+      if (hasReordered) {
+        showToast('Urutan goal tersimpan', 'success');
+        setHasReordered(false);
+      }
+    } else {
+      setHasReordered(false);
+      setIsReorderMode(true);
+    }
+  };
+
+  const handleMoveGoal = async (index, direction) => {
+    if (isReordering) return;
+    const targetIndex = index + direction;
+    if (targetIndex < 0 || targetIndex >= displayedGoals.length) return;
+    const ids = displayedGoals.map((g) => g.id);
+    const [moved] = ids.splice(index, 1);
+    ids.splice(targetIndex, 0, moved);
+    configureReorderAnimation(reduceMotion);
+    setIsReordering(true);
+    try {
+      const ok = await reorderGoals(ids);
+      if (ok) {
+        setHasReordered(true);
+      } else {
+        showToast('Gagal menyimpan urutan. Coba lagi.', 'error');
+      }
+    } finally {
+      setIsReordering(false);
+    }
+  };
 
   // Modal Form (Tambah / Edit Target)
   const [isFormVisible, setIsFormVisible] = useState(false);
@@ -184,7 +224,7 @@ export default function GoalsScreen() {
         maxToRenderPerBatch={10}
         windowSize={5}
         contentContainerStyle={[
-          { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 36 },
+          { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 40 },
           adaptiveContainerStyle,
         ]}
         refreshControl={
@@ -198,13 +238,13 @@ export default function GoalsScreen() {
         ListHeaderComponent={
           <>
             {/* 2. Summary Card: Total Dana Terkumpul */}
-            <View className="bg-white dark:bg-slate-900 rounded-[22px] p-4 border border-slate-100 dark:border-slate-800 shadow-sm mb-4">
+            <View className="bg-white dark:bg-slate-900 rounded-[22px] p-4 border border-slate-100 dark:border-slate-800 shadow-sm mb-3">
               <View className="flex-row items-center justify-between">
                 <Text className="font-outfit text-[13px] text-slate-500 dark:text-slate-400">
                   Total Dana Terkumpul
                 </Text>
                 <View className="bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-100/80 dark:border-emerald-800 px-2.5 py-0.5 rounded-full">
-                  <Text className="font-outfit-bold text-[12px] font-bold text-primary dark:text-emerald-300">
+                  <Text className="font-numeric-bold text-[12px] font-bold tabular-nums text-primary dark:text-emerald-300">
                     {overallPercentage}%
                   </Text>
                 </View>
@@ -236,9 +276,9 @@ export default function GoalsScreen() {
               activeOpacity={0.85}
               accessibilityRole="button"
               accessibilityLabel="Tambah goal baru"
-              className="bg-brand active:bg-primary rounded-[14px] py-3 px-4 mb-4 flex-row items-center justify-center shadow-sm"
+              className="bg-brand active:bg-primary rounded-[14px] py-3 px-4 mb-5 flex-row items-center justify-center shadow-sm"
             >
-              <Ionicons name="add-circle" size={19} color="#FFFFFF" />
+              <Ionicons name="add" size={19} color="#FFFFFF" />
               <Text className="font-outfit-bold text-[14px] font-bold text-white ml-2">
                 Tambah Goal Baru
               </Text>
@@ -248,7 +288,11 @@ export default function GoalsScreen() {
             <View className="bg-slate-200 dark:bg-slate-800 p-1 rounded-[14px] flex-row mb-4">
               <TouchableOpacity
                 activeOpacity={0.8}
-                onPress={() => setActiveTab('active')}
+                onPress={() => {
+                  setActiveTab('active');
+                  setIsReorderMode(false);
+                  setHasReordered(false);
+                }}
                 accessibilityRole="button"
                 accessibilityLabel={`Goal aktif, ${activeGoals.length}`}
                 accessibilityState={{ selected: activeTab === 'active' }}
@@ -269,7 +313,7 @@ export default function GoalsScreen() {
                   }`}
                 >
                   <Text
-                    className={`text-[11px] font-outfit-bold font-bold ${
+                    className={`text-[11px] font-numeric-bold font-bold tabular-nums ${
                       activeTab === 'active' ? 'text-primary dark:text-emerald-300' : 'text-slate-600 dark:text-slate-300'
                     }`}
                   >
@@ -280,7 +324,11 @@ export default function GoalsScreen() {
 
               <TouchableOpacity
                 activeOpacity={0.8}
-                onPress={() => setActiveTab('completed')}
+                onPress={() => {
+                  setActiveTab('completed');
+                  setIsReorderMode(false);
+                  setHasReordered(false);
+                }}
                 accessibilityRole="button"
                 accessibilityLabel={`Goal tercapai, ${completedGoals.length}`}
                 accessibilityState={{ selected: activeTab === 'completed' }}
@@ -301,7 +349,7 @@ export default function GoalsScreen() {
                   }`}
                 >
                   <Text
-                    className={`text-[11px] font-outfit-bold font-bold ${
+                    className={`text-[11px] font-numeric-bold font-bold tabular-nums ${
                       activeTab === 'completed' ? 'text-primary dark:text-emerald-300' : 'text-slate-600 dark:text-slate-300'
                     }`}
                   >
@@ -310,6 +358,19 @@ export default function GoalsScreen() {
                 </View>
               </TouchableOpacity>
             </View>
+
+            {displayedGoals.length > 1 && (
+              <View className="flex-row items-center justify-between mb-3">
+                <Text className="font-outfit-bold text-[15px] font-bold text-slate-900 dark:text-slate-50">
+                  Daftar Goal
+                </Text>
+                <ReorderToggleButton
+                  isReorderMode={isReorderMode}
+                  onPress={handleToggleReorder}
+                  entityLabel="goal"
+                />
+              </View>
+            )}
           </>
         }
         ListEmptyComponent={
@@ -328,11 +389,13 @@ export default function GoalsScreen() {
             }
           />
         }
-        renderItem={({ item: goal }) => {
+        renderItem={({ item: goal, index }) => {
           const estimateStr = formatMonthlyEstimate(
             goal.remainingAmount,
             goal.targetYear
           );
+          const isFirst = index === 0;
+          const isLast = index === displayedGoals.length - 1;
 
           return (
             <View className="bg-white dark:bg-slate-900 rounded-[22px] p-4 border border-slate-100 dark:border-slate-800 shadow-sm mb-3.5">
@@ -352,21 +415,34 @@ export default function GoalsScreen() {
                 </View>
 
                 <View className="flex-row items-center">
-                  <View className="bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-100/80 dark:border-emerald-800 px-2.5 py-0.5 rounded-full mr-2">
-                    <Text className="font-outfit-bold text-[12px] font-bold text-primary dark:text-emerald-300">
-                      {goal.percentage}%
-                    </Text>
-                  </View>
-                  <TouchableOpacity
-                    activeOpacity={0.7}
-                    onPress={() => openEditForm(goal)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Ubah goal ${goal.name}`}
-                    hitSlop={8}
-                    className="w-8 h-8 rounded-full bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 items-center justify-center active:bg-slate-100 dark:active:bg-slate-700"
-                  >
-                    <Ionicons name="pencil" size={14} color={isDark ? '#CBD5E1' : '#64748B'} />
-                  </TouchableOpacity>
+                  {isReorderMode ? (
+                    <ReorderControls
+                      isFirst={isFirst}
+                      isLast={isLast}
+                      disabled={isReordering}
+                      onMoveUp={() => handleMoveGoal(index, -1)}
+                      onMoveDown={() => handleMoveGoal(index, 1)}
+                      itemLabel={`goal ${goal.name}`}
+                    />
+                  ) : (
+                    <>
+                      <View className="bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-100/80 dark:border-emerald-800 px-2.5 py-0.5 rounded-full mr-2">
+                        <Text className="font-numeric-bold text-[12px] font-bold tabular-nums text-primary dark:text-emerald-300">
+                          {goal.percentage}%
+                        </Text>
+                      </View>
+                      <TouchableOpacity
+                        activeOpacity={0.7}
+                        onPress={() => openEditForm(goal)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Ubah goal ${goal.name}`}
+                        hitSlop={8}
+                        className="w-8 h-8 rounded-full bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 items-center justify-center active:bg-slate-100 dark:active:bg-slate-700"
+                      >
+                        <Ionicons name="pencil" size={14} color={isDark ? '#CBD5E1' : '#64748B'} />
+                      </TouchableOpacity>
+                    </>
+                  )}
                 </View>
               </View>
 
@@ -417,20 +493,22 @@ export default function GoalsScreen() {
                 </Text>
               )}
 
-              {/* Tombol Aksi Tunggal (Penuh): Catat Dana (Pintu tunggal Tambah / Kurangi Dana) */}
-              <View className="mt-3.5">
-                <TouchableOpacity
-                  activeOpacity={0.8}
-                  onPress={() => openFundSheet(goal)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Catat dana untuk ${goal.name}`}
-                  className="w-full bg-emerald-50/90 dark:bg-emerald-950/60 border border-emerald-200/70 dark:border-emerald-800 rounded-xl py-2.5 items-center justify-center active:bg-emerald-100 dark:active:bg-emerald-950"
-                >
-                  <Text className="font-outfit-bold text-[13.5px] font-bold text-primary dark:text-emerald-300">
-                    Catat Dana
-                  </Text>
-                </TouchableOpacity>
-              </View>
+              {/* Tombol Aksi Tunggal (Penuh): Catat Dana (sembunyikan saat mode Urutkan) */}
+              {!isReorderMode && (
+                <View className="mt-3.5">
+                  <TouchableOpacity
+                    activeOpacity={0.8}
+                    onPress={() => openFundSheet(goal)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Catat dana untuk ${goal.name}`}
+                    className="w-full bg-emerald-50/90 dark:bg-emerald-950/60 border border-emerald-200/70 dark:border-emerald-800 rounded-xl py-2.5 items-center justify-center active:bg-emerald-100 dark:active:bg-emerald-950"
+                  >
+                    <Text className="font-outfit-bold text-[13.5px] font-bold text-primary dark:text-emerald-300">
+                      Catat Dana
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              )}
             </View>
           );
         }}

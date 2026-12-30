@@ -112,7 +112,6 @@ const AddTransactionContent = ({
   const initialWallet =
     (editingTransaction?.wallet_id &&
       availableWallets.find((w) => w.id === editingTransaction.wallet_id)) ||
-    availableWallets[0] ||
     null;
   const [selectedWallet, setSelectedWallet] = useState(initialWallet);
 
@@ -120,15 +119,12 @@ const AddTransactionContent = ({
     (editingTransaction?.type === 'transfer' &&
       editingTransaction?.wallet_id &&
       availableWallets.find((w) => w.id === editingTransaction.wallet_id)) ||
-    availableWallets[0] ||
     null;
   const [fromWallet, setFromWallet] = useState(initialFromWallet);
 
   const initialToWallet =
     (editingTransaction?.to_wallet_id &&
       availableWallets.find((w) => w.id === editingTransaction.to_wallet_id)) ||
-    availableWallets.find((w) => w.id !== initialFromWallet?.id) ||
-    availableWallets[1] ||
     null;
   const [toWallet, setToWallet] = useState(initialToWallet);
 
@@ -169,31 +165,31 @@ const AddTransactionContent = ({
   }, [categories, transactionType]);
 
   const currentSelectedCategory =
-    currentCategories.find((c) => c.id === selectedCategory?.id) ||
-    currentCategories[0] ||
-    (transactionType === 'income' ? INCOME_CATEGORIES[0] : EXPENSE_CATEGORIES[0]);
+    currentCategories.find((c) => c.id === selectedCategory?.id) || null;
 
-  // Active wallets with robust fallback jika dompet dihapus atau belum sync
+  // Active wallets (null jika belum dipilih user)
   const currentSelectedWallet =
-    availableWallets.find((w) => w.id === selectedWallet?.id) ||
-    availableWallets[0] ||
-    null;
+    availableWallets.find((w) => w.id === selectedWallet?.id) || null;
   const currentFromWallet =
-    availableWallets.find((w) => w.id === fromWallet?.id) ||
-    availableWallets[0] ||
-    null;
+    availableWallets.find((w) => w.id === fromWallet?.id) || null;
   const currentToWallet =
-    availableWallets.find((w) => w.id === toWallet?.id) ||
-    availableWallets.find((w) => w.id !== currentFromWallet?.id) ||
-    availableWallets[1] ||
-    availableWallets[0] ||
-    null;
+    availableWallets.find((w) => w.id === toWallet?.id) || null;
+
+  // Floating Dropdown state: null | 'category' | 'wallet-source' | 'wallet-from' | 'wallet-to' | 'date'
+  const [activeDropdown, setActiveDropdown] = useState(null);
+  const [isInputFocused, setIsInputFocused] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
   // Status validasi mode transfer & dompet
   const isTransfer = transactionType === 'transfer';
   const hasInsufficientWallets = isTransfer && availableWallets.length < 2;
   const isSameWallet =
-    isTransfer && currentFromWallet?.id === currentToWallet?.id;
+    isTransfer &&
+    Boolean(
+      currentFromWallet &&
+        currentToWallet &&
+        currentFromWallet.id === currentToWallet.id
+    );
   const hasNoWallets = availableWallets.length === 0;
 
   const isSubmitDisabled =
@@ -206,11 +202,6 @@ const AddTransactionContent = ({
   const notifyUser = (title, message, type = 'info') => {
     showToast(message || title, type);
   };
-
-  // Floating Dropdown state: null | 'category' | 'wallet-source' | 'wallet-from' | 'wallet-to' | 'date'
-  const [activeDropdown, setActiveDropdown] = useState(null);
-  const [isInputFocused, setIsInputFocused] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
 
   const todayDate = useMemo(() => {
     const now = new Date();
@@ -318,29 +309,43 @@ const AddTransactionContent = ({
     if (isSaving) return;
     const numericAmount = parseInt(amount, 10) || 0;
     if (numericAmount <= 0) {
-      notifyUser('Nominal Kosong', 'Silakan masukkan nominal transaksi lebih dari 0.', 'error');
+      notifyUser('Nominal Kosong', 'Masukkan nominal lebih dari Rp 0.', 'error');
       return;
     }
 
     if (!isTransfer && !currentSelectedCategory) {
-      notifyUser('Kategori Belum Dipilih', 'Silakan pilih kategori transaksi.', 'error');
+      notifyUser('Kategori Belum Dipilih', 'Pilih kategori terlebih dahulu.', 'error');
+      setActiveDropdown('category');
       return;
     }
 
     if (!isTransfer && !currentSelectedWallet) {
-      notifyUser('Dompet Belum Dipilih', 'Silakan tambah dompet terlebih dahulu.', 'error');
+      notifyUser(
+        'Dompet Belum Dipilih',
+        hasNoWallets
+          ? 'Tambah dompet terlebih dahulu.'
+          : 'Pilih dompet terlebih dahulu.',
+        'error'
+      );
+      if (!hasNoWallets) setActiveDropdown('wallet-source');
       return;
     }
 
     if (isTransfer) {
-      if (!currentFromWallet || !currentToWallet) {
-        notifyUser('Peringatan', 'Silakan pilih dompet asal dan dompet tujuan.', 'error');
+      if (!currentFromWallet) {
+        notifyUser('Peringatan', 'Pilih dompet asal terlebih dahulu.', 'error');
+        setActiveDropdown('wallet-from');
+        return;
+      }
+      if (!currentToWallet) {
+        notifyUser('Peringatan', 'Pilih dompet tujuan terlebih dahulu.', 'error');
+        setActiveDropdown('wallet-to');
         return;
       }
       if (currentFromWallet.id === currentToWallet.id) {
         notifyUser(
           'Dompet Sama',
-          'Dompet asal dan tujuan tidak boleh sama. Silakan pilih dompet tujuan yang berbeda.',
+          'Dompet asal dan tujuan harus berbeda.',
           'error'
         );
         return;
@@ -553,7 +558,14 @@ const AddTransactionContent = ({
                   >
                     <View className="flex-1 mr-1">
                       <Text className="text-[11px] font-outfit text-slate-400">Dari</Text>
-                      <Text className="text-[12px] font-outfit-semibold text-slate-800 dark:text-slate-100 font-bold" numberOfLines={1}>
+                      <Text
+                        className={`text-[12px] font-outfit-semibold font-bold ${
+                          currentFromWallet
+                            ? 'text-slate-800 dark:text-slate-100'
+                            : 'text-slate-400 dark:text-slate-500'
+                        }`}
+                        numberOfLines={1}
+                      >
                         {currentFromWallet?.label || 'Pilih Dompet'}
                       </Text>
                     </View>
@@ -584,7 +596,14 @@ const AddTransactionContent = ({
                   >
                     <View className="flex-1 mr-1">
                       <Text className="text-[11px] font-outfit text-slate-400">Ke</Text>
-                      <Text className="text-[12px] font-outfit-semibold text-slate-800 dark:text-slate-100 font-bold" numberOfLines={1}>
+                      <Text
+                        className={`text-[12px] font-outfit-semibold font-bold ${
+                          currentToWallet
+                            ? 'text-slate-800 dark:text-slate-100'
+                            : 'text-slate-400 dark:text-slate-500'
+                        }`}
+                        numberOfLines={1}
+                      >
                         {currentToWallet?.label || 'Pilih Dompet'}
                       </Text>
                     </View>
@@ -606,7 +625,11 @@ const AddTransactionContent = ({
                   className="flex-1 flex-row items-center justify-between bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 px-3.5 py-2 rounded-2xl"
                 >
                   <Text
-                    className="text-[13px] font-outfit-medium text-slate-800 dark:text-slate-100 flex-1"
+                    className={`text-[13px] font-outfit-medium flex-1 ${
+                      currentSelectedCategory
+                        ? 'text-slate-800 dark:text-slate-100'
+                        : 'text-slate-400 dark:text-slate-500'
+                    }`}
                     numberOfLines={1}
                     ellipsizeMode="tail"
                   >
@@ -624,10 +647,18 @@ const AddTransactionContent = ({
                   onPress={() =>
                     setActiveDropdown(activeDropdown === 'wallet-source' ? null : 'wallet-source')
                   }
-                  className="flex-row items-center bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 px-3.5 py-2 rounded-2xl"
+                  className="flex-row items-center max-w-[46%] bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 px-3.5 py-2 rounded-2xl"
                 >
-                  <Text className="text-[12px] font-outfit-medium text-slate-700 dark:text-slate-200 mr-1.5">
-                    {currentSelectedWallet?.label || 'Belum Ada Dompet'}
+                  <Text
+                    numberOfLines={1}
+                    ellipsizeMode="tail"
+                    className={`text-[12px] font-outfit-medium mr-1.5 flex-shrink ${
+                      currentSelectedWallet
+                        ? 'text-slate-700 dark:text-slate-200'
+                        : 'text-slate-400 dark:text-slate-500'
+                    }`}
+                  >
+                    {currentSelectedWallet?.label || (hasNoWallets ? 'Belum Ada Dompet' : 'Pilih Dompet')}
                   </Text>
                   <Ionicons
                     name={activeDropdown === 'wallet-source' ? 'chevron-up' : 'chevron-down'}
@@ -698,7 +729,7 @@ const AddTransactionContent = ({
                       ? 'Pilih Dompet Asal'
                       : activeDropdown === 'wallet-to'
                       ? 'Pilih Dompet Tujuan'
-                      : 'Pilih Dompet Akun'}
+                      : 'Pilih Dompet'}
                   </Text>
                   <TouchableOpacity
                     onPress={() => setActiveDropdown(null)}
@@ -827,7 +858,7 @@ const AddTransactionContent = ({
 
             <View className="flex-row items-baseline justify-center">
               <Text
-                className={`text-[24px] font-numeric-semibold mr-1.5 ${
+                className={`text-[24px] font-numeric-semibold tabular-nums mr-1.5 ${
                   transactionType === 'expense'
                     ? 'text-rose-500'
                     : transactionType === 'income'
@@ -1055,7 +1086,7 @@ const AddTransactionContent = ({
                 onPress={() => handleQuickAdd(chip.val)}
                 className="flex-1 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 rounded-full items-center justify-center active:bg-slate-100 dark:active:bg-slate-700"
               >
-                <Text className="text-[11px] font-numeric-semibold text-slate-700 dark:text-slate-200 font-semibold">
+                <Text className="text-[11px] font-numeric-semibold tabular-nums text-slate-700 dark:text-slate-200 font-semibold">
                   {chip.label}
                 </Text>
               </TouchableOpacity>
@@ -1078,7 +1109,7 @@ const AddTransactionContent = ({
                     {k === 'backspace' ? (
                       <Ionicons name="backspace-outline" size={21} color={isDark ? '#F1F5F9' : '#1E293B'} />
                     ) : (
-                      <Text className="text-[20px] font-numeric-bold font-semibold text-slate-800 dark:text-slate-100">
+                      <Text className="text-[20px] font-numeric-bold tabular-nums font-semibold text-slate-800 dark:text-slate-100">
                         {k}
                       </Text>
                     )}
@@ -1110,10 +1141,10 @@ const AddTransactionContent = ({
                 'Perbarui Transaksi'
               ) : isTransfer ? (
                 hasInsufficientWallets
-                  ? 'Minimal Butuh 2 Dompet'
+                  ? 'Perlu Minimal 2 Dompet'
                   : isSameWallet
                   ? 'Pilih Dompet Tujuan Berbeda'
-                  : 'Pindahkan Saldo Sekarang'
+                  : 'Simpan Transfer'
               ) : hasNoWallets ? (
                 'Belum Ada Dompet'
               ) : transactionType === 'expense' ? (

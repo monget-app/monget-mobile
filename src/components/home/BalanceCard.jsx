@@ -67,7 +67,7 @@ export const BalanceCard = ({
           >
             <Text
               numberOfLines={1}
-              className="font-numeric-semibold text-[11.5px] font-semibold text-slate-600 dark:text-slate-200"
+              className="font-numeric-semibold text-[11.5px] font-semibold tabular-nums text-slate-600 dark:text-slate-200"
             >
               {periodLabel}
             </Text>

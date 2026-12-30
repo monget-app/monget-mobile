@@ -1,9 +1,12 @@
 import React from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors } from '../../theme/colors';
+import { useColorScheme } from 'nativewind';
 
 export const FinancialSettingsCard = ({ onItemPress }) => {
+  const { colorScheme } = useColorScheme();
+  const isDark = colorScheme === 'dark';
+  const iconColor = isDark ? '#94A3B8' : '#475569';
   const items = [
     {
       id: 'dompet',
@@ -48,31 +51,22 @@ export const FinancialSettingsCard = ({ onItemPress }) => {
               activeOpacity={0.7}
               onPress={() => onItemPress && onItemPress(item.id)}
               accessibilityRole="button"
-              accessibilityLabel={item.badge ? `${item.title}, ${item.badge}` : item.title}
+              accessibilityLabel={item.title}
               className={`flex-row items-center justify-between py-3.5 ${
                 !isLast ? 'border-b border-slate-100 dark:border-slate-800' : ''
               }`}
             >
               <View className="flex-row items-center flex-1 mr-2">
-                {/* Mint Icon Circle */}
-                <View className="w-12 h-12 rounded-full bg-emerald-50 dark:bg-emerald-950/60 items-center justify-center mr-3">
-                  <Ionicons name={item.icon} size={22} color={colors.primary} />
+                {/* Neutral Icon Box */}
+                <View className="w-10 h-10 rounded-xl bg-slate-100/90 dark:bg-slate-800/80 items-center justify-center mr-3">
+                  <Ionicons name={item.icon} size={20} color={iconColor} />
                 </View>
 
                 {/* Title & Subtitle */}
                 <View className="flex-1">
-                  <View className="flex-row items-center">
-                    <Text className="font-outfit-bold text-[15px] font-bold text-slate-900 dark:text-slate-50 mr-2">
-                      {item.title}
-                    </Text>
-                    {Boolean(item.badge) && (
-                      <View className="bg-amber-100/90 dark:bg-amber-900/50 px-1.5 py-0.5 rounded-md">
-                        <Text className="text-[11px] font-outfit-bold font-bold text-amber-800 dark:text-amber-300">
-                          {item.badge}
-                        </Text>
-                      </View>
-                    )}
-                  </View>
+                  <Text className="font-outfit-semibold text-[14.5px] font-semibold text-slate-900 dark:text-slate-50">
+                    {item.title}
+                  </Text>
                   <Text className="text-xs font-outfit text-slate-500 dark:text-slate-400 mt-0.5" numberOfLines={1}>
                     {item.subtitle}
                   </Text>

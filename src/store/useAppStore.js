@@ -25,6 +25,9 @@ import {
   updateGoal,
   deleteGoal,
   mutateGoalFunds as dbMutateGoalFunds,
+  reorderWalletsOrder,
+  reorderCategoriesOrder,
+  reorderGoalsOrder,
 } from '../database';
 import { normalizeCycleStartDay } from '../utils/period';
 import {
@@ -751,6 +754,62 @@ export const useAppStore = create((set, get) => ({
       get().checkAutoSync();
     }
     return res;
+  },
+
+  /**
+   * Reorder helpers (persisted via sort_order in SQLite)
+   */
+  reorderWallets: async (orderedIds) => {
+    if (!Array.isArray(orderedIds) || orderedIds.length === 0) return false;
+    const prev = get().wallets || [];
+    const byId = new Map(prev.map((item) => [item.id, item]));
+    const reordered = orderedIds.map((id) => byId.get(id)).filter(Boolean);
+    const remaining = prev.filter((item) => !orderedIds.includes(item.id));
+    set({ wallets: [...reordered, ...remaining] });
+    try {
+      await reorderWalletsOrder(orderedIds);
+      return true;
+    } catch (error) {
+      console.error('[useAppStore] Gagal menyimpan urutan dompet:', error);
+      set({ wallets: prev });
+      return false;
+    }
+  },
+
+  reorderCategories: async (orderedIds) => {
+    if (!Array.isArray(orderedIds) || orderedIds.length === 0) return false;
+    const prev = get().categories || [];
+    const idSet = new Set(orderedIds);
+    const byId = new Map(prev.map((item) => [item.id, item]));
+    const reordered = orderedIds.map((id) => byId.get(id)).filter(Boolean);
+    const others = prev.filter((item) => !idSet.has(item.id));
+    set({ categories: [...reordered, ...others] });
+    try {
+      await reorderCategoriesOrder(orderedIds);
+      return true;
+    } catch (error) {
+      console.error('[useAppStore] Gagal menyimpan urutan kategori:', error);
+      set({ categories: prev });
+      return false;
+    }
+  },
+
+  reorderGoals: async (orderedIds) => {
+    if (!Array.isArray(orderedIds) || orderedIds.length === 0) return false;
+    const prev = get().goals || [];
+    const idSet = new Set(orderedIds);
+    const byId = new Map(prev.map((item) => [item.id, item]));
+    const reordered = orderedIds.map((id) => byId.get(id)).filter(Boolean);
+    const others = prev.filter((item) => !idSet.has(item.id));
+    set({ goals: [...reordered, ...others] });
+    try {
+      await reorderGoalsOrder(orderedIds);
+      return true;
+    } catch (error) {
+      console.error('[useAppStore] Gagal menyimpan urutan goal:', error);
+      set({ goals: prev });
+      return false;
+    }
   },
 }));
 

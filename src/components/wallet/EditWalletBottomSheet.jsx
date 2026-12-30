@@ -15,7 +15,7 @@ import { useColorScheme } from 'nativewind';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../../store';
-import { useReduceMotion, useKeyboardInset } from '../../hooks';
+import { useReduceMotion, useKeyboardInset, useAdaptiveLayout } from '../../hooks';
 import { colors } from '../../theme/colors';
 import { formatInputRupiah, formatRupiah, showAlert } from '../../utils';
 
@@ -33,6 +33,7 @@ const EditWalletContent = ({ wallet, onClose, onSuccess }) => {
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
   const insets = useSafeAreaInsets();
+  const { sheetContainerStyle } = useAdaptiveLayout();
   const keyboardHeight = useKeyboardInset();
 
   const [editedName, setEditedName] = useState(wallet?.name || '');
@@ -116,7 +117,10 @@ const EditWalletContent = ({ wallet, onClose, onSuccess }) => {
       </TouchableWithoutFeedback>
 
       <View
-        style={{ paddingBottom: keyboardHeight > 0 ? 16 : Math.max(insets.bottom + 20, 24) }}
+        style={[
+          { paddingBottom: keyboardHeight > 0 ? 16 : Math.max(insets.bottom + 20, 24) },
+          sheetContainerStyle,
+        ]}
         className="bg-white dark:bg-slate-900 rounded-t-[28px] px-6 pt-6 shadow-2xl border-t border-slate-100 dark:border-slate-800 max-h-[90%]"
       >
         {/* Drag Handle Indicator */}

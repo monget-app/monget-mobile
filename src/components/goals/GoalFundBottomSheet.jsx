@@ -16,7 +16,7 @@ import { useColorScheme } from 'nativewind';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../../store';
-import { useReduceMotion, useKeyboardInset } from '../../hooks';
+import { useReduceMotion, useKeyboardInset, useAdaptiveLayout } from '../../hooks';
 import { formatInputRupiah, formatRupiah } from '../../utils';
 import { colors } from '../../theme/colors';
 
@@ -34,6 +34,7 @@ const GoalFundContent = ({ goal, onClose, onEdit, onSuccess }) => {
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
   const insets = useSafeAreaInsets();
+  const { sheetContainerStyle } = useAdaptiveLayout();
   const keyboardHeight = useKeyboardInset();
   const {
     wallets = [],
@@ -249,7 +250,10 @@ const GoalFundContent = ({ goal, onClose, onEdit, onSuccess }) => {
       </TouchableWithoutFeedback>
 
       <View
-        style={{ paddingBottom: keyboardHeight > 0 ? 16 : Math.max(insets.bottom + 20, 24) }}
+        style={[
+          { paddingBottom: keyboardHeight > 0 ? 16 : Math.max(insets.bottom + 20, 24) },
+          sheetContainerStyle,
+        ]}
         className="bg-white dark:bg-slate-900 border-t border-transparent dark:border-slate-800 rounded-t-[32px] px-5 pt-3 shadow-2xl max-h-[90%]"
       >
         {/* Drag Handle */}

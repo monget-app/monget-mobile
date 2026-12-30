@@ -10,7 +10,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useColorScheme } from 'nativewind';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppStore } from '../../store';
-import { useReduceMotion } from '../../hooks';
+import { useReduceMotion, useAdaptiveLayout } from '../../hooks';
 import { getPeriodRange, normalizeCycleStartDay } from '../../utils';
 import { colors } from '../../theme/colors';
 
@@ -36,6 +36,7 @@ const CycleStartContent = ({
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
   const insets = useSafeAreaInsets();
+  const { sheetContainerStyle } = useAdaptiveLayout();
   const normalizedInitialDay = normalizeCycleStartDay(initialDay);
   const [selectedDay, setSelectedDay] = useState(normalizedInitialDay);
 
@@ -74,7 +75,10 @@ const CycleStartContent = ({
       </TouchableWithoutFeedback>
 
       <View
-        style={{ paddingBottom: Math.max(insets.bottom + 20, 24) }}
+        style={[
+          { paddingBottom: Math.max(insets.bottom + 20, 24) },
+          sheetContainerStyle,
+        ]}
         className="bg-white dark:bg-slate-900 rounded-t-[28px] px-5 pt-3 shadow-2xl border-t border-slate-100 dark:border-slate-800"
       >
         {/* Drag Handle Indicator */}
@@ -146,8 +150,8 @@ const CycleStartContent = ({
                     <Text
                       className={`text-[13.5px] tabular-nums ${
                         isSelected
-                          ? 'font-numeric-bold font-bold text-white'
-                          : 'font-numeric-semibold font-semibold text-slate-800 dark:text-slate-100'
+                          ? 'font-numeric-bold font-bold tabular-nums text-white'
+                          : 'font-numeric-semibold font-semibold tabular-nums text-slate-800 dark:text-slate-100'
                       }`}
                     >
                       {day}
@@ -180,7 +184,7 @@ const CycleStartContent = ({
             </Text>
             <Text
               numberOfLines={1}
-              className="font-numeric-bold text-[14px] font-bold text-slate-900 dark:text-slate-50 mt-0.5"
+              className="font-numeric-bold text-[14px] font-bold tabular-nums text-slate-900 dark:text-slate-50 mt-0.5"
             >
               {previewRange.rangeWithYearLabel}
             </Text>
@@ -262,12 +266,12 @@ const CycleStartContent = ({
                 <Text className="font-outfit text-[11px] text-slate-400">
                   Saat Ini
                 </Text>
-                <Text className="font-numeric-bold text-[14px] font-bold text-slate-700 dark:text-slate-200 mt-0.5">
+                <Text className="font-numeric-bold text-[14px] font-bold tabular-nums text-slate-700 dark:text-slate-200 mt-0.5">
                   Tgl {normalizedInitialDay}
                 </Text>
                 <Text
                   numberOfLines={1}
-                  className="font-numeric text-[11px] text-slate-400 mt-0.5"
+                  className="font-numeric text-[11px] tabular-nums text-slate-400 mt-0.5"
                 >
                   {currentRange.compactRangeLabel}
                 </Text>
@@ -284,12 +288,12 @@ const CycleStartContent = ({
                 <Text className="font-outfit-semibold text-[11px] font-semibold text-brand dark:text-emerald-400">
                   Baru
                 </Text>
-                <Text className="font-numeric-bold text-[14px] font-bold text-brand dark:text-emerald-400 mt-0.5">
+                <Text className="font-numeric-bold text-[14px] font-bold tabular-nums text-brand dark:text-emerald-400 mt-0.5">
                   Tgl {selectedDay}
                 </Text>
                 <Text
                   numberOfLines={1}
-                  className="font-numeric-medium text-[11px] text-primary dark:text-emerald-300 mt-0.5"
+                  className="font-numeric-medium text-[11px] tabular-nums text-primary dark:text-emerald-300 mt-0.5"
                 >
                   {previewRange.compactRangeLabel}
                 </Text>
