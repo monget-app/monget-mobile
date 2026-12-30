@@ -5,21 +5,22 @@
  */
 
 export const EXPENSE_CATEGORIES = [
-  { id: 'makan', label: 'Makan Siang' },
-  { id: 'kopi', label: 'Kopi & Jajan' },
-  { id: 'transport', label: 'Transport' },
-  { id: 'belanja', label: 'Belanja Harian' },
-  { id: 'tagihan', label: 'Tagihan & Utilitas' },
-  { id: 'hiburan', label: 'Hiburan' },
-  { id: 'kesehatan', label: 'Kesehatan' },
+  { id: 'makan', label: '🍽️ Makan' },
+  { id: 'transport', label: '🚗 Transport' },
+  { id: 'internet', label: '📶 Internet' },
+  { id: 'sewa', label: '🏠 Sewa' },
+  { id: 'belanja', label: '🛒 Belanja' },
+  { id: 'hadiah', label: '🎁 Hadiah' },
+  { id: 'kesehatan', label: '💊 Kesehatan' },
+  { id: 'lainnya', label: 'Lainnya' },
 ];
 
 export const INCOME_CATEGORIES = [
-  { id: 'gaji', label: 'Gaji Bulanan' },
-  { id: 'freelance', label: 'Freelance / Side Job' },
-  { id: 'bonus', label: 'Bonus / Hadiah' },
-  { id: 'investasi', label: 'Investasi' },
-  { id: 'lainnya', label: 'Pemasukan Lain' },
+  { id: 'gaji', label: '💼 Gaji' },
+  { id: 'freelance', label: '💻 Freelance' },
+  { id: 'pemberian', label: '🎁 Pemberian' },
+  { id: 'investasi', label: '📈 Investasi' },
+  { id: 'lainnya', label: 'Lainnya' },
 ];
 
 export const QUICK_INCREMENT_CHIPS = [

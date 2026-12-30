@@ -22,7 +22,7 @@ import {
   shiftYearMonth,
 } from '../../utils';
 import { useAppStore } from '../../store';
-import { useReduceMotion } from '../../hooks';
+import { useReduceMotion, useAdaptiveLayout } from '../../hooks';
 import { getTransactionCountForExport } from '../../database';
 import { colors } from '../../theme/colors';
 
@@ -50,6 +50,7 @@ export const ExportReportModal = ({ visible, onClose }) => {
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
   const insets = useSafeAreaInsets();
+  const { sheetContainerStyle } = useAdaptiveLayout();
   const reduceMotion = useReduceMotion();
   const showToast = useAppStore((state) => state.showToast);
   const cycleStartDay = normalizeCycleStartDay(
@@ -314,7 +315,10 @@ export const ExportReportModal = ({ visible, onClose }) => {
           <View className="flex-1 bg-slate-900/50 justify-end">
             <TouchableWithoutFeedback>
               <View
-                style={{ maxHeight: '90%', paddingBottom: Math.max(insets.bottom + 20, 24) }}
+                style={[
+                  { maxHeight: '90%', paddingBottom: Math.max(insets.bottom + 20, 24) },
+                  sheetContainerStyle,
+                ]}
                 className="bg-white dark:bg-slate-900 border-t border-transparent dark:border-slate-800 rounded-t-[32px] px-5 pt-3 shadow-2xl flex-col"
               >
                 {/* Drag Handle Bar */}

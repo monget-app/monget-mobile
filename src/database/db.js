@@ -129,19 +129,20 @@ export const seedInitialData = async (db) => {
     );
     if (!categoryCountRow || categoryCountRow.count === 0) {
       await db.execAsync(`
-        INSERT INTO categories (id, name, type, is_active, is_synced, created_at) VALUES 
-        ('${generateUUID()}', 'Makan', 'expense', 1, 1, '${now}'),
-        ('${generateUUID()}', 'Transport', 'expense', 1, 1, '${now}'),
-        ('${generateUUID()}', 'Tagihan', 'expense', 1, 1, '${now}'),
-        ('${generateUUID()}', 'Belanja', 'expense', 1, 1, '${now}'),
-        ('${generateUUID()}', 'Kopi & Jajan', 'expense', 1, 1, '${now}'),
-        ('${generateUUID()}', 'Hiburan', 'expense', 1, 1, '${now}'),
-        ('${generateUUID()}', 'Kesehatan', 'expense', 1, 1, '${now}'),
-        ('${generateUUID()}', 'Gaji', 'income', 1, 1, '${now}'),
-        ('${generateUUID()}', 'Freelance', 'income', 1, 1, '${now}'),
-        ('${generateUUID()}', 'Bonus', 'income', 1, 1, '${now}'),
-        ('${generateUUID()}', 'Investasi', 'income', 1, 1, '${now}'),
-        ('${generateUUID()}', 'Pendapatan Lain', 'income', 1, 1, '${now}');
+        INSERT INTO categories (id, name, type, sort_order, is_active, is_synced, created_at) VALUES 
+        ('${generateUUID()}', '🍽️ Makan', 'expense', 1, 1, 1, '${now}'),
+        ('${generateUUID()}', '🚗 Transport', 'expense', 2, 1, 1, '${now}'),
+        ('${generateUUID()}', '📶 Internet', 'expense', 3, 1, 1, '${now}'),
+        ('${generateUUID()}', '🏠 Sewa', 'expense', 4, 1, 1, '${now}'),
+        ('${generateUUID()}', '🛒 Belanja', 'expense', 5, 1, 1, '${now}'),
+        ('${generateUUID()}', '🎁 Hadiah', 'expense', 6, 1, 1, '${now}'),
+        ('${generateUUID()}', '💊 Kesehatan', 'expense', 7, 1, 1, '${now}'),
+        ('${generateUUID()}', 'Lainnya', 'expense', 8, 1, 1, '${now}'),
+        ('${generateUUID()}', '💼 Gaji', 'income', 1, 1, 1, '${now}'),
+        ('${generateUUID()}', '💻 Freelance', 'income', 2, 1, 1, '${now}'),
+        ('${generateUUID()}', '🎁 Pemberian', 'income', 3, 1, 1, '${now}'),
+        ('${generateUUID()}', '📈 Investasi', 'income', 4, 1, 1, '${now}'),
+        ('${generateUUID()}', 'Lainnya', 'income', 5, 1, 1, '${now}');
       `);
       console.log('[SQLite Seed] Berhasil membuat kategori default: Pengeluaran & Pemasukan');
     }
@@ -187,6 +188,7 @@ export const initDatabase = async () => {
             name TEXT NOT NULL,
             balance INTEGER DEFAULT 0,
             color_hex TEXT,
+            sort_order INTEGER DEFAULT 0,
             is_active INTEGER DEFAULT 1,
             is_synced INTEGER DEFAULT 0,
             created_at TEXT NOT NULL
@@ -198,6 +200,7 @@ export const initDatabase = async () => {
             name TEXT NOT NULL,
             type TEXT NOT NULL,
             monthly_budget INTEGER DEFAULT 0,
+            sort_order INTEGER DEFAULT 0,
             is_active INTEGER DEFAULT 1,
             is_synced INTEGER DEFAULT 0,
             created_at TEXT NOT NULL
@@ -240,6 +243,7 @@ export const initDatabase = async () => {
             target_amount INTEGER NOT NULL DEFAULT 0,
             collected_amount INTEGER NOT NULL DEFAULT 0,
             target_year TEXT,
+            sort_order INTEGER DEFAULT 0,
             is_active INTEGER DEFAULT 1,
             is_synced INTEGER DEFAULT 0,
             created_at TEXT NOT NULL
@@ -316,6 +320,15 @@ export const initDatabase = async () => {
           `);
         } catch {
           // Tabel sudah ada, abaikan
+        }
+
+        // 2g. Migrasi skema: Pastikan kolom sort_order tersedia pada wallets, categories, dan goals
+        for (const table of ['wallets', 'categories', 'goals']) {
+          try {
+            await db.execAsync(`ALTER TABLE ${table} ADD COLUMN sort_order INTEGER DEFAULT 0;`);
+          } catch {
+            // Kolom sudah ada di skema, abaikan
+          }
         }
 
         // 3. Eksekusi pengecekan & seeding data awal
@@ -573,7 +586,7 @@ export const softDeleteCategory = async (categoryId) => {
 export const getActiveWallets = async () => {
   const db = await getDatabase();
   return await db.getAllAsync(
-    'SELECT * FROM wallets WHERE is_active = 1 ORDER BY created_at ASC;'
+    'SELECT * FROM wallets WHERE is_active = 1 ORDER BY COALESCE(sort_order, 0) ASC, created_at ASC;'
   );
 };
 
@@ -637,8 +650,8 @@ export const getWalletsWithBalance = async () => {
     FROM wallets w
     ${WALLET_TX_JOIN}
     WHERE w.is_active = 1
-    GROUP BY w.id, w.name, w.color_hex, w.created_at
-    ORDER BY w.created_at ASC;
+    GROUP BY w.id, w.name, w.color_hex, w.sort_order, w.created_at
+    ORDER BY COALESCE(w.sort_order, 0) ASC, w.created_at ASC;
   `);
 
   return rows.map((r, index) => ({
@@ -708,8 +721,10 @@ export const insertWallet = async (name, initialBalance = 0, colorHex = null) =>
       );
     } else {
       walletId = generateUUID();
+      const maxSortRow = await db.getFirstAsync('SELECT MAX(sort_order) as max_order FROM wallets;');
+      const nextSortOrder = (Number(maxSortRow?.max_order) || 0) + 1;
       await db.execAsync(
-        `INSERT INTO wallets (id, name, balance, color_hex, is_active, is_synced, created_at) VALUES ('${walletId}', '${escapedName}', ${numericInitialBalance}, '${assignedColor}', 1, 0, '${now}');`
+        `INSERT INTO wallets (id, name, balance, color_hex, sort_order, is_active, is_synced, created_at) VALUES ('${walletId}', '${escapedName}', ${numericInitialBalance}, '${assignedColor}', ${nextSortOrder}, 1, 0, '${now}');`
       );
     }
   } catch (err2) {
@@ -904,12 +919,12 @@ export const getActiveCategories = async (type = null) => {
   const db = await getDatabase();
   if (type) {
     return await db.getAllAsync(
-      'SELECT * FROM categories WHERE is_active = 1 AND type = ? ORDER BY created_at ASC;',
+      'SELECT * FROM categories WHERE is_active = 1 AND type = ? ORDER BY COALESCE(sort_order, 0) ASC, created_at ASC;',
       [type]
     );
   }
   return await db.getAllAsync(
-    'SELECT * FROM categories WHERE is_active = 1 ORDER BY created_at ASC;'
+    'SELECT * FROM categories WHERE is_active = 1 ORDER BY COALESCE(sort_order, 0) ASC, created_at ASC;'
   );
 };
 
@@ -932,8 +947,8 @@ export const getCategoriesWithCount = async (type = null) => {
     FROM categories c
     LEFT JOIN transactions t ON c.id = t.category_id
     WHERE c.is_active = 1 ${typeFilter}
-    GROUP BY c.id, c.name, c.type, c.monthly_budget, c.created_at
-    ORDER BY c.created_at ASC;
+    GROUP BY c.id, c.name, c.type, c.monthly_budget, c.sort_order, c.created_at
+    ORDER BY COALESCE(c.sort_order, 0) ASC, c.created_at ASC;
   `);
 
   return rows.map((r) => ({
@@ -988,8 +1003,13 @@ export const insertCategory = async (name, type = 'expense', monthlyBudget = 0) 
     );
   } else {
     categoryId = generateUUID();
+    const maxSortRow = await db.getFirstAsync(
+      'SELECT MAX(sort_order) as max_order FROM categories WHERE type = ?;',
+      [normalizedType]
+    );
+    const nextSortOrder = (Number(maxSortRow?.max_order) || 0) + 1;
     await db.execAsync(
-      `INSERT INTO categories (id, name, type, monthly_budget, is_active, is_synced, created_at) VALUES ('${categoryId}', '${escapedName}', '${normalizedType}', ${budget}, 1, 0, '${now}');`
+      `INSERT INTO categories (id, name, type, monthly_budget, sort_order, is_active, is_synced, created_at) VALUES ('${categoryId}', '${escapedName}', '${normalizedType}', ${budget}, ${nextSortOrder}, 1, 0, '${now}');`
     );
   }
 
@@ -1970,7 +1990,7 @@ export const loadAllSettings = async () => {
 export const getGoals = async () => {
   const db = await getDatabase();
   const rows = await db.getAllAsync(
-    'SELECT * FROM goals WHERE is_active = 1 ORDER BY created_at ASC;'
+    'SELECT * FROM goals WHERE is_active = 1 ORDER BY COALESCE(sort_order, 0) ASC, created_at ASC;'
   );
 
   return (rows || []).map((row) => {
@@ -2025,10 +2045,13 @@ export const insertGoal = async ({
   const id = generateUUID();
   const now = new Date().toISOString();
 
+  const maxSortRow = await db.getFirstAsync('SELECT MAX(sort_order) as max_order FROM goals;');
+  const nextSortOrder = (Number(maxSortRow?.max_order) || 0) + 1;
+
   await db.runAsync(
-    `INSERT INTO goals (id, name, target_amount, collected_amount, target_year, is_active, is_synced, created_at)
-     VALUES (?, ?, ?, ?, ?, 1, 0, ?);`,
-    [id, cleanName, targetVal, collectedVal, cleanYear, now]
+    `INSERT INTO goals (id, name, target_amount, collected_amount, target_year, sort_order, is_active, is_synced, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, 1, 0, ?);`,
+    [id, cleanName, targetVal, collectedVal, cleanYear, nextSortOrder, now]
   );
 
   return {
@@ -2242,6 +2265,32 @@ export const dumpDatabase = async () => {
 
   return { wallets, categories, transactions };
 };
+
+/**
+ * Helper internal untuk memperbarui sort_order secara atomik di SQLite.
+ */
+const updateSortOrder = async (tableName, orderedIds = []) => {
+  const allowedTables = ['wallets', 'categories', 'goals'];
+  if (!allowedTables.includes(tableName) || !Array.isArray(orderedIds) || orderedIds.length === 0) {
+    return false;
+  }
+  const db = await getDatabase();
+  await db.withTransactionAsync(async () => {
+    for (let i = 0; i < orderedIds.length; i++) {
+      const id = orderedIds[i];
+      if (!id) continue;
+      await db.runAsync(
+        `UPDATE ${tableName} SET sort_order = ?, is_synced = 0 WHERE id = ?;`,
+        [i + 1, id]
+      );
+    }
+  });
+  return true;
+};
+
+export const reorderWalletsOrder = (orderedIds) => updateSortOrder('wallets', orderedIds);
+export const reorderCategoriesOrder = (orderedIds) => updateSortOrder('categories', orderedIds);
+export const reorderGoalsOrder = (orderedIds) => updateSortOrder('goals', orderedIds);
 
 // Daftarkan ke global window untuk debugging instan di browser
 if (typeof window !== 'undefined') {

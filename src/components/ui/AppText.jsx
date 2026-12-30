@@ -10,9 +10,9 @@ export const AppText = ({
 }) => {
   const variantClassMap = {
     // 1. Display Currency (IBM PLEX SANS • Bold • 36px)
-    displayCurrency: 'font-numeric-bold text-4xl text-slate-900 tracking-tight font-bold',
+    displayCurrency: 'font-numeric-bold text-4xl text-slate-900 tracking-tight font-bold tabular-nums',
     // 2. PIN Digits (IBM PLEX SANS • Semibold • 24px)
-    pinDigits: 'font-numeric-semibold text-2xl text-slate-900 tracking-widest font-semibold',
+    pinDigits: 'font-numeric-semibold text-2xl text-slate-900 tracking-widest font-semibold tabular-nums',
     // 3. Section Title (OUTFIT • Bold • 18px)
     sectionTitle: 'font-outfit-bold text-lg text-slate-900 font-bold',
     // 4. Body Regular (OUTFIT • Medium • 16px)

@@ -17,7 +17,7 @@ import {
   getPeriodRange,
   getPeriodRangeByYearMonth,
 } from '../../utils';
-import { useReduceMotion } from '../../hooks';
+import { useReduceMotion, useAdaptiveLayout } from '../../hooks';
 import { colors } from '../../theme/colors';
 
 const MONTH_ROWS = [
@@ -43,6 +43,7 @@ const PeriodPickerContent = ({
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
   const insets = useSafeAreaInsets();
+  const { sheetContainerStyle } = useAdaptiveLayout();
 
   const initialYear = useMemo(() => {
     if (selectedYearMonth && /^\d{4}-\d{2}$/.test(selectedYearMonth)) {
@@ -88,7 +89,10 @@ const PeriodPickerContent = ({
       <View className="flex-1 justify-end bg-slate-900/50">
         <TouchableWithoutFeedback onPress={() => {}}>
           <View
-            style={{ paddingBottom: Math.max(insets.bottom + 20, 24) }}
+            style={[
+              { paddingBottom: Math.max(insets.bottom + 20, 24) },
+              sheetContainerStyle,
+            ]}
             className="bg-white dark:bg-slate-900 rounded-t-[28px] px-6 pt-4 shadow-2xl border-t border-slate-100 dark:border-slate-800"
           >
             {/* Drag Handle Indicator */}
@@ -106,7 +110,7 @@ const PeriodPickerContent = ({
                   </Text>
                 )}
                 {cycleStartDay > 1 && (
-                  <Text className="font-numeric text-[11px] text-brand dark:text-emerald-400 mt-1">
+                  <Text className="font-numeric text-[11px] tabular-nums text-brand dark:text-emerald-400 mt-1">
                     Mengikuti siklus mulai Tgl {cycleStartDay} setiap bulan
                   </Text>
                 )}
@@ -162,7 +166,7 @@ const PeriodPickerContent = ({
                     >
                       Semua Periode
                     </Text>
-                    <Text className="font-numeric text-[11px] text-slate-400">
+                    <Text className="font-numeric text-[11px] tabular-nums text-slate-400">
                       {totalCount > 0
                         ? `${totalCount} total transaksi`
                         : 'Seluruh riwayat transaksi'}
@@ -192,10 +196,10 @@ const PeriodPickerContent = ({
               </TouchableOpacity>
 
               <View className="items-center">
-                <Text className="font-numeric-bold text-[15px] font-bold text-slate-900 dark:text-slate-50">
+                <Text className="font-numeric-bold text-[15px] font-bold tabular-nums text-slate-900 dark:text-slate-50">
                   {displayYear}
                 </Text>
-                <Text className="font-numeric text-[11px] text-slate-400">
+                <Text className="font-numeric text-[11px] tabular-nums text-slate-400">
                   {yearTotalCount > 0
                     ? `${yearTotalCount} transaksi`
                     : 'Belum ada transaksi'}
@@ -284,7 +288,7 @@ const PeriodPickerContent = ({
                         {Boolean(rangeSubText) && (
                           <Text
                             numberOfLines={1}
-                            className={`font-numeric text-[11px] mt-0.5 ${
+                            className={`font-numeric text-[11px] tabular-nums mt-0.5 ${
                               isSelected
                                 ? 'text-emerald-100'
                                 : isActiveCycle
@@ -300,7 +304,7 @@ const PeriodPickerContent = ({
                         {(count > 0 || isActiveCycle) && (
                           <Text
                             numberOfLines={1}
-                            className={`font-numeric text-[11px] mt-0.5 ${
+                            className={`font-numeric text-[11px] tabular-nums mt-0.5 ${
                               isSelected
                                 ? 'text-emerald-200 font-semibold'
                                 : 'text-primary dark:text-emerald-400 font-medium'

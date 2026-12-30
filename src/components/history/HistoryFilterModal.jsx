@@ -10,7 +10,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useColorScheme } from 'nativewind';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useReduceMotion } from '../../hooks';
+import { useReduceMotion, useAdaptiveLayout } from '../../hooks';
 import { colors } from '../../theme/colors';
 
 const sortOptions = [
@@ -38,6 +38,7 @@ const FilterSheetContent = ({
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
   const insets = useSafeAreaInsets();
+  const { sheetContainerStyle } = useAdaptiveLayout();
 
   // Sesuaikan kategori yang tampil dengan tab riwayat yang sedang aktif:
   // - Tab Transfer: Mutasi transfer antar-dompet tidak memiliki kategori pengeluaran/pemasukan
@@ -126,7 +127,10 @@ const FilterSheetContent = ({
 
   return (
     <View
-      style={{ paddingBottom: Math.max(insets.bottom + 20, 24) }}
+      style={[
+        { paddingBottom: Math.max(insets.bottom + 20, 24) },
+        sheetContainerStyle,
+      ]}
       className="bg-white dark:bg-slate-900 border-t border-transparent dark:border-slate-800 rounded-t-[32px] px-5 pt-3 shadow-2xl max-h-[85%]"
     >
       {/* Drag Handle Indicator */}

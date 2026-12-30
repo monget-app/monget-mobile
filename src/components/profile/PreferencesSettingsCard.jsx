@@ -83,7 +83,6 @@ export const PreferencesSettingsCard = () => {
   const formattedReminderTime = formatReminderTime(reminderHour, reminderMinute);
   const isReminderTimeChanged =
     draftHour !== reminderHour || draftMinute !== reminderMinute;
-  const iconColor = isDark ? '#34D399' : colors.brand;
 
   const handleToggleReminder = async (nextValue) => {
     if (isTogglingReminder) return;
@@ -127,30 +126,40 @@ export const PreferencesSettingsCard = () => {
 
       {/* Card Wrapper: 4 baris 100% interaktif (2 toggle + 2 pil bottom sheet) */}
       <View className="bg-white dark:bg-slate-900 rounded-[24px] px-4 py-1.5 border border-slate-100 dark:border-slate-800 shadow-sm">
-        {/* Item 1: Sembunyikan Saldo Saat Dibuka */}
-        <View className="flex-row items-center justify-between py-3.5 border-b border-slate-100 dark:border-slate-800">
+        {/* Item 1: Siklus Bulanan (Interaktif buka Bottom Sheet pilih tanggal 1..31) */}
+        <TouchableOpacity
+          activeOpacity={0.7}
+          onPress={() => setIsCycleSheetVisible(true)}
+          accessibilityRole="button"
+          accessibilityLabel={`Siklus bulanan, saat ini mulai tanggal ${cycleStartDay}`}
+          className="flex-row items-center justify-between py-3.5 border-b border-slate-100 dark:border-slate-800"
+        >
           <View className="flex-row items-center flex-1 mr-2">
-            <View className="w-11 h-11 rounded-2xl bg-emerald-50/80 dark:bg-emerald-950/60 items-center justify-center mr-3">
-              <Ionicons name="eye-off-outline" size={21} color={iconColor} />
+            <View className="w-10 h-10 rounded-xl bg-slate-100/90 dark:bg-slate-800/80 items-center justify-center mr-3">
+              <Ionicons name="calendar-outline" size={20} color={isDark ? '#94A3B8' : '#475569'} />
             </View>
             <View className="flex-1">
-              <Text className="font-outfit-bold text-[14px] font-bold text-slate-900 dark:text-slate-50">
-                Sembunyikan Saldo Saat Dibuka
+              <Text className="font-outfit-semibold text-[14.5px] font-semibold text-slate-900 dark:text-slate-50">
+                Siklus Bulanan
               </Text>
-              <Text className="text-xs font-outfit text-slate-400 mt-0.5">
-                Sensor nominal saldo utama dari intipan sekitar
+              <Text className="text-xs font-outfit text-slate-400 mt-0.5" numberOfLines={1}>
+                Awal periode pencatatan
               </Text>
             </View>
           </View>
 
-          <Switch
-            value={Boolean(preferences?.hideBalanceOnLaunch)}
-            onValueChange={() => togglePreference('hideBalanceOnLaunch')}
-            accessibilityLabel="Sembunyikan saldo saat aplikasi dibuka"
-            trackColor={{ false: isDark ? '#334155' : '#E2E8F0', true: colors.brand }}
-            thumbColor="#FFFFFF"
-          />
-        </View>
+          <View className="flex-row items-center">
+            <Text className="font-numeric-semibold text-[13px] font-semibold tabular-nums text-slate-500 dark:text-slate-400">
+              Tgl {cycleStartDay}
+            </Text>
+            <Ionicons
+              name="chevron-forward"
+              size={15}
+              color="#94A3B8"
+              style={{ marginLeft: 6 }}
+            />
+          </View>
+        </TouchableOpacity>
 
         {/* Item 2: Pengingat Harian (Notifikasi lokal sesuai jam HP + pilih jam) */}
         <View className="flex-row items-center justify-between py-3.5 border-b border-slate-100 dark:border-slate-800">
@@ -171,11 +180,11 @@ export const PreferencesSettingsCard = () => {
             }
             className="flex-row items-center flex-1 mr-2"
           >
-            <View className="w-11 h-11 rounded-2xl bg-emerald-50/80 dark:bg-emerald-950/60 items-center justify-center mr-3">
-              <Ionicons name="notifications-outline" size={21} color={iconColor} />
+            <View className="w-10 h-10 rounded-xl bg-slate-100/90 dark:bg-slate-800/80 items-center justify-center mr-3">
+              <Ionicons name="notifications-outline" size={20} color={isDark ? '#94A3B8' : '#475569'} />
             </View>
             <View className="flex-1">
-              <Text className="font-outfit-bold text-[14px] font-bold text-slate-900 dark:text-slate-50">
+              <Text className="font-outfit-semibold text-[14.5px] font-semibold text-slate-900 dark:text-slate-50">
                 Pengingat Harian
               </Text>
               <Text className="text-xs font-outfit text-slate-400 mt-0.5" numberOfLines={1}>
@@ -203,24 +212,49 @@ export const PreferencesSettingsCard = () => {
           />
         </View>
 
-        {/* Item 3: Tema Tampilan (Kompak 1 baris -> buka bottom sheet) */}
+        {/* Item 3: Sembunyikan Saldo Saat Dibuka */}
+        <View className="flex-row items-center justify-between py-3.5 border-b border-slate-100 dark:border-slate-800">
+          <View className="flex-row items-center flex-1 mr-2">
+            <View className="w-10 h-10 rounded-xl bg-slate-100/90 dark:bg-slate-800/80 items-center justify-center mr-3">
+              <Ionicons name="eye-off-outline" size={20} color={isDark ? '#94A3B8' : '#475569'} />
+            </View>
+            <View className="flex-1">
+              <Text className="font-outfit-semibold text-[14.5px] font-semibold text-slate-900 dark:text-slate-50">
+                Sembunyikan Saldo Saat Dibuka
+              </Text>
+              <Text className="text-xs font-outfit text-slate-400 mt-0.5">
+                Sensor nominal saldo utama dari intipan sekitar
+              </Text>
+            </View>
+          </View>
+
+          <Switch
+            value={Boolean(preferences?.hideBalanceOnLaunch)}
+            onValueChange={() => togglePreference('hideBalanceOnLaunch')}
+            accessibilityLabel="Sembunyikan saldo saat aplikasi dibuka"
+            trackColor={{ false: isDark ? '#334155' : '#E2E8F0', true: colors.brand }}
+            thumbColor="#FFFFFF"
+          />
+        </View>
+
+        {/* Item 4: Tema Tampilan (Kompak 1 baris -> buka bottom sheet) */}
         <TouchableOpacity
           activeOpacity={0.7}
           onPress={() => setIsThemeSheetVisible(true)}
           accessibilityRole="button"
           accessibilityLabel={`Tema tampilan, saat ini ${currentThemeOption.label}`}
-          className="flex-row items-center justify-between py-3.5 border-b border-slate-100 dark:border-slate-800"
+          className="flex-row items-center justify-between py-3.5"
         >
           <View className="flex-row items-center flex-1 mr-2">
-            <View className="w-11 h-11 rounded-2xl bg-emerald-50/80 dark:bg-emerald-950/60 items-center justify-center mr-3">
+            <View className="w-10 h-10 rounded-xl bg-slate-100/90 dark:bg-slate-800/80 items-center justify-center mr-3">
               <Ionicons
                 name={isDark ? 'contrast-outline' : 'sunny-outline'}
-                size={21}
-                color={iconColor}
+                size={20}
+                color={isDark ? '#94A3B8' : '#475569'}
               />
             </View>
             <View className="flex-1">
-              <Text className="font-outfit-bold text-[14px] font-bold text-slate-900 dark:text-slate-50">
+              <Text className="font-outfit-semibold text-[14.5px] font-semibold text-slate-900 dark:text-slate-50">
                 Tema Tampilan
               </Text>
               <Text className="text-xs font-outfit text-slate-400 mt-0.5" numberOfLines={1}>
@@ -230,48 +264,9 @@ export const PreferencesSettingsCard = () => {
           </View>
 
           <View className="flex-row items-center">
-            <View className="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-100 dark:border-emerald-800">
-              <Text className="font-outfit-bold text-[13px] font-bold text-brand dark:text-emerald-300">
-                {currentThemeOption.label}
-              </Text>
-            </View>
-            <Ionicons
-              name="chevron-forward"
-              size={15}
-              color="#94A3B8"
-              style={{ marginLeft: 6 }}
-            />
-          </View>
-        </TouchableOpacity>
-
-        {/* Item 4: Siklus Bulanan (Interaktif buka Bottom Sheet pilih tanggal 1..31) */}
-        <TouchableOpacity
-          activeOpacity={0.7}
-          onPress={() => setIsCycleSheetVisible(true)}
-          accessibilityRole="button"
-          accessibilityLabel={`Siklus bulanan, saat ini mulai tanggal ${cycleStartDay}`}
-          className="flex-row items-center justify-between py-3.5"
-        >
-          <View className="flex-row items-center flex-1 mr-2">
-            <View className="w-11 h-11 rounded-2xl bg-emerald-50/80 dark:bg-emerald-950/60 items-center justify-center mr-3">
-              <Ionicons name="calendar-outline" size={21} color={iconColor} />
-            </View>
-            <View className="flex-1">
-              <Text className="font-outfit-bold text-[14px] font-bold text-slate-900 dark:text-slate-50">
-                Siklus Bulanan
-              </Text>
-              <Text className="text-xs font-outfit text-slate-400 mt-0.5" numberOfLines={1}>
-                Awal periode pencatatan
-              </Text>
-            </View>
-          </View>
-
-          <View className="flex-row items-center">
-            <View className="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-100 dark:border-emerald-800">
-              <Text className="font-numeric-bold text-[13px] font-bold tabular-nums text-brand dark:text-emerald-300">
-                Tgl {cycleStartDay}
-              </Text>
-            </View>
+            <Text className="font-outfit-medium text-[13px] text-slate-500 dark:text-slate-400">
+              {currentThemeOption.label}
+            </Text>
             <Ionicons
               name="chevron-forward"
               size={15}

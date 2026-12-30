@@ -18,10 +18,11 @@ import {
   formatRupiah,
   normalizeCycleStartDay,
   showAlert,
+  configureReorderAnimation,
 } from '../../utils';
 import { SYSTEM_CATEGORY_NAMES } from '../../database';
 import { SubScreenHeader } from '../ui';
-import { EmptyState, InfoModal, ConfirmDialog } from '../common';
+import { EmptyState, InfoModal, ConfirmDialog, ReorderToggleButton, ReorderControls } from '../common';
 import { CycleStartBottomSheet } from '../profile/CycleStartBottomSheet';
 import { AddCategoryBottomSheet } from './AddCategoryBottomSheet';
 import { EditCategoryBottomSheet } from './EditCategoryBottomSheet';
@@ -42,14 +43,18 @@ export const ManageCategoriesModal = ({ visible = true, onClose, asScreen = fals
     preferences,
     fetchCategories,
     deleteCategory,
+    reorderCategories,
     refreshHomeData,
+    showToast,
   } = useAppStore(
     useShallow((state) => ({
       categories: state.categories,
       preferences: state.preferences,
       fetchCategories: state.fetchCategories,
       deleteCategory: state.deleteCategory,
+      reorderCategories: state.reorderCategories,
       refreshHomeData: state.refreshHomeData,
+      showToast: state.showToast,
     }))
   );
 
@@ -58,6 +63,43 @@ export const ManageCategoriesModal = ({ visible = true, onClose, asScreen = fals
   const [isCycleSheetVisible, setIsCycleSheetVisible] = useState(false);
   const [isInfoModalVisible, setIsInfoModalVisible] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isReorderMode, setIsReorderMode] = useState(false);
+  const [hasReordered, setHasReordered] = useState(false);
+  const [isReordering, setIsReordering] = useState(false);
+
+  const handleToggleReorder = () => {
+    if (isReorderMode) {
+      setIsReorderMode(false);
+      if (hasReordered) {
+        showToast('Urutan kategori tersimpan', 'success');
+        setHasReordered(false);
+      }
+    } else {
+      setHasReordered(false);
+      setIsReorderMode(true);
+    }
+  };
+
+  const handleMoveCategory = async (index, direction) => {
+    if (isReordering) return;
+    const targetIndex = index + direction;
+    if (targetIndex < 0 || targetIndex >= currentList.length) return;
+    const ids = currentList.map((c) => c.id);
+    const [moved] = ids.splice(index, 1);
+    ids.splice(targetIndex, 0, moved);
+    configureReorderAnimation(reduceMotion);
+    setIsReordering(true);
+    try {
+      const ok = await reorderCategories(ids);
+      if (ok) {
+        setHasReordered(true);
+      } else {
+        showToast('Gagal menyimpan urutan. Coba lagi.', 'error');
+      }
+    } finally {
+      setIsReordering(false);
+    }
+  };
 
   const cycleStartDay = normalizeCycleStartDay(preferences?.cycleStartDay);
   const [editingCategory, setEditingCategory] = useState(null);
@@ -156,7 +198,11 @@ export const ManageCategoriesModal = ({ visible = true, onClose, asScreen = fals
                 }`}
               >
                 <TouchableOpacity
-                  onPress={() => setActiveTab('expense')}
+                  onPress={() => {
+                    setActiveTab('expense');
+                    setIsReorderMode(false);
+                    setHasReordered(false);
+                  }}
                   activeOpacity={0.8}
                   accessibilityRole="button"
                   accessibilityLabel={`Kategori pengeluaran, ${expenseCategories.length}`}
@@ -178,7 +224,7 @@ export const ManageCategoriesModal = ({ visible = true, onClose, asScreen = fals
                     }`}
                   >
                     <Text
-                      className={`font-numeric-bold text-[11px] font-bold ${
+                      className={`font-numeric-bold text-[11px] font-bold tabular-nums ${
                         activeTab === 'expense' ? 'text-rose-600 dark:text-rose-400' : 'text-slate-600 dark:text-slate-300'
                       }`}
                     >
@@ -188,7 +234,11 @@ export const ManageCategoriesModal = ({ visible = true, onClose, asScreen = fals
                 </TouchableOpacity>
 
                 <TouchableOpacity
-                  onPress={() => setActiveTab('income')}
+                  onPress={() => {
+                    setActiveTab('income');
+                    setIsReorderMode(false);
+                    setHasReordered(false);
+                  }}
                   activeOpacity={0.8}
                   accessibilityRole="button"
                   accessibilityLabel={`Kategori pemasukan, ${incomeCategories.length}`}
@@ -210,7 +260,7 @@ export const ManageCategoriesModal = ({ visible = true, onClose, asScreen = fals
                     }`}
                   >
                     <Text
-                      className={`font-numeric-bold text-[11px] font-bold ${
+                      className={`font-numeric-bold text-[11px] font-bold tabular-nums ${
                         activeTab === 'income' ? 'text-primary dark:text-emerald-400' : 'text-slate-600 dark:text-slate-300'
                       }`}
                     >
@@ -237,7 +287,7 @@ export const ManageCategoriesModal = ({ visible = true, onClose, asScreen = fals
                   />
                   <Text className="font-outfit text-[12px] text-slate-500 dark:text-slate-400">
                     Budget di-reset tiap tanggal{' '}
-                    <Text className="font-numeric-semibold font-semibold text-slate-700 dark:text-slate-200">
+                    <Text className="font-numeric-semibold font-semibold tabular-nums text-slate-700 dark:text-slate-200">
                       {cycleStartDay}
                     </Text>
                     {' • '}
@@ -256,7 +306,7 @@ export const ManageCategoriesModal = ({ visible = true, onClose, asScreen = fals
                 accessibilityLabel={`Tambah kategori ${activeTab === 'expense' ? 'pengeluaran' : 'pemasukan'}`}
                 className="bg-brand active:bg-brand-pressed rounded-2xl py-3 px-4 mx-5 flex-row items-center justify-center shadow-sm"
               >
-                <Ionicons name="add-circle" size={19} color="#FFFFFF" />
+                <Ionicons name="add" size={19} color="#FFFFFF" />
                 <Text className="font-outfit-bold text-[14px] font-bold text-white ml-2">
                   Tambah Kategori {activeTab === 'expense' ? 'Pengeluaran' : 'Pemasukan'}
                 </Text>
@@ -264,14 +314,24 @@ export const ManageCategoriesModal = ({ visible = true, onClose, asScreen = fals
 
               {/* Section Header: Daftar Kategori */}
               <View className="flex-row items-center justify-between mx-5 mt-5 mb-2.5">
-                <Text className="font-outfit-bold text-[16px] font-bold text-slate-900 dark:text-slate-50">
-                  Daftar Kategori
-                </Text>
-                <View className="bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-100 dark:border-emerald-800 px-2.5 py-0.5 rounded-full">
-                  <Text className="font-numeric-bold text-[11px] font-bold text-brand dark:text-emerald-300">
-                    {currentList.length} Kategori
+                <View className="flex-row items-center">
+                  <Text className="font-outfit-bold text-[16px] font-bold text-slate-900 dark:text-slate-50 mr-2">
+                    Daftar Kategori
                   </Text>
+                  <View className="bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-100 dark:border-emerald-800 px-2.5 py-0.5 rounded-full">
+                    <Text className="font-numeric-bold text-[11px] font-bold tabular-nums text-brand dark:text-emerald-300">
+                      {currentList.length}
+                    </Text>
+                  </View>
                 </View>
+
+                {currentList.length > 1 && (
+                  <ReorderToggleButton
+                    isReorderMode={isReorderMode}
+                    onPress={handleToggleReorder}
+                    entityLabel="kategori"
+                  />
+                )}
               </View>
             </>
           }
@@ -285,7 +345,11 @@ export const ManageCategoriesModal = ({ visible = true, onClose, asScreen = fals
               description="Tambahkan kategori baru melalui tombol di atas."
             />
           }
-          renderItem={({ item }) => (
+          renderItem={({ item, index }) => {
+            const isFirst = index === 0;
+            const isLast = index === currentList.length - 1;
+
+            return (
             <View className="bg-white dark:bg-slate-900 rounded-[20px] px-4 py-3 mx-5 mb-2 border border-slate-100 dark:border-slate-800 flex-row items-center justify-between shadow-2xs">
               <View className="flex-1 mr-3">
                 <View className="flex-row items-center">
@@ -302,7 +366,7 @@ export const ManageCategoriesModal = ({ visible = true, onClose, asScreen = fals
                     {item.name}
                   </Text>
                 </View>
-                <Text className="font-numeric text-[12px] text-slate-400 mt-0.5 ml-4">
+                <Text className="font-numeric text-[12px] tabular-nums text-slate-400 mt-0.5 ml-4">
                   {`${item.transaction_count || 0} transaksi`}
                   {item.type === 'expense'
                     ? item.monthly_budget > 0
@@ -312,31 +376,43 @@ export const ManageCategoriesModal = ({ visible = true, onClose, asScreen = fals
                 </Text>
               </View>
 
-              <View className="flex-row items-center">
-                <TouchableOpacity
-                  onPress={() => setEditingCategory(item)}
-                  activeOpacity={0.7}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Ubah kategori ${item.name}`}
-                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                  className="p-1.5 mr-1"
-                >
-                  <Ionicons name="pencil-outline" size={18} color={isDark ? '#CBD5E1' : '#475569'} />
-                </TouchableOpacity>
+              {isReorderMode ? (
+                <ReorderControls
+                  isFirst={isFirst}
+                  isLast={isLast}
+                  disabled={isReordering}
+                  onMoveUp={() => handleMoveCategory(index, -1)}
+                  onMoveDown={() => handleMoveCategory(index, 1)}
+                  itemLabel={`kategori ${item.name}`}
+                />
+              ) : (
+                <View className="flex-row items-center">
+                  <TouchableOpacity
+                    onPress={() => setEditingCategory(item)}
+                    activeOpacity={0.7}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Ubah kategori ${item.name}`}
+                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                    className="p-1.5 mr-1"
+                  >
+                    <Ionicons name="pencil-outline" size={18} color={isDark ? '#CBD5E1' : '#475569'} />
+                  </TouchableOpacity>
 
-                <TouchableOpacity
-                  onPress={() => handleDeletePress(item)}
-                  activeOpacity={0.7}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Hapus kategori ${item.name}`}
-                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                  className="p-1.5"
-                >
-                  <Ionicons name="trash-outline" size={18} color="#E11D48" />
-                </TouchableOpacity>
-              </View>
+                  <TouchableOpacity
+                    onPress={() => handleDeletePress(item)}
+                    activeOpacity={0.7}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Hapus kategori ${item.name}`}
+                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                    className="p-1.5"
+                  >
+                    <Ionicons name="trash-outline" size={18} color="#E11D48" />
+                  </TouchableOpacity>
+                </View>
+              )}
             </View>
-          )}
+            );
+          }}
         />
 
         {/* 3. Bottom Sheet: Tambah Kategori */}
@@ -394,7 +470,7 @@ export const ManageCategoriesModal = ({ visible = true, onClose, asScreen = fals
               ? ` Sebanyak ${categoryToDelete.transaction_count} transaksi yang menggunakan kategori ini akan tetap aman tersimpan di riwayat.`
               : ' Kategori ini belum memiliki transaksi.'
           }`}
-          confirmLabel="Hapus"
+          confirmLabel="Hapus Kategori"
           cancelLabel="Batal"
           isLoading={isDeleting}
           loadingLabel="Menghapus..."

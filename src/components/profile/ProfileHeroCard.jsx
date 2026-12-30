@@ -60,12 +60,47 @@ export const ProfileHeroCard = ({
     manual: 'Manual',
   };
 
+  if (!CLOUD_SYNC_ENABLED) {
+    return (
+      <View className="bg-white dark:bg-slate-900 rounded-[22px] px-4 py-3.5 border border-slate-100 dark:border-slate-800 mb-5 flex-row items-center">
+        {/* Streak Catat */}
+        <View className="flex-1 pr-3">
+          <Text className="text-[11px] font-outfit text-slate-500 dark:text-slate-400 mb-1">
+            Streak Catat
+          </Text>
+          <View className="flex-row items-center">
+            <Ionicons name="flame" size={16} color="#F59E0B" style={{ marginRight: 5 }} />
+            <Text className="font-numeric-bold text-[16px] font-bold tabular-nums text-slate-900 dark:text-slate-50">
+              {streak}
+            </Text>
+          </View>
+        </View>
+
+        <View className="w-px h-8 bg-slate-100 dark:bg-slate-800" />
+
+        {/* Disiplin Budget */}
+        <View className="flex-1 pl-4">
+          <Text className="text-[11px] font-outfit text-slate-500 dark:text-slate-400 mb-1">
+            Disiplin Budget
+          </Text>
+          <View className="flex-row items-center">
+            <WeightlifterIcon size={17} color={colors.primary} style={{ marginRight: 6 }} />
+            <Text className="font-numeric-bold text-[16px] font-bold tabular-nums text-slate-900 dark:text-slate-50">
+              {budgetDiscipline}
+            </Text>
+          </View>
+        </View>
+      </View>
+    );
+  }
+
   return (
     <View className="bg-brand rounded-[32px] p-5 shadow-lg shadow-emerald-950/25 mb-5 relative overflow-hidden">
       {/* Background Subtle Accent Circle */}
       <View className="absolute -top-12 -right-12 w-44 h-44 rounded-full bg-emerald-500/10 pointer-events-none" />
 
-      {/* 1. Profile Avatar & Name Info */}
+      {/* 1. Profile Avatar & Name Info (ditampilkan saat fitur login/cloud aktif) */}
+      {CLOUD_SYNC_ENABLED && (
       <View className="flex-row items-center mb-4">
         {/* Smiling Avatar Box */}
         <View className="w-14 h-14 rounded-full bg-emerald-500/20 border border-emerald-400/30 items-center justify-center mr-3.5">
@@ -114,6 +149,7 @@ export const ProfileHeroCard = ({
           </View>
         </View>
       </View>
+      )}
 
       {/* 2. Middle Stats (Streak & Budget Discipline) */}
       <View className={`flex-row items-center justify-between ${CLOUD_SYNC_ENABLED ? 'mb-3.5' : ''}`}>
