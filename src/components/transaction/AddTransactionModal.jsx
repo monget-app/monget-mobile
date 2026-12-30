@@ -24,7 +24,7 @@ import { insertTransaction, SYSTEM_CATEGORY_NAMES } from '../../database';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../../store';
 import { useReduceMotion, useAdaptiveLayout, useKeyboardInset } from '../../hooks';
-import { colors } from '../../theme/colors';
+import { getThemeColors } from '../../theme/colors';
 import {
   toSQLDate,
   extractLocalSQLDate,
@@ -92,7 +92,8 @@ const AddTransactionContent = ({
   const insets = useSafeAreaInsets();
   const { sheetContainerStyle } = useAdaptiveLayout();
   const keyboardHeight = useKeyboardInset();
-  const chevronColor = isDark ? '#94A3B8' : '#64748B';
+  const theme = getThemeColors(isDark);
+  const chevronColor = theme.iconMuted;
 
   const availableWallets =
     wallets && wallets.length > 0
@@ -446,7 +447,7 @@ const AddTransactionContent = ({
         {editingTransaction && (
           <View className="flex-row items-center justify-between bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/90 dark:border-emerald-800 rounded-2xl px-3.5 py-2 mb-3">
             <View className="flex-row items-center">
-              <Ionicons name="pencil" size={13} color={isDark ? '#34D399' : colors.brand} style={{ marginRight: 6 }} />
+              <Ionicons name="pencil" size={13} color={theme.brandAccent} style={{ marginRight: 6 }} />
               <Text className="text-[12px] font-outfit-bold font-bold text-emerald-900 dark:text-emerald-200">
                 Mode Ubah Transaksi
               </Text>
@@ -584,7 +585,7 @@ const AddTransactionContent = ({
                     hitSlop={8}
                     className="w-8 h-8 rounded-full bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200 dark:border-indigo-700 items-center justify-center mx-2"
                   >
-                    <Ionicons name="swap-horizontal" size={16} color={isDark ? '#818CF8' : '#4F46E5'} />
+                    <Ionicons name="swap-horizontal" size={16} color={theme.transferAccent} />
                   </TouchableOpacity>
 
                   <TouchableOpacity
@@ -681,7 +682,7 @@ const AddTransactionContent = ({
                     hitSlop={8}
                     className="w-5 h-5 rounded-full bg-slate-100 dark:bg-slate-700 items-center justify-center"
                   >
-                    <Ionicons name="close" size={13} color={isDark ? '#CBD5E1' : '#64748B'} />
+                    <Ionicons name="close" size={13} color={theme.iconSecondary} />
                   </TouchableOpacity>
                 </View>
 
@@ -693,6 +694,9 @@ const AddTransactionContent = ({
                         <TouchableOpacity
                           key={cat.id}
                           activeOpacity={0.7}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Kategori ${cat.label}`}
+                          accessibilityState={{ selected: isSelected }}
                           onPress={() => {
                             setSelectedCategory(cat);
                             setActiveDropdown(null);
@@ -736,7 +740,7 @@ const AddTransactionContent = ({
                     hitSlop={8}
                     className="w-5 h-5 rounded-full bg-slate-100 dark:bg-slate-700 items-center justify-center"
                   >
-                    <Ionicons name="close" size={13} color={isDark ? '#CBD5E1' : '#64748B'} />
+                    <Ionicons name="close" size={13} color={theme.iconSecondary} />
                   </TouchableOpacity>
                 </View>
 
@@ -761,6 +765,9 @@ const AddTransactionContent = ({
                         <TouchableOpacity
                           key={w.id}
                           activeOpacity={0.7}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Dompet ${w.name}`}
+                          accessibilityState={{ selected: isSelected }}
                           onPress={() => {
                             if (activeDropdown === 'wallet-from') {
                               setFromWallet(w);
@@ -842,7 +849,7 @@ const AddTransactionContent = ({
                 <Ionicons
                   name="calendar-outline"
                   size={12}
-                  color={isDark ? '#34D399' : colors.brand}
+                  color={theme.brandAccent}
                   style={{ marginRight: 4 }}
                 />
                 <Text className="text-[11px] font-outfit-semibold text-slate-700 dark:text-slate-200 mr-1">
@@ -894,7 +901,7 @@ const AddTransactionContent = ({
                     hitSlop={8}
                     className="w-5 h-5 rounded-full bg-slate-100 dark:bg-slate-700 items-center justify-center"
                   >
-                    <Ionicons name="close" size={13} color={isDark ? '#CBD5E1' : '#64748B'} />
+                    <Ionicons name="close" size={13} color={theme.iconSecondary} />
                   </TouchableOpacity>
                 </View>
 
@@ -955,7 +962,7 @@ const AddTransactionContent = ({
                 <View className="flex-row items-center justify-between mb-2">
                   <TouchableOpacity
                     activeOpacity={0.7}
-                    hitSlop={8}
+                    hitSlop={10}
                     accessibilityRole="button"
                     accessibilityLabel="Bulan sebelumnya"
                     onPress={() =>
@@ -963,14 +970,14 @@ const AddTransactionContent = ({
                     }
                     className="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-700 items-center justify-center"
                   >
-                    <Ionicons name="chevron-back" size={14} color={isDark ? '#E2E8F0' : '#334155'} />
+                    <Ionicons name="chevron-back" size={14} color={theme.iconPrimary} />
                   </TouchableOpacity>
                   <Text className="text-[12.5px] font-outfit-bold font-bold text-slate-800 dark:text-slate-100">
                     {MONTH_NAMES_ID[calendarMonthIdx]} {calendarYear}
                   </Text>
                   <TouchableOpacity
                     activeOpacity={0.7}
-                    hitSlop={8}
+                    hitSlop={10}
                     disabled={isNextMonthFuture}
                     accessibilityRole="button"
                     accessibilityLabel="Bulan berikutnya"
@@ -981,7 +988,7 @@ const AddTransactionContent = ({
                       isNextMonthFuture ? 'opacity-35' : ''
                     }`}
                   >
-                    <Ionicons name="chevron-forward" size={14} color={isDark ? '#E2E8F0' : '#334155'} />
+                    <Ionicons name="chevron-forward" size={14} color={theme.iconPrimary} />
                   </TouchableOpacity>
                 </View>
 
@@ -999,17 +1006,21 @@ const AddTransactionContent = ({
                 <View className="flex-row flex-wrap">
                   {calendarCells.map((cell) => {
                     if (!cell.day) {
-                      return <View key={cell.key} className="w-[14.28%] h-8" />;
+                      return <View key={cell.key} className="w-[14.28%] h-10" />;
                     }
                     return (
                       <TouchableOpacity
                         key={cell.key}
                         activeOpacity={0.75}
+                        hitSlop={4}
                         disabled={cell.isFuture}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Tanggal ${cell.day} ${MONTH_NAMES_ID[calendarMonthIdx]} ${calendarYear}`}
+                        accessibilityState={{ selected: cell.isSelected, disabled: cell.isFuture }}
                         onPress={() =>
                           handleSelectDate(calendarYear, calendarMonthIdx, cell.day)
                         }
-                        className="w-[14.28%] h-8 items-center justify-center"
+                        className="w-[14.28%] h-10 items-center justify-center"
                       >
                         <View
                           className={`w-7 h-7 rounded-full items-center justify-center ${
@@ -1063,13 +1074,18 @@ const AddTransactionContent = ({
                   : 'Catatan pengeluaran (cth. Nasi Padang, Kopi susu)...'
               }
               placeholderTextColor="#94A3B8"
-              selectionColor={isDark ? '#34D399' : colors.brand}
+              selectionColor={theme.brandAccent}
               style={Platform.OS === 'web' ? { outlineStyle: 'none' } : undefined}
               className="flex-1 text-[13px] font-outfit text-slate-800 dark:text-slate-100 ml-2 py-0"
             />
             {note.length > 0 && (
-              <TouchableOpacity onPress={() => setNote('')} hitSlop={8}>
-                <Ionicons name="close-circle" size={16} color={isDark ? '#64748B' : '#CBD5E1'} />
+              <TouchableOpacity
+                onPress={() => setNote('')}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel="Hapus catatan"
+              >
+                <Ionicons name="close-circle" size={16} color={theme.iconSubtle} />
               </TouchableOpacity>
             )}
           </View>
@@ -1083,6 +1099,8 @@ const AddTransactionContent = ({
               <TouchableOpacity
                 key={chip.label}
                 activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel={`Tambah nominal ${chip.label}`}
                 onPress={() => handleQuickAdd(chip.val)}
                 className="flex-1 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 rounded-full items-center justify-center active:bg-slate-100 dark:active:bg-slate-700"
               >
@@ -1101,13 +1119,15 @@ const AddTransactionContent = ({
                   <TouchableOpacity
                     key={k}
                     activeOpacity={0.65}
+                    accessibilityRole="button"
+                    accessibilityLabel={k === 'backspace' ? 'Hapus angka' : `Angka ${k}`}
                     onPress={() =>
                       k === 'backspace' ? handleBackspace() : handleNumberPress(k)
                     }
                     className="flex-1 h-[48px] bg-slate-100 dark:bg-slate-800 rounded-2xl items-center justify-center active:bg-slate-200 dark:active:bg-slate-700"
                   >
                     {k === 'backspace' ? (
-                      <Ionicons name="backspace-outline" size={21} color={isDark ? '#F1F5F9' : '#1E293B'} />
+                      <Ionicons name="backspace-outline" size={21} color={theme.iconPrimary} />
                     ) : (
                       <Text className="text-[20px] font-numeric-bold tabular-nums font-semibold text-slate-800 dark:text-slate-100">
                         {k}
@@ -1123,6 +1143,8 @@ const AddTransactionContent = ({
           <TouchableOpacity
             activeOpacity={0.85}
             disabled={isSubmitDisabled}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: isSubmitDisabled }}
             onPress={handleSaveTransaction}
             className={`w-full py-3.5 rounded-2xl items-center justify-center shadow-md active:opacity-90 ${
               isSubmitDisabled

@@ -17,12 +17,13 @@ import { useAdaptiveLayout } from '../hooks';
 import { computeNotifications } from '../utils';
 import { SubScreenHeader } from '../components/ui';
 import { EmptyState } from '../components/common';
-import { colors } from '../theme/colors';
+import { colors, getThemeColors } from '../theme/colors';
 
 export default function NotificationScreen() {
   const router = useRouter();
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
+  const theme = getThemeColors(isDark);
   const { contentContainerStyle: adaptiveContainerStyle } = useAdaptiveLayout();
   const {
     daftarBudget,
@@ -179,7 +180,7 @@ export default function NotificationScreen() {
             <Ionicons
               name="checkmark"
               size={14}
-              color={unreadCount > 0 ? (isDark ? '#34D399' : colors.brand) : '#94A3B8'}
+              color={unreadCount > 0 ? theme.brandAccent : colors.textTertiary}
               style={{ marginRight: 4 }}
             />
             <Text
@@ -397,7 +398,7 @@ export default function NotificationScreen() {
                         ? 'Buka Pengaturan Sync'
                         : 'Lihat Laporan'}
                     </Text>
-                    <Ionicons name="arrow-forward" size={11} color={isDark ? '#34D399' : colors.brand} />
+                    <Ionicons name="arrow-forward" size={11} color={theme.brandAccent} />
                   </View>
                 </View>
               </View>

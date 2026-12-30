@@ -10,6 +10,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useColorScheme } from 'nativewind';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useReduceMotion, useAdaptiveLayout } from '../../hooks';
+import { getThemeColors } from '../../theme/colors';
 
 /**
  * Reusable dismissible bottom sheet modal shell for MonGet.
@@ -29,6 +30,7 @@ export const BottomSheetModal = ({
 }) => {
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
+  const theme = getThemeColors(isDark);
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
   const { sheetContainerStyle } = useAdaptiveLayout();
@@ -87,7 +89,7 @@ export const BottomSheetModal = ({
                       <Ionicons
                         name="close"
                         size={18}
-                        color={isDark ? '#CBD5E1' : '#64748B'}
+                        color={theme.iconSecondary}
                       />
                     </TouchableOpacity>
                   )}

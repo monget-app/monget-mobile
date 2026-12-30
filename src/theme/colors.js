@@ -34,3 +34,25 @@ export const colors = {
   black: '#000000',
   transparent: 'transparent',
 };
+
+/**
+ * Helper token warna semantik yang adaptif terhadap mode terang / gelap.
+ * Digunakan untuk prop warna ikon, stroke SVG, selectionColor, dan latar kanvas
+ * agar tidak mengulang ternary hex mentah di tiap komponen.
+ */
+export const getThemeColors = (isDark = false) => ({
+  canvas: isDark ? '#020617' : colors.background,
+  surface: isDark ? '#0F172A' : colors.surface,
+  iconPrimary: isDark ? '#F1F5F9' : '#1E293B',
+  iconSecondary: isDark ? '#CBD5E1' : '#64748B',
+  iconMuted: isDark ? '#94A3B8' : '#64748B',
+  iconSubtle: isDark ? '#64748B' : '#CBD5E1',
+  brandAccent: isDark ? '#34D399' : colors.brand,
+  primaryAccent: isDark ? '#34D399' : colors.primary,
+  dangerAccent: isDark ? '#FB7185' : colors.dangerDark,
+  warningAccent: isDark ? '#FBBF24' : colors.warning,
+  transferAccent: isDark ? '#818CF8' : '#4F46E5',
+  switchTrackOff: isDark ? '#334155' : colors.border,
+  placeholder: colors.textTertiary,
+  chartTrack: isDark ? '#1E293B' : colors.borderSubtle,
+});

@@ -1,2 +1,2 @@
-export { BottomTabBar } from './BottomTabBar';
+export { BottomTabBar, NavigationRail } from './BottomTabBar';
 export { AppHeader } from './AppHeader';

@@ -24,7 +24,7 @@ import {
 import { useAppStore } from '../../store';
 import { useReduceMotion, useAdaptiveLayout } from '../../hooks';
 import { getTransactionCountForExport } from '../../database';
-import { colors } from '../../theme/colors';
+import { getThemeColors } from '../../theme/colors';
 
 const formatDateISO = (d) => {
   const year = d.getFullYear();
@@ -49,6 +49,7 @@ const DAY_NAMES = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 export const ExportReportModal = ({ visible, onClose }) => {
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
+  const theme = getThemeColors(isDark);
   const insets = useSafeAreaInsets();
   const { sheetContainerStyle } = useAdaptiveLayout();
   const reduceMotion = useReduceMotion();
@@ -197,7 +198,7 @@ export const ExportReportModal = ({ visible, onClose }) => {
       title: 'Format Spreadsheet (.CSV)',
       desc: 'Cocok untuk diolah lebih lanjut di Excel atau Google Sheets.',
       icon: 'document-text',
-      iconColor: isDark ? '#34D399' : colors.brand,
+      iconColor: theme.brandAccent,
       iconBg: 'bg-emerald-100 dark:bg-emerald-950/70',
     },
     {
@@ -205,7 +206,7 @@ export const ExportReportModal = ({ visible, onClose }) => {
       title: 'Laporan Ringkas (.PDF)',
       desc: 'Ringkasan arus kas & daftar transaksi rapi siap cetak.',
       icon: 'receipt',
-      iconColor: isDark ? '#FB7185' : '#E11D48',
+      iconColor: theme.dangerAccent,
       iconBg: 'bg-rose-100 dark:bg-rose-950/70',
     },
   ];
@@ -336,7 +337,7 @@ export const ExportReportModal = ({ visible, onClose }) => {
                     hitSlop={8}
                     className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 items-center justify-center"
                   >
-                    <Ionicons name="close" size={18} color={isDark ? '#CBD5E1' : '#64748B'} />
+                    <Ionicons name="close" size={18} color={theme.iconSecondary} />
                   </TouchableOpacity>
                 </View>
 
@@ -435,7 +436,7 @@ export const ExportReportModal = ({ visible, onClose }) => {
                             <Text className="text-[12.5px] font-outfit-bold text-slate-800 dark:text-slate-100">
                               {formatDateDisplay(customStart)}
                             </Text>
-                            <Ionicons name="calendar-outline" size={14} color={isDark ? '#34D399' : colors.brand} />
+                            <Ionicons name="calendar-outline" size={14} color={theme.brandAccent} />
                           </View>
                         </TouchableOpacity>
 
@@ -454,7 +455,7 @@ export const ExportReportModal = ({ visible, onClose }) => {
                             <Text className="text-[12.5px] font-outfit-bold text-slate-800 dark:text-slate-100">
                               {formatDateDisplay(customEnd)}
                             </Text>
-                            <Ionicons name="calendar-outline" size={14} color={isDark ? '#34D399' : colors.brand} />
+                            <Ionicons name="calendar-outline" size={14} color={theme.brandAccent} />
                           </View>
                         </TouchableOpacity>
                       </View>
@@ -606,7 +607,7 @@ export const ExportReportModal = ({ visible, onClose }) => {
                       hitSlop={8}
                       className="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-800 items-center justify-center"
                     >
-                      <Ionicons name="close" size={16} color={isDark ? '#CBD5E1' : '#64748B'} />
+                      <Ionicons name="close" size={16} color={theme.iconSecondary} />
                     </TouchableOpacity>
                   </View>
 
@@ -618,9 +619,12 @@ export const ExportReportModal = ({ visible, onClose }) => {
                           new Date(calendarYear, calendarMonthIdx - 1, 1)
                         )
                       }
+                      accessibilityRole="button"
+                      accessibilityLabel="Bulan sebelumnya"
+                      hitSlop={10}
                       className="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 active:bg-slate-200 dark:active:bg-slate-700"
                     >
-                      <Ionicons name="chevron-back" size={16} color={isDark ? '#CBD5E1' : '#334155'} />
+                      <Ionicons name="chevron-back" size={16} color={theme.iconSecondary} />
                     </TouchableOpacity>
 
                     <Text className="text-[13.5px] font-outfit-bold font-bold text-slate-800 dark:text-slate-100">
@@ -633,16 +637,19 @@ export const ExportReportModal = ({ visible, onClose }) => {
                           new Date(calendarYear, calendarMonthIdx + 1, 1)
                         )
                       }
+                      accessibilityRole="button"
+                      accessibilityLabel="Bulan berikutnya"
+                      hitSlop={10}
                       className="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 active:bg-slate-200 dark:active:bg-slate-700"
                     >
-                      <Ionicons name="chevron-forward" size={16} color={isDark ? '#CBD5E1' : '#334155'} />
+                      <Ionicons name="chevron-forward" size={16} color={theme.iconSecondary} />
                     </TouchableOpacity>
                   </View>
 
                   {/* Day Names Grid */}
-                  <View className="flex-row justify-between mb-1.5">
+                  <View className="flex-row mb-1.5">
                     {DAY_NAMES.map((d, idx) => (
-                      <View key={idx} className="w-8 items-center">
+                      <View key={idx} className="w-[14.28%] items-center">
                         <Text className="text-[11px] font-outfit-bold text-slate-400">
                           {d}
                         </Text>
@@ -651,10 +658,10 @@ export const ExportReportModal = ({ visible, onClose }) => {
                   </View>
 
                   {/* Days Matrix */}
-                  <View className="flex-row flex-wrap justify-between">
+                  <View className="flex-row flex-wrap">
                     {/* Empty slots for days before 1st of month */}
                     {Array.from({ length: firstDayOfWeek }).map((_, idx) => (
-                      <View key={`empty-${idx}`} className="w-8 h-8 my-0.5" />
+                      <View key={`empty-${idx}`} className="w-[14.28%] h-10" />
                     ))}
 
                     {/* Day numbers */}
@@ -673,26 +680,35 @@ export const ExportReportModal = ({ visible, onClose }) => {
                       return (
                         <TouchableOpacity
                           key={`day-${dayNum}`}
+                          activeOpacity={0.75}
+                          hitSlop={4}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Tanggal ${dayNum} ${MONTH_NAMES_ID[calendarMonthIdx]} ${calendarYear}`}
+                          accessibilityState={{ selected: isCurrentPicked }}
                           onPress={() => handleSelectDate(dayNum)}
-                          className={`w-8 h-8 rounded-full items-center justify-center my-0.5 ${
-                            isCurrentPicked
-                              ? 'bg-brand'
-                              : inRange
-                              ? 'bg-emerald-100/60 dark:bg-emerald-950/60'
-                              : 'active:bg-slate-100 dark:active:bg-slate-800'
-                          }`}
+                          className="w-[14.28%] h-10 items-center justify-center"
                         >
-                          <Text
-                            className={`text-[12px] font-outfit-bold ${
+                          <View
+                            className={`w-8 h-8 rounded-full items-center justify-center ${
                               isCurrentPicked
-                                ? 'text-white font-bold'
+                                ? 'bg-brand'
                                 : inRange
-                                ? 'text-brand dark:text-emerald-300 font-bold'
-                                : 'text-slate-700 dark:text-slate-200'
+                                ? 'bg-emerald-100/60 dark:bg-emerald-950/60'
+                                : 'active:bg-slate-100 dark:active:bg-slate-800'
                             }`}
                           >
-                            {dayNum}
-                          </Text>
+                            <Text
+                              className={`text-[12px] font-numeric-semibold tabular-nums ${
+                                isCurrentPicked
+                                  ? 'text-white font-bold'
+                                  : inRange
+                                  ? 'text-brand dark:text-emerald-300 font-bold'
+                                  : 'text-slate-700 dark:text-slate-200'
+                              }`}
+                            >
+                              {dayNum}
+                            </Text>
+                          </View>
                         </TouchableOpacity>
                       );
                     })}

@@ -4,7 +4,7 @@
     "slug": "monget",
     "scheme": "monget",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
@@ -30,7 +30,12 @@
         {
           "backgroundColor": "#F8FAFC",
           "image": "./assets/splash-icon.png",
-          "resizeMode": "contain"
+          "imageWidth": 160,
+          "resizeMode": "contain",
+          "dark": {
+            "image": "./assets/splash-icon.png",
+            "backgroundColor": "#020617"
+          }
         }
       ],
       "expo-sharing",

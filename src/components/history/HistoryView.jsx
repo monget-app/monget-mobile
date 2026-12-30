@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { View, Text, SectionList, TouchableOpacity } from 'react-native';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { View, Text, SectionList, TouchableOpacity, Platform } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useColorScheme } from 'nativewind';
@@ -24,7 +24,7 @@ import {
 import { useAppStore } from '../../store';
 import { useShallow } from 'zustand/react/shallow';
 import { useAdaptiveLayout } from '../../hooks';
-import { colors } from '../../theme/colors';
+import { getThemeColors } from '../../theme/colors';
 
 /**
  * Helper untuk mengekstrak format 'YYYY-MM' dari nama periode (contoh: "November 2026" -> "2026-11")
@@ -89,6 +89,7 @@ export const HistoryView = ({
   );
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
+  const theme = getThemeColors(isDark);
   const { contentContainerStyle: adaptiveContainerStyle } = useAdaptiveLayout();
   const cycleStartDay = normalizeCycleStartDay(preferences?.cycleStartDay);
 
@@ -615,7 +616,7 @@ export const HistoryView = ({
           <View className="bg-emerald-50/70 dark:bg-emerald-950/50 border border-emerald-200/80 dark:border-emerald-800 rounded-2xl px-3.5 py-2.5 mb-3 shadow-2xs">
             <View className="flex-row items-center justify-between mb-1.5">
               <View className="flex-row items-center">
-                <Ionicons name="funnel" size={12} color={isDark ? '#34D399' : colors.brand} style={{ marginRight: 5 }} />
+                <Ionicons name="funnel" size={12} color={theme.brandAccent} style={{ marginRight: 5 }} />
                 <Text className="text-[11px] font-outfit-bold font-bold text-brand dark:text-emerald-300 uppercase tracking-wider">
                   Filter Aktif
                 </Text>
@@ -631,7 +632,7 @@ export const HistoryView = ({
                 <Text className="text-[11px] font-outfit-bold font-bold text-slate-500 dark:text-slate-400 mr-0.5">
                   Reset Semua
                 </Text>
-                <Ionicons name="close-circle" size={13} color={isDark ? '#94A3B8' : '#64748B'} />
+                <Ionicons name="close-circle" size={13} color={theme.iconMuted} />
               </TouchableOpacity>
             </View>
 
@@ -649,7 +650,7 @@ export const HistoryView = ({
                     hitSlop={6}
                     activeOpacity={0.7}
                   >
-                    <Ionicons name="close-circle" size={14} color={isDark ? '#34D399' : colors.brand} />
+                    <Ionicons name="close-circle" size={14} color={theme.brandAccent} />
                   </TouchableOpacity>
                 </View>
               )}
@@ -671,7 +672,7 @@ export const HistoryView = ({
                     hitSlop={6}
                     activeOpacity={0.7}
                   >
-                    <Ionicons name="close-circle" size={14} color={isDark ? '#34D399' : colors.brand} />
+                    <Ionicons name="close-circle" size={14} color={theme.brandAccent} />
                   </TouchableOpacity>
                 </View>
               )}
@@ -695,7 +696,7 @@ export const HistoryView = ({
                     hitSlop={6}
                     activeOpacity={0.7}
                   >
-                    <Ionicons name="close-circle" size={14} color={isDark ? '#34D399' : colors.brand} />
+                    <Ionicons name="close-circle" size={14} color={theme.brandAccent} />
                   </TouchableOpacity>
                 </View>
               )}
@@ -713,7 +714,7 @@ export const HistoryView = ({
                     hitSlop={6}
                     activeOpacity={0.7}
                   >
-                    <Ionicons name="close-circle" size={14} color={isDark ? '#34D399' : colors.brand} />
+                    <Ionicons name="close-circle" size={14} color={theme.brandAccent} />
                   </TouchableOpacity>
                 </View>
               )}
@@ -740,14 +741,48 @@ export const HistoryView = ({
     </>
   );
 
+  const keyExtractor = useCallback((item) => String(item.id), []);
+
+  const renderSectionHeader = useCallback(
+    ({ section }) => (
+      <View className="flex-row items-center justify-between mb-2.5 mt-1">
+        <Text className="font-outfit-bold text-[12px] font-bold text-slate-500 tracking-wider uppercase">
+          {section.label}
+        </Text>
+        <Text className="font-outfit-medium text-[12px] text-slate-500">
+          {section.sub}
+        </Text>
+      </View>
+    ),
+    []
+  );
+
+  const renderItem = useCallback(
+    ({ item }) => (
+      <TransactionHistoryCard
+        title={item.title}
+        category={item.category}
+        amount={item.amount}
+        isExpense={item.isExpense}
+        isTransfer={item.isTransfer}
+        isSynced={item.isSynced}
+        showSyncStatus={isLoggedIn}
+        item={item.rawTx || item}
+        onPress={onTransactionPress}
+      />
+    ),
+    [isLoggedIn, onTransactionPress]
+  );
+
   return (
     <>
       <SectionList
         sections={dateSections}
-        keyExtractor={(item) => String(item.id)}
+        keyExtractor={keyExtractor}
         showsVerticalScrollIndicator={false}
         stickySectionHeadersEnabled={false}
         keyboardShouldPersistTaps="handled"
+        removeClippedSubviews={Platform.OS === 'android'}
         initialNumToRender={15}
         maxToRenderPerBatch={15}
         windowSize={7}
@@ -760,28 +795,8 @@ export const HistoryView = ({
           adaptiveContainerStyle,
         ]}
         ListHeaderComponent={listHeaderElement}
-        renderSectionHeader={({ section }) => (
-          <View className="flex-row items-center justify-between mb-2.5 mt-1">
-            <Text className="font-outfit-bold text-[12px] font-bold text-slate-500 tracking-wider uppercase">
-              {section.label}
-            </Text>
-            <Text className="font-outfit-medium text-[12px] text-slate-500">
-              {section.sub}
-            </Text>
-          </View>
-        )}
-        renderItem={({ item }) => (
-          <TransactionHistoryCard
-            title={item.title}
-            category={item.category}
-            amount={item.amount}
-            isExpense={item.isExpense}
-            isTransfer={item.isTransfer}
-            isSynced={item.isSynced}
-            showSyncStatus={isLoggedIn}
-            onPress={() => onTransactionPress && onTransactionPress(item.rawTx || item)}
-          />
-        )}
+        renderSectionHeader={renderSectionHeader}
+        renderItem={renderItem}
         ListEmptyComponent={
           <EmptyState
             className="my-6"

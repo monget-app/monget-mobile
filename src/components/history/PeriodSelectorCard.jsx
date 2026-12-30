@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity, TextInput, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useColorScheme } from 'nativewind';
-import { colors } from '../../theme/colors';
+import { getThemeColors } from '../../theme/colors';
 
 export const PeriodSelectorCard = ({
   period = 'Oktober 2026',
@@ -22,8 +22,9 @@ export const PeriodSelectorCard = ({
 }) => {
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
-  const brandIconColor = isDark ? '#34D399' : colors.brand;
-  const controlIconColor = isDark ? '#E2E8F0' : '#1E293B';
+  const theme = getThemeColors(isDark);
+  const brandIconColor = theme.brandAccent;
+  const controlIconColor = theme.iconPrimary;
 
   if (isSearching) {
     return (
@@ -86,8 +87,8 @@ export const PeriodSelectorCard = ({
               onPress={onPrevPeriod}
               accessibilityRole="button"
               accessibilityLabel="Periode sebelumnya"
-              hitSlop={6}
-              className={`w-6 h-6 rounded-full bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 items-center justify-center mr-1.5 ${
+              hitSlop={10}
+              className={`w-7 h-7 rounded-full bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 items-center justify-center mr-1.5 ${
                 !canGoPrev ? 'opacity-35' : 'active:bg-slate-100 dark:active:bg-slate-700'
               }`}
             >
@@ -119,8 +120,8 @@ export const PeriodSelectorCard = ({
               onPress={onNextPeriod}
               accessibilityRole="button"
               accessibilityLabel="Periode berikutnya"
-              hitSlop={6}
-              className={`w-6 h-6 rounded-full bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 items-center justify-center ml-1.5 ${
+              hitSlop={10}
+              className={`w-7 h-7 rounded-full bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 items-center justify-center ml-1.5 ${
                 !canGoNext ? 'opacity-35' : 'active:bg-slate-100 dark:active:bg-slate-700'
               }`}
             >

@@ -3,7 +3,7 @@ import { View, Text } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useColorScheme } from 'nativewind';
 import { CloudSyncButton, NotificationBellButton } from '../common';
-import { colors } from '../../theme/colors';
+import { getThemeColors } from '../../theme/colors';
 
 export const AnalyticsHeader = ({
   onCloudPress,
@@ -11,13 +11,14 @@ export const AnalyticsHeader = ({
 }) => {
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
+  const theme = getThemeColors(isDark);
 
   return (
     <View className="flex-row items-center justify-between w-full">
       {/* Title with Quiet Tonal Badge */}
       <View className="flex-row items-center">
         <View className="w-10 h-10 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-100/80 dark:border-emerald-900/60 items-center justify-center">
-          <Ionicons name="pie-chart-outline" size={20} color={isDark ? '#34D399' : colors.brand} />
+          <Ionicons name="pie-chart-outline" size={20} color={theme.brandAccent} />
         </View>
         <Text className="font-outfit-bold text-[22px] font-bold text-slate-900 dark:text-slate-50 ml-3 tracking-tight">
           Analitik

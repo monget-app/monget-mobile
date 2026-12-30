@@ -26,7 +26,7 @@ import { EmptyState, InfoModal, ConfirmDialog, ReorderToggleButton, ReorderContr
 import { CycleStartBottomSheet } from '../profile/CycleStartBottomSheet';
 import { AddCategoryBottomSheet } from './AddCategoryBottomSheet';
 import { EditCategoryBottomSheet } from './EditCategoryBottomSheet';
-import { colors } from '../../theme/colors';
+import { colors, getThemeColors } from '../../theme/colors';
 
 /**
  * Komponen Kelola Kategori (ManageCategoriesModal)
@@ -36,6 +36,7 @@ import { colors } from '../../theme/colors';
 export const ManageCategoriesModal = ({ visible = true, onClose, asScreen = false }) => {
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
+  const theme = getThemeColors(isDark);
   const { contentContainerStyle: adaptiveContainerStyle } = useAdaptiveLayout();
   const reduceMotion = useReduceMotion();
   const {
@@ -282,7 +283,7 @@ export const ManageCategoriesModal = ({ visible = true, onClose, asScreen = fals
                   <Ionicons
                     name="calendar-outline"
                     size={13}
-                    color={isDark ? '#94A3B8' : '#64748B'}
+                    color={theme.iconMuted}
                     style={{ marginRight: 5 }}
                   />
                   <Text className="font-outfit text-[12px] text-slate-500 dark:text-slate-400">
@@ -395,7 +396,7 @@ export const ManageCategoriesModal = ({ visible = true, onClose, asScreen = fals
                     hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                     className="p-1.5 mr-1"
                   >
-                    <Ionicons name="pencil-outline" size={18} color={isDark ? '#CBD5E1' : '#475569'} />
+                    <Ionicons name="pencil-outline" size={18} color={theme.iconSecondary} />
                   </TouchableOpacity>
 
                   <TouchableOpacity
@@ -406,7 +407,7 @@ export const ManageCategoriesModal = ({ visible = true, onClose, asScreen = fals
                     hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                     className="p-1.5"
                   >
-                    <Ionicons name="trash-outline" size={18} color="#E11D48" />
+                    <Ionicons name="trash-outline" size={18} color={colors.dangerDark} />
                   </TouchableOpacity>
                 </View>
               )}

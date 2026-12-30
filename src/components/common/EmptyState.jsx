@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useColorScheme } from 'nativewind';
-import { colors } from '../../theme/colors';
+import { getThemeColors } from '../../theme/colors';
 
 const VARIANT_CONFIG = {
   card: {
@@ -53,12 +53,13 @@ export const EmptyState = ({
 }) => {
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
+  const theme = getThemeColors(isDark);
   const styles = VARIANT_CONFIG[variant] || VARIANT_CONFIG.card;
 
   return (
     <View className={`${styles.container} ${className}`}>
       <View className={styles.iconBox}>
-        <Ionicons name={icon} size={styles.iconSize} color={isDark ? '#94A3B8' : '#64748B'} />
+        <Ionicons name={icon} size={styles.iconSize} color={theme.iconMuted} />
       </View>
 
       {Boolean(title) && <Text className={styles.title}>{title}</Text>}
@@ -77,7 +78,7 @@ export const EmptyState = ({
             <Ionicons
               name={actionIcon}
               size={16}
-              color={isDark ? '#34D399' : colors.primary}
+              color={theme.primaryAccent}
               style={{ marginRight: 6 }}
             />
           )}

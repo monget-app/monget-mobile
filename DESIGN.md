@@ -229,7 +229,7 @@ Generous rounded geometry softens financial data while keeping grids compact and
 - **Reorder Controls (`ReorderToggleButton`, `ReorderControls`):** Shared pill toggle (`Urutkan` / `Selesai`) and directional `↑` / `↓` controls (`src/components/common/ReorderControls.jsx`) used across `Kelola Dompet`, `Kategori & Budget`, and `Goals` with disabled edge states, loading lock, dark-mode parity, and accessible labels.
 - **Cycle Start Bottom Sheet (`CycleStartBottomSheet`):** 7-column `1–31` grid with crisp white day tiles (`#006A4E` selected with subtle shadow), `#ECFDF5` live preview card with `{totalDays} Hari` pill, short-month note, disabled-until-changed `Simpan Pengaturan` CTA, and inline confirmation overlay comparing current vs new cycle before saving.
 - **Period Picker Bottom Sheet (`PeriodPickerBottomSheet`):** Year stepper + 3×4 grid displaying calendar months (default `cycleStartDay = 1`) or dual-month cycle ranges (`Nov – Des` + `27 Nov–26 Des` when `cycleStartDay > 1`), active-cycle green dot indicator, subtle emerald border, and `Semua Periode` quick option in Riwayat.
-- **Bottom Navigation Bar (`BottomTabBar`):** 4 top-level tabs (`Beranda`, `Riwayat`, `Analitik`, `Profil`) framing a `52×52px` elevated center-docked `+` FAB (`#006A4E`, white 3px border ring) anchored inside safe-area bottom insets.
+- **Bottom Navigation Bar & Navigation Rail (`BottomTabBar`, `NavigationRail`):** 4 top-level tabs (`Beranda`, `Riwayat`, `Analitik`, `Profil`) framing a `52×52px` elevated center-docked `+` FAB (`#006A4E`, white 3px border ring) inside safe-area insets on compact/medium widths; automatically switches to an `88px` vertical Material 3 `NavigationRail` with top FAB on `expanded` (`≥ 840dp`) tablet layouts.
 - **Empty States & Toasts (`EmptyState`, `ToastBanner`):** Consistent icon + title + short Indonesian copy for empty lists/filtered views, plus non-blocking transient toast banners for confirmations and upcoming features.
 
 ## Do's and Don'ts
@@ -238,6 +238,7 @@ Generous rounded geometry softens financial data while keeping grids compact and
 - **Do** use `IBM Plex Sans` with `tabular-nums` for every Rupiah amount, counter, and numeric grid tile.
 - **Do** use `Outfit` for headings, navigation labels, button text, and explanatory Indonesian copy.
 - **Do** use `SubScreenHeader` and `InfoModal` for all sub-screens and explanatory popups instead of native `Alert.alert` or duplicated header markup.
+- **Do** use `getThemeColors(isDark)` from `src/theme/colors.js` for theme-adaptive icon, stroke, `selectionColor`, and canvas colors instead of repeating raw dark/light hex ternaries.
 - **Do** mask both the hero balance and the period cash flow strip (`+••• • -•••`) whenever `isBalanceHidden` is `true`.
 - **Do** keep compact period pills free of redundant year numbers (`2 Des – 1 Jan`) when horizontal space shares the row with financial totals.
 - **Do** pair primary confirmations with neutral `Batal` (`#F1F5F9`) and emerald action (`#006A4E`), disabling save buttons until a change is made.

@@ -18,7 +18,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../../store';
 import { useReduceMotion, useKeyboardInset, useAdaptiveLayout } from '../../hooks';
 import { formatInputRupiah, formatRupiah } from '../../utils';
-import { colors } from '../../theme/colors';
+import { colors, getThemeColors } from '../../theme/colors';
 
 const DEPOSIT_QUICK_CHIPS = [
   { label: '+100rb', amount: 100000 },
@@ -33,6 +33,7 @@ const DEPOSIT_QUICK_CHIPS = [
 const GoalFundContent = ({ goal, onClose, onEdit, onSuccess }) => {
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
+  const theme = getThemeColors(isDark);
   const insets = useSafeAreaInsets();
   const { sheetContainerStyle } = useAdaptiveLayout();
   const keyboardHeight = useKeyboardInset();
@@ -291,7 +292,7 @@ const GoalFundContent = ({ goal, onClose, onEdit, onSuccess }) => {
                 hitSlop={6}
                 className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 items-center justify-center mr-2 active:bg-slate-200 dark:active:bg-slate-700"
               >
-                <Ionicons name="pencil" size={16} color={isDark ? '#CBD5E1' : '#475569'} />
+                <Ionicons name="pencil" size={16} color={theme.iconSecondary} />
               </TouchableOpacity>
             )}
             <TouchableOpacity
@@ -302,7 +303,7 @@ const GoalFundContent = ({ goal, onClose, onEdit, onSuccess }) => {
               hitSlop={8}
               className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 items-center justify-center active:bg-slate-200 dark:active:bg-slate-700"
             >
-              <Ionicons name="close" size={18} color={isDark ? '#CBD5E1' : '#475569'} />
+              <Ionicons name="close" size={18} color={theme.iconSecondary} />
             </TouchableOpacity>
           </View>
         </View>
@@ -323,7 +324,7 @@ const GoalFundContent = ({ goal, onClose, onEdit, onSuccess }) => {
               <Ionicons
                 name="add"
                 size={15}
-                color={isDeposit ? (isDark ? '#34D399' : colors.primary) : '#64748B'}
+                color={isDeposit ? theme.primaryAccent : colors.textSecondary}
                 style={{ marginRight: 4 }}
               />
               <Text
@@ -346,7 +347,7 @@ const GoalFundContent = ({ goal, onClose, onEdit, onSuccess }) => {
               <Ionicons
                 name="remove"
                 size={15}
-                color={!isDeposit ? (isDark ? '#F8FAFC' : '#0F172A') : '#64748B'}
+                color={!isDeposit ? (isDark ? '#F8FAFC' : '#0F172A') : colors.textSecondary}
                 style={{ marginRight: 4 }}
               />
               <Text
@@ -365,7 +366,7 @@ const GoalFundContent = ({ goal, onClose, onEdit, onSuccess }) => {
               <Ionicons
                 name="alert-circle"
                 size={16}
-                color={isDark ? '#FB7185' : '#E11D48'}
+                color={theme.dangerAccent}
                 style={{ marginRight: 8 }}
               />
               <Text className="text-[12.5px] font-outfit-medium text-rose-700 dark:text-rose-300 flex-1">
@@ -413,7 +414,7 @@ const GoalFundContent = ({ goal, onClose, onEdit, onSuccess }) => {
                   hitSlop={8}
                   className="w-6 h-6 rounded-full bg-slate-100 dark:bg-slate-700 items-center justify-center ml-2 active:bg-slate-200 dark:active:bg-slate-600"
                 >
-                  <Ionicons name="close" size={14} color={isDark ? '#CBD5E1' : '#64748B'} />
+                  <Ionicons name="close" size={14} color={theme.iconSecondary} />
                 </TouchableOpacity>
               )}
             </View>
@@ -494,7 +495,7 @@ const GoalFundContent = ({ goal, onClose, onEdit, onSuccess }) => {
               <Switch
                 value={useWallet}
                 onValueChange={handleToggleWallet}
-                trackColor={{ false: isDark ? '#334155' : '#E2E8F0', true: colors.brand }}
+                trackColor={{ false: theme.switchTrackOff, true: colors.brand }}
                 thumbColor="#FFFFFF"
               />
             </View>
