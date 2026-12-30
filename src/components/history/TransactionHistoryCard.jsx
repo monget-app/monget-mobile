@@ -11,12 +11,14 @@ export const TransactionHistoryCard = React.memo(({
   isTransfer = false,
   isSynced = true,
   showSyncStatus = true,
+  item,
   onPress,
 }) => {
+  const handlePress = item !== undefined ? () => onPress?.(item) : onPress;
   return (
     <TouchableOpacity
       activeOpacity={0.7}
-      onPress={onPress}
+      onPress={handlePress}
       accessibilityRole="button"
       accessibilityLabel={`${title}, ${category}, ${amount}`}
       className="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-100/90 dark:border-slate-800 shadow-sm flex-row items-center justify-between mb-2.5"

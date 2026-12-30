@@ -20,9 +20,9 @@ import {
   IBMPlexSans_600SemiBold,
   IBMPlexSans_700Bold,
 } from '@expo-google-fonts/ibm-plex-sans';
-import { colors } from '../theme/colors';
+import { getThemeColors } from '../theme/colors';
 import { useAppStore } from '../store';
-import { SplashScreenView, ToastBanner } from '../components/common';
+import { ToastBanner } from '../components/common';
 import { configureNotificationHandler } from '../utils/dailyReminder';
 
 configureNotificationHandler();
@@ -75,6 +75,9 @@ const APP_FONTS = {
 SplashScreen.preventAutoHideAsync().catch(() => {
   // Cegah unhandled rejection jika platform sudah menahannya
 });
+if (typeof SplashScreen.setOptions === 'function') {
+  SplashScreen.setOptions({ duration: 220, fade: true });
+}
 
 function resolveSystemScheme() {
   if (
@@ -91,6 +94,7 @@ function resolveSystemScheme() {
 export default function RootLayout() {
   const { colorScheme, setColorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
+  const theme = getThemeColors(isDark);
   const [appIsReady, setAppIsReady] = useState(false);
   const refreshHomeData = useAppStore((state) => state.refreshHomeData);
   const themeMode = useAppStore((state) => state.preferences?.themeMode || 'system');
@@ -189,7 +193,14 @@ export default function RootLayout() {
 
   // Selama Font belum masuk memori ATAU data SQLite belum siap, tahan splash screen
   if (!appIsReady) {
-    return <SplashScreenView />;
+    return (
+      <View
+        style={{
+          flex: 1,
+          backgroundColor: theme.canvas,
+        }}
+      />
+    );
   }
 
   // Saat tirai dibuka, Font dan Saldo sudah 100% utuh sejak frame pertama
@@ -200,7 +211,7 @@ export default function RootLayout() {
         <Stack
           screenOptions={{
             headerShown: false,
-            contentStyle: { backgroundColor: isDark ? '#020617' : colors.background },
+            contentStyle: { backgroundColor: theme.canvas },
           }}
         />
         <ToastBanner />

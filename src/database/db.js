@@ -102,7 +102,7 @@ export const seedInitialData = async (db) => {
         INSERT INTO wallets (id, name, balance, color_hex, is_active, is_synced, created_at) VALUES 
         ('${defaultWalletId}', 'Tunai', 0, '${WALLET_THEMES[0]}', 1, 1, '${now}');
       `);
-      console.log('[SQLite Seed] Berhasil membuat dompet awal: Tunai');
+      if (__DEV__) console.log('[SQLite Seed] Berhasil membuat dompet awal: Tunai');
     } else {
       // Backfill kolom color_hex jika ada dompet yang masih belum memiliki warna (misal dari versi sebelumnya)
       try {
@@ -116,7 +116,7 @@ export const seedInitialData = async (db) => {
               `UPDATE wallets SET color_hex = '${color}' WHERE id = '${walletsWithoutColor[i].id}';`
             );
           }
-          console.log(`[SQLite Seed] Berhasil backfill warna untuk ${walletsWithoutColor.length} dompet.`);
+          if (__DEV__) console.log(`[SQLite Seed] Berhasil backfill warna untuk ${walletsWithoutColor.length} dompet.`);
         }
       } catch (backfillErr) {
         console.warn('[SQLite Seed] Gagal backfill color_hex:', backfillErr);
@@ -144,7 +144,7 @@ export const seedInitialData = async (db) => {
         ('${generateUUID()}', '📈 Investasi', 'income', 4, 1, 1, '${now}'),
         ('${generateUUID()}', 'Lainnya', 'income', 5, 1, 1, '${now}');
       `);
-      console.log('[SQLite Seed] Berhasil membuat kategori default: Pengeluaran & Pemasukan');
+      if (__DEV__) console.log('[SQLite Seed] Berhasil membuat kategori default: Pengeluaran & Pemasukan');
     }
   } catch (seedError) {
     console.error('[SQLite Seed] Terjadi kesalahan saat seeding data:', seedError);
@@ -335,7 +335,7 @@ export const initDatabase = async () => {
         await seedInitialData(db);
 
         dbInstance = db;
-        console.log('[SQLite] Database berhasil diinisialisasi & relasi Foreign Key aktif.');
+        if (__DEV__) console.log('[SQLite] Database berhasil diinisialisasi & relasi Foreign Key aktif.');
         return db;
       } catch (error) {
         // Tangani kemungkinan file handle OPFS web yang belum dilepas dari hot-reload
@@ -622,7 +622,7 @@ export const autoHealWalletColors = async (db) => {
             `UPDATE wallets SET color_hex = '${color}' WHERE id = '${wallets[i].id}';`
           );
         }
-        console.log(`[SQLite Auto-Heal] Berhasil mendistribusikan ${wallets.length} warna dompet yang unik.`);
+        if (__DEV__) console.log(`[SQLite Auto-Heal] Berhasil mendistribusikan ${wallets.length} warna dompet yang unik.`);
       }
     }
     isAutoHealDone = true;

@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useColorScheme } from 'nativewind';
+import { getThemeColors } from '../../theme/colors';
 
 /**
  * Pill toggle button for entering/exiting list reorder mode ("Urutkan" / "Selesai").
@@ -13,6 +14,7 @@ export const ReorderToggleButton = ({
 }) => {
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
+  const theme = getThemeColors(isDark);
 
   return (
     <TouchableOpacity
@@ -33,7 +35,7 @@ export const ReorderToggleButton = ({
       <Ionicons
         name={isReorderMode ? 'checkmark' : 'swap-vertical'}
         size={14}
-        color={isReorderMode ? '#FFFFFF' : isDark ? '#CBD5E1' : '#475569'}
+        color={isReorderMode ? '#FFFFFF' : theme.iconSecondary}
         style={{ marginRight: 4 }}
       />
       <Text
@@ -60,6 +62,7 @@ export const ReorderControls = React.memo(({
 }) => {
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
+  const theme = getThemeColors(isDark);
   const upDisabled = disabled || isFirst;
   const downDisabled = disabled || isLast;
   const suffix = itemLabel ? ` ${itemLabel}` : '';
@@ -82,7 +85,7 @@ export const ReorderControls = React.memo(({
         <Ionicons
           name="chevron-up"
           size={18}
-          color={isDark ? '#E2E8F0' : '#334155'}
+          color={theme.iconPrimary}
         />
       </TouchableOpacity>
       <TouchableOpacity
@@ -101,7 +104,7 @@ export const ReorderControls = React.memo(({
         <Ionicons
           name="chevron-down"
           size={18}
-          color={isDark ? '#E2E8F0' : '#334155'}
+          color={theme.iconPrimary}
         />
       </TouchableOpacity>
     </View>

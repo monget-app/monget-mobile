@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useColorScheme } from 'nativewind';
 import { BackButton } from './BackButton';
+import { getThemeColors } from '../../theme/colors';
 
 /**
  * Header standar sub-halaman MonGet (← Judul + opsional tombol (i) atau aksi kanan).
@@ -17,6 +18,7 @@ export const SubScreenHeader = ({
 }) => {
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
+  const theme = getThemeColors(isDark);
   return (
     <View className="flex-row items-center justify-between px-5 py-3.5 bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800">
       <View className="flex-row items-center flex-1 mr-2">
@@ -44,7 +46,7 @@ export const SubScreenHeader = ({
             <Ionicons
               name="information-circle-outline"
               size={21}
-              color={isDark ? '#CBD5E1' : '#475569'}
+              color={theme.iconSecondary}
             />
           </TouchableOpacity>
         ) : null

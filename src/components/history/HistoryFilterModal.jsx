@@ -11,7 +11,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useColorScheme } from 'nativewind';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useReduceMotion, useAdaptiveLayout } from '../../hooks';
-import { colors } from '../../theme/colors';
+import { getThemeColors } from '../../theme/colors';
 
 const sortOptions = [
   { id: 'newest', label: 'Terbaru', icon: 'time-outline' },
@@ -37,6 +37,7 @@ const FilterSheetContent = ({
 }) => {
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
+  const theme = getThemeColors(isDark);
   const insets = useSafeAreaInsets();
   const { sheetContainerStyle } = useAdaptiveLayout();
 
@@ -154,7 +155,7 @@ const FilterSheetContent = ({
           hitSlop={8}
           className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 active:bg-slate-200 dark:active:bg-slate-700 items-center justify-center"
         >
-          <Ionicons name="close" size={18} color={isDark ? '#CBD5E1' : '#64748B'} />
+          <Ionicons name="close" size={18} color={theme.iconSecondary} />
         </TouchableOpacity>
       </View>
 
@@ -168,6 +169,9 @@ const FilterSheetContent = ({
             <TouchableOpacity
               activeOpacity={0.7}
               onPress={() => setDraftWalletId(null)}
+              accessibilityRole="button"
+              accessibilityLabel="Semua Dompet"
+              accessibilityState={{ selected: draftWalletId === null }}
               className={`px-3.5 py-2 rounded-xl border ${
                 draftWalletId === null
                   ? 'bg-brand border-brand'
@@ -192,6 +196,9 @@ const FilterSheetContent = ({
                   key={w.id}
                   activeOpacity={0.7}
                   onPress={() => setDraftWalletId(w.id)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Filter dompet ${w.name}`}
+                  accessibilityState={{ selected: isSelected }}
                   className={`px-3.5 py-2 rounded-xl border ${
                     isSelected
                       ? 'bg-brand border-brand'
@@ -217,7 +224,7 @@ const FilterSheetContent = ({
         {isTransferTab ? (
           <View className="mb-5 bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700 rounded-2xl p-4 flex-row items-center">
             <View className="w-9 h-9 rounded-full bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200/60 dark:border-emerald-800 items-center justify-center mr-3">
-              <Ionicons name="swap-horizontal" size={18} color={isDark ? '#34D399' : colors.brand} />
+              <Ionicons name="swap-horizontal" size={18} color={theme.brandAccent} />
             </View>
             <View className="flex-1">
               <Text className="text-[13px] font-outfit-bold font-bold text-slate-800 dark:text-slate-100">
@@ -257,6 +264,9 @@ const FilterSheetContent = ({
               <TouchableOpacity
                 activeOpacity={0.7}
                 onPress={() => setDraftCategoryId(null)}
+                accessibilityRole="button"
+                accessibilityLabel="Semua Kategori"
+                accessibilityState={{ selected: draftCategoryId === null }}
                 className={`px-3.5 py-2 rounded-xl border ${
                   draftCategoryId === null
                     ? 'bg-brand border-brand'
@@ -293,6 +303,9 @@ const FilterSheetContent = ({
                         key={c.id}
                         activeOpacity={0.7}
                         onPress={() => setDraftCategoryId(c.id)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Filter kategori ${label}`}
+                        accessibilityState={{ selected: isSelected }}
                         className={`px-3 py-1.5 rounded-xl border flex-row items-center ${
                           isSelected
                             ? 'bg-brand border-brand'
@@ -338,6 +351,9 @@ const FilterSheetContent = ({
                         key={c.id}
                         activeOpacity={0.7}
                         onPress={() => setDraftCategoryId(c.id)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Filter kategori ${label}`}
+                        accessibilityState={{ selected: isSelected }}
                         className={`px-3 py-1.5 rounded-xl border flex-row items-center ${
                           isSelected
                             ? 'bg-brand border-brand'
@@ -380,6 +396,9 @@ const FilterSheetContent = ({
                   key={opt.id}
                   activeOpacity={0.7}
                   onPress={() => setDraftSortBy(opt.id)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Urutkan ${opt.label}`}
+                  accessibilityState={{ selected: isSelected }}
                   className={`px-3.5 py-2 rounded-xl flex-row items-center border ${
                     isSelected
                       ? 'bg-brand border-brand'
@@ -389,7 +408,7 @@ const FilterSheetContent = ({
                   <Ionicons
                     name={opt.icon}
                     size={14}
-                    color={isSelected ? '#FFFFFF' : (isDark ? '#94A3B8' : '#64748B')}
+                    color={isSelected ? '#FFFFFF' : theme.iconMuted}
                     style={{ marginRight: 6 }}
                   />
                   <Text

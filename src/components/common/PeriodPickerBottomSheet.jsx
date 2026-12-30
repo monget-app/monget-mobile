@@ -18,7 +18,7 @@ import {
   getPeriodRangeByYearMonth,
 } from '../../utils';
 import { useReduceMotion, useAdaptiveLayout } from '../../hooks';
-import { colors } from '../../theme/colors';
+import { getThemeColors } from '../../theme/colors';
 
 const MONTH_ROWS = [
   [0, 1, 2],
@@ -42,6 +42,7 @@ const PeriodPickerContent = ({
 }) => {
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
+  const theme = getThemeColors(isDark);
   const insets = useSafeAreaInsets();
   const { sheetContainerStyle } = useAdaptiveLayout();
 
@@ -124,7 +125,7 @@ const PeriodPickerContent = ({
                 hitSlop={10}
                 className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 items-center justify-center active:bg-slate-200 dark:active:bg-slate-700"
               >
-                <Ionicons name="close" size={18} color={isDark ? '#CBD5E1' : '#64748B'} />
+                <Ionicons name="close" size={18} color={theme.iconSecondary} />
               </TouchableOpacity>
             </View>
 
@@ -155,7 +156,7 @@ const PeriodPickerContent = ({
                     <Ionicons
                       name="albums-outline"
                       size={18}
-                      color={isAllSelected ? (isDark ? '#34D399' : colors.brand) : (isDark ? '#94A3B8' : '#64748B')}
+                      color={isAllSelected ? theme.brandAccent : theme.iconMuted}
                     />
                   </View>
                   <View className="flex-1">
@@ -175,7 +176,7 @@ const PeriodPickerContent = ({
                 </View>
 
                 {isAllSelected ? (
-                  <Ionicons name="checkmark-circle" size={20} color={isDark ? '#34D399' : colors.brand} />
+                  <Ionicons name="checkmark-circle" size={20} color={theme.brandAccent} />
                 ) : (
                   <View className="w-5 h-5 rounded-full border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900" />
                 )}
@@ -192,7 +193,7 @@ const PeriodPickerContent = ({
                   !canGoPrev ? 'opacity-35' : 'active:bg-slate-100 dark:active:bg-slate-800'
                 }`}
               >
-                <Ionicons name="chevron-back" size={18} color={isDark ? '#CBD5E1' : '#334155'} />
+                <Ionicons name="chevron-back" size={18} color={theme.iconSecondary} />
               </TouchableOpacity>
 
               <View className="items-center">
@@ -214,7 +215,7 @@ const PeriodPickerContent = ({
                   !canGoNext ? 'opacity-35' : 'active:bg-slate-100 dark:active:bg-slate-800'
                 }`}
               >
-                <Ionicons name="chevron-forward" size={18} color={isDark ? '#CBD5E1' : '#334155'} />
+                <Ionicons name="chevron-forward" size={18} color={theme.iconSecondary} />
               </TouchableOpacity>
             </View>
 

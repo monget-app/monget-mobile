@@ -4,7 +4,7 @@ import Svg, { Circle, G } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
 import { useColorScheme } from 'nativewind';
 import { formatRupiah } from '../../utils';
-import { colors } from '../../theme/colors';
+import { colors, getThemeColors } from '../../theme/colors';
 
 export const AnalyticsDonutChart = ({
   chartData = [],
@@ -15,6 +15,7 @@ export const AnalyticsDonutChart = ({
 }) => {
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
+  const theme = getThemeColors(isDark);
   // Donut chart math for SVG
   const radius = 56;
   const strokeWidth = 24;
@@ -74,7 +75,7 @@ export const AnalyticsDonutChart = ({
             <Ionicons
               name={isPositiveChange ? 'trending-up' : 'trending-down'}
               size={13}
-              color={isPositiveChange ? '#E11D48' : colors.primary}
+              color={isPositiveChange ? colors.dangerDark : colors.primary}
             />
             <Text
               className={`text-[11px] font-numeric-semibold font-semibold tabular-nums ml-1 ${
@@ -96,7 +97,7 @@ export const AnalyticsDonutChart = ({
               cx="90"
               cy="90"
               r={radius}
-              stroke={isDark ? '#1E293B' : '#F1F5F9'}
+              stroke={theme.chartTrack}
               strokeWidth={strokeWidth}
               fill="none"
             />

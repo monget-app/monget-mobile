@@ -16,7 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../../store';
 import { useReduceMotion, useKeyboardInset, useAdaptiveLayout } from '../../hooks';
-import { colors } from '../../theme/colors';
+import { getThemeColors } from '../../theme/colors';
 import { formatInputRupiah, formatRupiah, showAlert } from '../../utils';
 
 /**
@@ -32,6 +32,7 @@ const EditWalletContent = ({ wallet, onClose, onSuccess }) => {
   );
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
+  const theme = getThemeColors(isDark);
   const insets = useSafeAreaInsets();
   const { sheetContainerStyle } = useAdaptiveLayout();
   const keyboardHeight = useKeyboardInset();
@@ -145,7 +146,7 @@ const EditWalletContent = ({ wallet, onClose, onSuccess }) => {
             hitSlop={8}
             className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 active:bg-slate-200 dark:active:bg-slate-700 items-center justify-center"
           >
-            <Ionicons name="close" size={18} color={isDark ? '#CBD5E1' : '#64748B'} />
+            <Ionicons name="close" size={18} color={theme.iconSecondary} />
           </TouchableOpacity>
         </View>
 
@@ -157,7 +158,7 @@ const EditWalletContent = ({ wallet, onClose, onSuccess }) => {
           {/* Inline Error Message Banner */}
           {errorMessage ? (
             <View className="bg-rose-50 dark:bg-rose-950/60 border border-rose-200/80 dark:border-rose-800 rounded-2xl p-3 mb-3.5 flex-row items-center">
-              <Ionicons name="alert-circle" size={18} color={isDark ? '#FB7185' : '#E11D48'} />
+              <Ionicons name="alert-circle" size={18} color={theme.dangerAccent} />
               <Text className="text-[12px] font-outfit-medium text-rose-700 dark:text-rose-300 flex-1 ml-2">
                 {errorMessage}
               </Text>
@@ -184,7 +185,7 @@ const EditWalletContent = ({ wallet, onClose, onSuccess }) => {
                 onBlur={() => setIsNameFocused(false)}
                 placeholder="Nama dompet..."
                 placeholderTextColor="#94A3B8"
-                selectionColor={isDark ? '#34D399' : colors.brand}
+                selectionColor={theme.brandAccent}
                 className="text-[14px] text-slate-900 dark:text-slate-50 font-outfit p-0"
                 style={Platform.OS === 'web' ? { outlineStyle: 'none' } : undefined}
               />
@@ -218,7 +219,7 @@ const EditWalletContent = ({ wallet, onClose, onSuccess }) => {
                 placeholder="0"
                 placeholderTextColor="#94A3B8"
                 keyboardType="numeric"
-                selectionColor={isDark ? '#34D399' : colors.brand}
+                selectionColor={theme.brandAccent}
                 className="text-[15px] font-numeric-bold font-bold text-slate-900 dark:text-slate-50 p-0 flex-1"
                 style={Platform.OS === 'web' ? { outlineStyle: 'none' } : undefined}
               />

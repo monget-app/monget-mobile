@@ -20,7 +20,7 @@ import { SubScreenHeader } from '../ui';
 import { EmptyState, InfoModal, ConfirmDialog, ReorderToggleButton, ReorderControls } from '../common';
 import { AddWalletBottomSheet } from './AddWalletBottomSheet';
 import { EditWalletBottomSheet } from './EditWalletBottomSheet';
-import { colors } from '../../theme/colors';
+import { getThemeColors } from '../../theme/colors';
 
 /**
  * Komponen Kelola Dompet (ManageWalletsModal)
@@ -52,6 +52,7 @@ export const ManageWalletsModal = ({ visible = true, onClose, asScreen = false }
     );
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
+  const theme = getThemeColors(isDark);
   const { contentContainerStyle: adaptiveContainerStyle } = useAdaptiveLayout();
   const reduceMotion = useReduceMotion();
 
@@ -336,7 +337,7 @@ export const ManageWalletsModal = ({ visible = true, onClose, asScreen = false }
                       hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                       className="p-1.5"
                     >
-                      <Ionicons name="pencil-outline" size={18} color={isDark ? '#CBD5E1' : '#475569'} />
+                      <Ionicons name="pencil-outline" size={18} color={theme.iconSecondary} />
                     </TouchableOpacity>
 
                     <TouchableOpacity
@@ -415,7 +416,7 @@ export const ManageWalletsModal = ({ visible = true, onClose, asScreen = false }
             <View className="bg-white dark:bg-slate-900 w-full rounded-[28px] p-6 shadow-2xl border border-slate-100 dark:border-slate-800 max-w-[400px]">
               {/* Icon Warning */}
               <View className="w-14 h-14 rounded-2xl bg-amber-50 dark:bg-amber-950/60 border border-amber-100 dark:border-amber-800 items-center justify-center mb-4 self-center">
-                <Ionicons name="alert-circle" size={28} color={isDark ? '#FBBF24' : '#D97706'} />
+                <Ionicons name="alert-circle" size={28} color={theme.warningAccent} />
               </View>
 
               {/* Title */}
@@ -450,7 +451,7 @@ export const ManageWalletsModal = ({ visible = true, onClose, asScreen = false }
                   <View className={`w-9 h-9 rounded-xl items-center justify-center mr-3 ${
                     showTransferPicker ? 'bg-emerald-100 dark:bg-emerald-950/80' : 'bg-slate-200 dark:bg-slate-700'
                   }`}>
-                    <Ionicons name="swap-horizontal" size={20} color={showTransferPicker ? (isDark ? '#34D399' : colors.primary) : (isDark ? '#CBD5E1' : '#475569')} />
+                    <Ionicons name="swap-horizontal" size={20} color={showTransferPicker ? theme.primaryAccent : theme.iconSecondary} />
                   </View>
                   <View className="flex-1">
                     <Text className={`font-outfit-bold text-[14px] font-bold ${
@@ -490,7 +491,7 @@ export const ManageWalletsModal = ({ visible = true, onClose, asScreen = false }
                           <Ionicons
                             name={selectedTransferTarget?.id === target.id ? 'radio-button-on' : 'radio-button-off'}
                             size={18}
-                            color={selectedTransferTarget?.id === target.id ? (isDark ? '#34D399' : colors.primary) : (isDark ? '#64748B' : '#CBD5E1')}
+                            color={selectedTransferTarget?.id === target.id ? theme.primaryAccent : theme.iconSubtle}
                           />
                           <Text className={`font-outfit-bold text-[13px] font-semibold ml-2 ${
                             selectedTransferTarget?.id === target.id ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-700 dark:text-slate-200'
@@ -532,7 +533,7 @@ export const ManageWalletsModal = ({ visible = true, onClose, asScreen = false }
               >
                 <View className="flex-row items-center">
                   <View className="w-9 h-9 rounded-xl bg-rose-100 dark:bg-rose-950/70 items-center justify-center mr-3">
-                    <Ionicons name="exit-outline" size={20} color={isDark ? '#FB7185' : '#E11D48'} />
+                    <Ionicons name="exit-outline" size={20} color={theme.dangerAccent} />
                   </View>
                   <View className="flex-1">
                     <Text className="font-outfit-bold text-[14px] font-bold text-slate-800 dark:text-slate-100">

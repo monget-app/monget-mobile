@@ -5,7 +5,7 @@ import { useColorScheme } from 'nativewind';
 import { useReduceMotion } from '../../hooks';
 import { colors } from '../../theme/colors';
 
-export const TargetGoalCard = ({
+export const TargetGoalCard = React.memo(({
   title = '',
   percentage = 0,
   collectedAmount = 'Rp 0',
@@ -102,4 +102,6 @@ export const TargetGoalCard = ({
       </View>
     </TouchableOpacity>
   );
-};
+});
+
+TargetGoalCard.displayName = 'TargetGoalCard';

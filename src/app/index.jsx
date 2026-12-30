@@ -14,7 +14,7 @@ import {
   TargetGoalCard,
   CompactRecentTransactions,
 } from '../components/home';
-import { BottomTabBar, AppHeader } from '../components/navigation';
+import { BottomTabBar, NavigationRail, AppHeader } from '../components/navigation';
 import { AddTransactionModal, TransactionDetailModal } from '../components/transaction';
 import { AddWalletBottomSheet } from '../components/wallet';
 import { EditCategoryBottomSheet } from '../components/category';
@@ -81,7 +81,8 @@ export default function HomeScreen() {
     }))
   );
 
-  const { contentContainerStyle: adaptiveContainerStyle } = useAdaptiveLayout();
+  const { contentContainerStyle: adaptiveContainerStyle, sizeClass } = useAdaptiveLayout();
+  const isExpanded = sizeClass === 'expanded';
   const [selectedWallet, setSelectedWallet] = useState('semua');
   const currentTab = globalActiveTab || 'beranda';
   const setCurrentTab = (tab) => setGlobalActiveTab(tab);
@@ -164,14 +165,24 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} className="flex-1 bg-canvas dark:bg-slate-950">
-      {/* 1. Fixed Sticky AppHeader (Consistent & Pinned at the top across all tabs) */}
-      <AppHeader
-        currentTab={currentTab}
-        isBalanceHidden={isBalanceHidden}
-        onToggleBalance={handleToggleBalance}
-        onCloudPress={handleCloudSync}
-        onNotificationPress={handleNotificationPress}
-      />
+      <View className={isExpanded ? 'flex-1 flex-row' : 'flex-1'}>
+        {isExpanded && (
+          <NavigationRail
+            activeTab={currentTab}
+            onTabChange={setCurrentTab}
+            onFabPress={handleFabPress}
+          />
+        )}
+
+        <View className="flex-1">
+          {/* 1. Fixed Sticky AppHeader (Consistent & Pinned at the top across all tabs) */}
+          <AppHeader
+            currentTab={currentTab}
+            isBalanceHidden={isBalanceHidden}
+            onToggleBalance={handleToggleBalance}
+            onCloudPress={handleCloudSync}
+            onNotificationPress={handleNotificationPress}
+          />
 
       {/* 2. Dynamic Scrollable Screen Content */}
       {currentTab === 'beranda' && (
@@ -348,12 +359,16 @@ export default function HomeScreen() {
         />
       )}
 
-      {/* 6. Fixed Bottom Navigation Bar with Elevated FAB */}
-      <BottomTabBar
-        activeTab={currentTab}
-        onTabChange={setCurrentTab}
-        onFabPress={handleFabPress}
-      />
+      {/* 6. Fixed Bottom Navigation Bar with Elevated FAB (compact/medium only) */}
+      {!isExpanded && (
+        <BottomTabBar
+          activeTab={currentTab}
+          onTabChange={setCurrentTab}
+          onFabPress={handleFabPress}
+        />
+      )}
+        </View>
+      </View>
 
       {/* 7. Bottom Sheet Numpad: Add & Edit Transaction */}
       <AddTransactionModal

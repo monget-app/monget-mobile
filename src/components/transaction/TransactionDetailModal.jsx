@@ -9,7 +9,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useColorScheme } from 'nativewind';
 import { formatRupiah } from '../../utils';
 import { BottomSheetModal } from '../common';
-import { colors } from '../../theme/colors';
+import { getThemeColors } from '../../theme/colors';
 
 /**
  * Bottom Sheet Detail Ringkas Transaksi
@@ -25,6 +25,7 @@ export const TransactionDetailModal = ({
 }) => {
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
+  const theme = getThemeColors(isDark);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   if (!transaction) return null;
@@ -103,7 +104,7 @@ export const TransactionDetailModal = ({
           <Ionicons
             name="trash-outline"
             size={24}
-            color={isDark ? '#FB7185' : '#E11D48'}
+            color={theme.dangerAccent}
           />
         </View>
 
@@ -173,10 +174,10 @@ export const TransactionDetailModal = ({
                     size={14}
                     color={
                       isExpense
-                        ? isDark ? '#FB7185' : '#E11D48'
+                        ? theme.dangerAccent
                         : isIncome
-                        ? isDark ? '#34D399' : colors.primary
-                        : isDark ? '#818CF8' : '#4F46E5'
+                        ? theme.primaryAccent
+                        : theme.transferAccent
                     }
                     style={{ marginRight: 5 }}
                   />
@@ -219,7 +220,7 @@ export const TransactionDetailModal = ({
                       <Ionicons
                         name="pricetag-outline"
                         size={16}
-                        color={isDark ? '#94A3B8' : '#64748B'}
+                        color={theme.iconMuted}
                         style={{ marginRight: 8 }}
                       />
                       <Text className="text-[13px] font-outfit text-slate-500 dark:text-slate-400">
@@ -242,7 +243,7 @@ export const TransactionDetailModal = ({
                     <Ionicons
                       name="wallet-outline"
                       size={16}
-                      color={isDark ? '#94A3B8' : '#64748B'}
+                      color={theme.iconMuted}
                       style={{ marginRight: 8 }}
                     />
                     <Text className="text-[13px] font-outfit text-slate-500 dark:text-slate-400">
@@ -268,7 +269,7 @@ export const TransactionDetailModal = ({
                     <Ionicons
                       name="document-text-outline"
                       size={16}
-                      color={isDark ? '#94A3B8' : '#64748B'}
+                      color={theme.iconMuted}
                       style={{ marginRight: 8 }}
                     />
                     <Text className="text-[13px] font-outfit text-slate-500 dark:text-slate-400">
@@ -289,7 +290,7 @@ export const TransactionDetailModal = ({
                     <Ionicons
                       name="time-outline"
                       size={16}
-                      color={isDark ? '#94A3B8' : '#64748B'}
+                      color={theme.iconMuted}
                       style={{ marginRight: 8 }}
                     />
                     <Text className="text-[13px] font-outfit text-slate-500 dark:text-slate-400">
@@ -336,7 +337,7 @@ export const TransactionDetailModal = ({
                   <Ionicons
                     name="trash-outline"
                     size={17}
-                    color={isDark ? '#FB7185' : '#E11D48'}
+                    color={theme.dangerAccent}
                     style={{ marginRight: 6 }}
                   />
                   <Text className="text-rose-600 dark:text-rose-400 font-outfit-semibold font-semibold text-[14px]">

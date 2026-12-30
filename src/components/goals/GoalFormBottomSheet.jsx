@@ -17,7 +17,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../../store';
 import { useReduceMotion, useKeyboardInset, useAdaptiveLayout } from '../../hooks';
 import { formatInputRupiah, formatRupiah } from '../../utils';
-import { colors } from '../../theme/colors';
+import { getThemeColors } from '../../theme/colors';
 
 /**
  * Konten Form Tambah / Edit Target Masa Depan
@@ -32,6 +32,7 @@ const GoalFormContent = ({ goal = null, onClose, onSuccess }) => {
   );
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
+  const theme = getThemeColors(isDark);
   const insets = useSafeAreaInsets();
   const { sheetContainerStyle } = useAdaptiveLayout();
   const keyboardHeight = useKeyboardInset();
@@ -201,7 +202,7 @@ const GoalFormContent = ({ goal = null, onClose, onSuccess }) => {
             hitSlop={8}
             className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 items-center justify-center active:bg-slate-200 dark:active:bg-slate-700"
           >
-            <Ionicons name="close" size={18} color={isDark ? '#CBD5E1' : '#475569'} />
+            <Ionicons name="close" size={18} color={theme.iconSecondary} />
           </TouchableOpacity>
         </View>
 
@@ -215,7 +216,7 @@ const GoalFormContent = ({ goal = null, onClose, onSuccess }) => {
               <Ionicons
                 name="alert-circle"
                 size={16}
-                color={isDark ? '#FB7185' : '#E11D48'}
+                color={theme.dangerAccent}
                 style={{ marginRight: 8 }}
               />
               <Text className="text-[12.5px] font-outfit-medium text-rose-700 dark:text-rose-300 flex-1">
@@ -230,7 +231,7 @@ const GoalFormContent = ({ goal = null, onClose, onSuccess }) => {
               <Ionicons
                 name="checkmark-circle"
                 size={16}
-                color={isDark ? '#34D399' : colors.primary}
+                color={theme.primaryAccent}
                 style={{ marginRight: 8 }}
               />
               <Text className="text-[12.5px] font-outfit-medium text-primary-dark dark:text-emerald-300 flex-1">
@@ -254,7 +255,7 @@ const GoalFormContent = ({ goal = null, onClose, onSuccess }) => {
               onBlur={() => setFocusedField(null)}
               placeholder="Contoh: Dana Darurat, DP Rumah, Liburan"
               placeholderTextColor="#94A3B8"
-              selectionColor={isDark ? '#34D399' : colors.brand}
+              selectionColor={theme.brandAccent}
               style={Platform.OS === 'web' ? { outlineStyle: 'none' } : undefined}
               className={`bg-slate-50 dark:bg-slate-800 rounded-2xl px-4 py-3.5 font-outfit-medium text-[15px] text-slate-900 dark:text-slate-50 border ${
                 focusedField === 'name'
@@ -289,7 +290,7 @@ const GoalFormContent = ({ goal = null, onClose, onSuccess }) => {
                 keyboardType="numeric"
                 placeholder="10.000.000"
                 placeholderTextColor="#94A3B8"
-                selectionColor={isDark ? '#34D399' : colors.brand}
+                selectionColor={theme.brandAccent}
                 style={Platform.OS === 'web' ? { outlineStyle: 'none' } : undefined}
                 className="flex-1 py-3.5 font-numeric-bold text-[15px] font-bold text-slate-900 dark:text-slate-50"
               />
@@ -320,7 +321,7 @@ const GoalFormContent = ({ goal = null, onClose, onSuccess }) => {
                   keyboardType="numeric"
                   placeholder="0"
                   placeholderTextColor="#94A3B8"
-                  selectionColor={isDark ? '#34D399' : colors.brand}
+                  selectionColor={theme.brandAccent}
                   style={Platform.OS === 'web' ? { outlineStyle: 'none' } : undefined}
                   className="flex-1 py-3.5 font-numeric-bold text-[15px] font-bold text-slate-900 dark:text-slate-50"
                 />
@@ -341,7 +342,7 @@ const GoalFormContent = ({ goal = null, onClose, onSuccess }) => {
               keyboardType="numeric"
               placeholder="Contoh: 2028"
               placeholderTextColor="#94A3B8"
-              selectionColor={isDark ? '#34D399' : colors.brand}
+              selectionColor={theme.brandAccent}
               style={Platform.OS === 'web' ? { outlineStyle: 'none' } : undefined}
               maxLength={4}
               className={`bg-slate-50 dark:bg-slate-800 rounded-2xl px-4 py-3.5 font-numeric-semibold text-[15px] text-slate-900 dark:text-slate-50 border ${
@@ -411,7 +412,7 @@ const GoalFormContent = ({ goal = null, onClose, onSuccess }) => {
               <Ionicons
                 name="trash-outline"
                 size={24}
-                color={isDark ? '#FB7185' : '#E11D48'}
+                color={theme.dangerAccent}
               />
             </View>
 

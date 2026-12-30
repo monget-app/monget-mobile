@@ -21,7 +21,7 @@ import {
   GoalFormBottomSheet,
   GoalFundBottomSheet,
 } from '../components/goals';
-import { colors } from '../theme/colors';
+import { colors, getThemeColors } from '../theme/colors';
 
 /**
  * Helper format tanggal pembuatan singkat (contoh: "Jan 2026", "Feb 2026")
@@ -75,6 +75,7 @@ export default function GoalsScreen() {
   const router = useRouter();
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
+  const theme = getThemeColors(isDark);
   const { contentContainerStyle: adaptiveContainerStyle } = useAdaptiveLayout();
   const reduceMotion = useReduceMotion();
   const { goals = [], fetchGoals, reorderGoals, isBalanceHidden, refreshHomeData, showToast } =
@@ -439,7 +440,7 @@ export default function GoalsScreen() {
                         hitSlop={8}
                         className="w-8 h-8 rounded-full bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 items-center justify-center active:bg-slate-100 dark:active:bg-slate-700"
                       >
-                        <Ionicons name="pencil" size={14} color={isDark ? '#CBD5E1' : '#64748B'} />
+                        <Ionicons name="pencil" size={14} color={theme.iconSecondary} />
                       </TouchableOpacity>
                     </>
                   )}

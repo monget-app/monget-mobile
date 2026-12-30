@@ -17,7 +17,7 @@ import {
 import { useAppStore } from '../../store';
 import { useShallow } from 'zustand/react/shallow';
 import { useAdaptiveLayout } from '../../hooks';
-import { colors } from '../../theme/colors';
+import { getThemeColors } from '../../theme/colors';
 
 export const AnalyticsView = ({
   showHeader = false,
@@ -44,7 +44,8 @@ export const AnalyticsView = ({
   const { contentContainerStyle: adaptiveContainerStyle } = useAdaptiveLayout();
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
-  const stepperIconColor = isDark ? '#CBD5E1' : '#475569';
+  const theme = getThemeColors(isDark);
+  const stepperIconColor = theme.iconSecondary;
   const cycleStartDay = normalizeCycleStartDay(preferences?.cycleStartDay);
 
   const [selectedYearMonth, setSelectedYearMonth] = useState(() =>
@@ -121,13 +122,13 @@ export const AnalyticsView = ({
             <Ionicons
               name="calendar-outline"
               size={14}
-              color={isDark ? '#34D399' : colors.primary}
+              color={theme.primaryAccent}
               style={{ marginRight: 6 }}
             />
             <Text className="font-outfit-bold text-[14px] font-bold text-slate-800 dark:text-slate-100 mr-1.5">
               {selectedLabel}
             </Text>
-            <Ionicons name="chevron-down" size={14} color={isDark ? '#94A3B8' : '#64748B'} />
+            <Ionicons name="chevron-down" size={14} color={theme.iconMuted} />
           </TouchableOpacity>
 
           <TouchableOpacity
