@@ -1,7 +1,7 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { View, ScrollView, Text, TouchableOpacity } from 'react-native';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { View, ScrollView, Text, TouchableOpacity, BackHandler, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useShallow } from 'zustand/react/shallow';
 
@@ -86,6 +86,27 @@ export default function HomeScreen() {
   const [selectedWallet, setSelectedWallet] = useState('semua');
   const currentTab = globalActiveTab || 'beranda';
   const setCurrentTab = (tab) => setGlobalActiveTab(tab);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (Platform.OS !== 'android') return undefined;
+
+      const onBackPress = () => {
+        if (currentTab !== 'beranda') {
+          setGlobalActiveTab('beranda');
+          return true;
+        }
+        return false;
+      };
+
+      const subscription = BackHandler.addEventListener(
+        'hardwareBackPress',
+        onBackPress
+      );
+
+      return () => subscription.remove();
+    }, [currentTab, setGlobalActiveTab])
+  );
 
   const [isTransactionModalVisible, setIsTransactionModalVisible] = useState(false);
   const setIsManageWalletsVisible = (open) => {
